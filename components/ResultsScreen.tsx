@@ -27,6 +27,9 @@ interface ResultsScreenProps {
   // no catálogo do Fred (o App só passa a prop quando existe).
   onReviewWithFred?: () => void;
   reviewTopic?: string;
+  // Exercício do Christmas Challenge: mostra o progresso do dia e,
+  // quando o dia acabou de fechar, o botão do card para os stories.
+  christmas?: { dayCompleted: boolean; dayDone: number | null; preview: boolean; onShare: () => void };
 }
 
 // Nota abaixo disto = o aluno provavelmente não entendeu a regra; vale
@@ -37,7 +40,7 @@ const formatFR = (value: number) => {
   return "FR$ " + (value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic }) => {
+const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic, christmas }) => {
   const percentage = Math.round((score / (totalQuestions || 1)) * 100);
 
   // Trava do botão "Próximo": evita clique duplo e mostra o spinner
@@ -231,6 +234,22 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, on
         </div>
       )}
 
+      {christmas && !christmas.preview && (
+        christmas.dayCompleted ? (
+          <div className="w-full max-w-md mb-6 z-10 rounded-[1.75rem] p-6 text-center border-2 border-[#f5c542]/60 shadow-2xl animate-pop" style={{ background: 'linear-gradient(150deg, #8f1424, #0f3d2a)' }}>
+            <div className="text-5xl mb-2">🎄</div>
+            <p className="text-white font-black uppercase tracking-tighter text-2xl">Dia concluído!</p>
+            <p className="text-white/80 text-sm mt-1">Os 3 exercícios de hoje estão feitos. Seu card do dia está pronto para os stories!</p>
+            <button onClick={christmas.onShare} className="mt-4 w-full py-4 rounded-2xl bg-[#f5c542] text-[#3a0a12] font-black uppercase tracking-widest text-sm hover:scale-105 transition-transform">✨ Ver meu card do dia</button>
+          </div>
+        ) : christmas.dayDone !== null ? (
+          <div className="w-full max-w-md mb-6 z-10 rounded-2xl p-4 text-center bg-[#1f7a4d]/20 border border-[#2fa36a]/50">
+            <p className="text-white font-black">🎄 {christmas.dayDone} de 3 exercícios de hoje feitos</p>
+            <p className="text-gray-300 text-xs mt-1">Volte ao desafio para fazer {christmas.dayDone === 2 ? 'o último' : 'os próximos'}.</p>
+          </div>
+        ) : null
+      )}
+
       <div className="flex flex-col gap-4 w-full max-w-md z-10">
           {journeyNext && journeyNext.type !== 'journey_end' && onJourneyNext && (
             <button
@@ -263,7 +282,7 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, on
                 : "flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[#f7931e] text-[#222222] rounded-xl font-bold hover:bg-[#e08215] transition-all transform hover:scale-105 shadow-lg uppercase tracking-tighter text-xs"}
             >
               {journeyLabel ? <MapIcon className="w-5 h-5" /> : <Home className="w-5 h-5" />}
-              {journeyLabel ? 'Voltar à trilha' : 'Menu principal'}
+              {christmas ? 'Voltar ao desafio' : journeyLabel ? 'Voltar à trilha' : 'Menu principal'}
             </button>
           </div>
       </div>

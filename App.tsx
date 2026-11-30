@@ -28,6 +28,10 @@ import JourneyScreen from './components/JourneyScreen';
 import GapFillScreen from './components/GapFillScreen';
 import FredExplainsScreen from './components/FredExplainsScreen';
 import FredLessonScreen from './components/FredLessonScreen';
+import ChristmasScreen from './components/christmas/ChristmasScreen';
+import ChristmasShareScreen from './components/christmas/ChristmasShareScreen';
+import ChristmasStoriesBanner from './components/christmas/ChristmasStoriesBanner';
+import { christmasApi, ChristmasContext, XmasKind, XmasTheme, XMAS_KIND_META } from './services/christmasApi';
 import { CatalogEntry, FredOrigin, findCatalogEntry, matchCatalogEntry } from './fredExplains';
 import { deepShuffleQuestions } from './shuffleOptions';
 import { loadFredDraft, leaveFredDraft } from './services/fredDraft';
@@ -106,7 +110,7 @@ const landingState = (user: UserSession): Partial<AppState> => {
   tracker.event('ex_resume');
   return {
     status: draft.screen, level: draft.level, theme: draft.theme, subTopic: draft.subTopic,
-    content: draft.content, journeyContext: draft.journeyContext ?? null,
+    content: draft.content, journeyContext: draft.journeyContext ?? null, christmasContext: draft.christmasContext ?? null,
     score: draft.progress.score || 0, resumeProgress: draft.progress,
   };
 };
@@ -156,6 +160,10 @@ const App: React.FC = () => {
   // Muda a cada exercício de trilha concluído: é o sinal para a
   // JourneyScreen reler o progresso no servidor ao voltar do exercício.
   const [journeyReload, setJourneyReload] = useState(0);
+  // Mesmo papel para a tela do Christmas Challenge (reler corações e
+  // dias depois de cada exercício) + aba que ela deve abrir.
+  const [christmasReload, setChristmasReload] = useState(0);
+  const [christmasTab, setChristmasTab] = useState<'challenge' | 'stories'>('challenge');
   // O "e agora?" calculado ao terminar um exercício da trilha: é o
   // que a tela de resultados usa para oferecer "Próximo exercício",
   // "Iniciar próximo Step" etc. sem obrigar a volta ao mapa.
@@ -282,7 +290,7 @@ const App: React.FC = () => {
       leaveFredDraft(state.user.userId);
       // Libera a trava ao voltar para a tela inicial
       isStartingRef.current = false;
-      setState(prev => ({ ...prev, status: 'selection', content: null, level: null, theme: null, subTopic: null, newTierReached: null, journeyContext: null, fredLesson: null, resumeProgress: null, errorAction: undefined }));
+      setState(prev => ({ ...prev, status: 'selection', content: null, level: null, theme: null, subTopic: null, newTierReached: null, journeyContext: null, christmasContext: null, christmasLast: null, fredLesson: null, resumeProgress: null, errorAction: undefined }));
     }
   }, [state.user]);
 
@@ -324,13 +332,17 @@ const App: React.FC = () => {
       if (state.status === 'quiz' || state.status === 'gapfill' || state.status === 'writing') tracker.event('ex_abandon');
       clearDraft(state.user.userId);
     }
-    if (state.journeyContext) {
+    if (state.christmasContext) {
+      setChristmasReload(n => n + 1);
+      setChristmasTab('challenge');
+      setState(prev => ({ ...prev, status: 'christmas', content: null, christmasContext: null, christmasLast: null, newTierReached: null, resumeProgress: null }));
+    } else if (state.journeyContext) {
       setJourneyReload(n => n + 1);
       setState(prev => ({ ...prev, status: 'journey', content: null, journeyContext: null, newTierReached: null, resumeProgress: null }));
     } else {
       handleHome();
     }
-  }, [state.journeyContext, state.user, state.status, handleHome]);
+  }, [state.journeyContext, state.christmasContext, state.user, state.status, handleHome]);
 
   // Devolve TRUE quando o exercício realmente começou a ser preparado e
   // FALSE quando o pedido foi ignorado (trava, limite diário, sem aluno).
@@ -356,7 +368,7 @@ const App: React.FC = () => {
       return false;
     }
 
-    setState(prev => ({ ...prev, status: 'loading', level, theme, subTopic, errorMessage: undefined, journeyContext: null, loadingMessage: undefined, resumeProgress: null }));
+    setState(prev => ({ ...prev, status: 'loading', level, theme, subTopic, errorMessage: undefined, journeyContext: null, christmasContext: null, loadingMessage: undefined, resumeProgress: null }));
     try {
       // Só reaproveita do banco quando o tópico já tem ACTIVITY_VARIATIONS
       // versões diferentes. Até lá, gera uma nova a cada vez, para o
@@ -443,7 +455,7 @@ const App: React.FC = () => {
 
     setState(prev => ({
       ...prev, status: 'loading', level, theme, subTopic, errorMessage: undefined,
-      journeyContext: { journeyId, season, node: node.index, kind },
+      journeyContext: { journeyId, season, node: node.index, kind }, christmasContext: null,
       loadingMessage: 'Preparando seu exercício...', resumeProgress: null,
     }));
 
@@ -484,15 +496,56 @@ const App: React.FC = () => {
     }
   };
 
+  // ── Início de um exercício do CHRISTMAS CHALLENGE ─────────────
+  // Não gasta a cota diária de 8 (o desafio é à parte). O conteúdo vem
+  // da function christmas, que confere prazo e inscrição e devolve do
+  // banco compartilhado — só o primeiro participante gera com a IA.
+  // preview = admin conferindo um dia qualquer (não conta nada).
+  const handleStartChristmas = async (day: number, slot: number, kind: XmasKind, preview?: { level: Level; theme: XmasTheme }): Promise<boolean> => {
+    if (!state.user) return false;
+    if (isStartingRef.current) return false;
+    isStartingRef.current = true;
+    const theme = KIND_META[kind].theme;
+    setState(prev => ({ ...prev, status: 'loading', errorMessage: undefined, journeyContext: null, christmasContext: null, christmasLast: null, loadingMessage: 'Preparando seu exercício...', resumeProgress: null }));
+    try {
+      const { content: raw, meta } = await christmasApi.exercise(day, slot, preview);
+      const content = deepShuffleQuestions(raw);
+      const level = meta.level;
+      const subTopic = meta.topic;
+      const ctx: ChristmasContext = { day, slot, kind, preview: !!meta.preview };
+      isStartingRef.current = false;
+      const nextStatus: AppState['status'] = kind === 'writing' ? (content.gapItems?.length ? 'gapfill' : 'writing') : 'quiz';
+      saveDraft(state.user.userId, { screen: nextStatus as DraftScreen, level, theme, subTopic, content, journeyContext: null, christmasContext: ctx });
+      tracker.event('ex_start');
+      tracker.event('ex_start_christmas');
+      setState(prev => ({ ...prev, status: nextStatus, content, level, theme, subTopic, christmasContext: ctx, score: 0, currentQuestionIndex: 0, loadingMessage: undefined }));
+      return true;
+    } catch (error) {
+      isStartingRef.current = false;
+      tracker.event('ex_generation_error');
+      showToast(error instanceof Error ? error.message : 'Não consegui preparar este exercício. Tente novamente.', 'error', 8000);
+      setChristmasReload(n => n + 1);
+      setState(prev => ({ ...prev, status: 'christmas', loadingMessage: undefined }));
+      return false;
+    }
+  };
+
   const handleFinish = async (finalScore: number, total: number) => {
     if (!state.user) return;
+    // Prévia do admin no Christmas Challenge: só mostra o resultado,
+    // sem XP, histórico nem progresso.
+    if (state.christmasContext?.preview) {
+      clearDraft(state.user.userId);
+      setState(prev => ({ ...prev, status: 'results', score: finalScore, lastXpGained: 0, lastFrGained: 0, lastWasRepeat: false, christmasLast: null, resumeProgress: null }));
+      return;
+    }
     pendingFinishRef.current = { score: finalScore, total };
     setState(prev => ({ ...prev, status: 'loading' }));
     try {
       // O servidor calcula o XP, aplica "só na 1ª vez" e o teto diário,
       // e grava histórico + gamificação. Repetir a mesma atividade
       // (Refazer ou pela aba Histórico) volta com xpGained = 0.
-      const { totalXp, xpGained, frGained, totalFr, isRepeat, journeyProgressSaved } = await api.completeActivity({
+      const { totalXp, xpGained, frGained, totalFr, isRepeat, journeyProgressSaved, christmas: christmasResult } = await api.completeActivity({
         level: state.level!,
         theme: state.theme!,
         topic: state.subTopic!,
@@ -504,6 +557,7 @@ const App: React.FC = () => {
         // Quando o exercício veio da trilha, o servidor também grava o
         // progresso do Step (melhor nota e estrelas).
         journey: state.journeyContext || undefined,
+        christmas: state.christmasContext ? { day: state.christmasContext.day, slot: state.christmasContext.slot } : undefined,
       });
       // Registrado com sucesso: o rascunho cumpriu o papel dele.
       pendingFinishRef.current = null;
@@ -533,6 +587,9 @@ const App: React.FC = () => {
         }
       }
       setJourneyNext(nextTarget);
+      if (state.christmasContext && christmasResult && christmasResult.saved === false && christmasResult.reason !== 'ALREADY_DONE') {
+        showToast(christmasResult.reason === 'DAY_CLOSED' ? 'O prazo deste dia terminou antes de você concluir — o XP entrou, mas o dia não foi contado no desafio.' : 'Seu XP foi registrado, mas não consegui marcar este exercício no desafio. Abra-o de novo pela tela do desafio e conclua.', 'error', 10000);
+      }
 
       const calculateTier = (xp: number) => TIER_THRESHOLDS.find(t => xp >= t.min && xp <= t.max)?.tier || UserTier.Starter;
       const prevTier = calculateTier(state.user.gamification.xp);
@@ -557,14 +614,14 @@ const App: React.FC = () => {
       setState(prev => ({
         ...prev, status: leveledUp ? 'level_up' : 'results', score: finalScore, activityHistory: updatedHistory,
         user: updatedUser, lastXpGained: xpGained, lastFrGained: frGained, newTierReached: leveledUp ? newTier : null,
-        lastWasRepeat: isRepeat, resumeProgress: null
+        lastWasRepeat: isRepeat, resumeProgress: null, christmasLast: christmasResult ?? null
       }));
 
       // A contagem já foi somada quando o exercício abriu, então NÃO se
       // soma 1 de novo aqui: com o "+1" o modal de meta concluída
       // aparecia já no 7º de 8 exercícios, mandando o aluno embora com
       // um exercício ainda disponível.
-      if (!state.user.gamification.isPro && state.user.gamification.dailyActivitiesCount >= getDailyAllowance(state.user.gamification)) setShowDailyLimitModal(true);
+      if (!state.christmasContext && !state.user.gamification.isPro && state.user.gamification.dailyActivitiesCount >= getDailyAllowance(state.user.gamification)) setShowDailyLimitModal(true);
     } catch (error) {
       // Falha de rede/servidor: mostra erro em vez de travar no "Loading",
       // e a tela de erro oferece "Tentar registrar de novo" (a nota
@@ -627,17 +684,22 @@ const App: React.FC = () => {
 
   const journeyLabel = state.journeyContext
     ? `${SEASONS[state.journeyContext.season].title} · ${KIND_META[state.journeyContext.kind].label}`
+    : state.christmasContext
+    ? `🎄 Christmas Challenge · Dia ${state.christmasContext.day} · ${XMAS_KIND_META[state.christmasContext.kind].label}${state.christmasContext.preview ? ' (prévia)' : ''}`
     : undefined;
+  // Conta "Não sou aluno": só perfil e Christmas Challenge.
+  const isGuest = !!state.user && !isAdminUser(state.user) && state.user.accessType === AccessType.CHALLENGE_ONLY;
+  const openChristmas = (tab: 'challenge' | 'stories' = 'challenge') => { setChristmasTab(tab); setChristmasReload(n => n + 1); setState(p => ({ ...p, status: 'christmas', christmasShareDay: null })); };
 
   return (
     <div className="min-h-screen bg-[#222222] text-white font-sans selection:bg-[#f7931e] selection:text-[#222222]">
       <ToastHost />
       {/* Convites de jogo chegam em tempo real em qualquer tela (menos dentro da própria aba Games, que já trata). */}
-      {state.user && isApproved(state.user) && state.status !== 'challenges' && state.status !== 'access_gate' && (
+      {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && (
-        <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={(userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && (
+        <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {showDailyLimitModal && (
         <div className="fixed inset-0 z-[500] bg-[#222222]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-8 text-center animate-fade-in">
@@ -755,6 +817,9 @@ const App: React.FC = () => {
         {state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <AccessRequestsBanner onOpenPanel={() => setState(p => ({ ...p, status: 'admin_panel' }))} />
         )}
+        {state.status === 'selection' && state.user && isAdminUser(state.user) && (
+          <ChristmasStoriesBanner />
+        )}
         {state.status === 'selection' && state.user && (
           <SelectionScreen
             user={state.user}
@@ -769,6 +834,8 @@ const App: React.FC = () => {
             onOpenRankingHistory={() => setState(p => ({ ...p, status: 'ranking_history' }))}
             onOpenJourney={() => { setJourneyReload(n => n + 1); setState(p => ({ ...p, status: 'journey' })); }}
             onOpenFredExplains={() => openFredCatalog(null)}
+            onOpenChristmas={() => openChristmas('challenge')}
+            isGuest={isGuest}
             isLoading={state.status === 'loading'}
             hasActivePlan={!!state.studyPlan}
             onUserUpdate={handleUserUpdate}
@@ -850,6 +917,25 @@ const App: React.FC = () => {
             onExplain={openFredForTopic}
           />
         )}
+        {state.status === 'christmas' && state.user && (
+          <ChristmasScreen
+            key={christmasTab}
+            user={state.user}
+            onHome={handleHome}
+            onStartExercise={handleStartChristmas}
+            onOpenShare={(day) => setState(p => ({ ...p, status: 'christmas_share', christmasShareDay: day }))}
+            reloadToken={christmasReload}
+            initialTab={christmasTab}
+          />
+        )}
+        {state.status === 'christmas_share' && state.user && state.christmasShareDay && (
+          <ChristmasShareScreen
+            user={state.user}
+            day={state.christmasShareDay}
+            onBack={() => openChristmas('challenge')}
+            onOpenStories={() => openChristmas('stories')}
+          />
+        )}
         {state.status === 'fred_explains' && state.user && (
           <FredExplainsScreen
             user={state.user}
@@ -894,7 +980,7 @@ const App: React.FC = () => {
             onRetry={() => {
               const screen: DraftScreen = state.content?.gapItems?.length ? 'gapfill' : (state.theme === Theme.Writing ? 'writing' : 'quiz');
               if (state.user && state.content && state.level && state.theme && state.subTopic) {
-                saveDraft(state.user.userId, { screen, level: state.level, theme: state.theme, subTopic: state.subTopic, content: state.content, journeyContext: state.journeyContext ?? null });
+                saveDraft(state.user.userId, { screen, level: state.level, theme: state.theme, subTopic: state.subTopic, content: state.content, journeyContext: state.journeyContext ?? null, christmasContext: state.christmasContext ?? null });
               }
               tracker.event('ex_start'); tracker.event('ex_retry');
               setState(p => ({ ...p, status: screen, resumeProgress: null }));
@@ -909,13 +995,19 @@ const App: React.FC = () => {
             // Só oferece a revisão quando o tópico do exercício existe no
             // catálogo do Fred (gramática da trilha ou da prática livre
             // com o mesmo nome de tema).
-            reviewTopic={reviewEntry?.topic}
-            onReviewWithFred={reviewEntry ? () => { isStartingRef.current = false; openFredLesson(reviewEntry); } : undefined}
+            reviewTopic={state.christmasContext ? undefined : reviewEntry?.topic}
+            christmas={state.christmasContext ? {
+              dayCompleted: !!state.christmasLast?.dayCompleted,
+              dayDone: state.christmasLast?.dayDone ?? null,
+              preview: !!state.christmasContext.preview,
+              onShare: () => { const d = state.christmasContext!.day; if (state.user) clearDraft(state.user.userId); setState(p => ({ ...p, status: 'christmas_share', christmasShareDay: d, christmasContext: null, content: null })); },
+            } : undefined}
+            onReviewWithFred={reviewEntry && !state.christmasContext ? () => { isStartingRef.current = false; openFredLesson(reviewEntry); } : undefined}
           />
         )}
       </main>
-      <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 flex items-center gap-2 text-gray-500 hover:text-[#f7931e] transition-all bg-[#1a1a1a]/50 p-2.5 rounded-xl backdrop-blur-sm group border border-white/5 hover:border-[#f7931e]/30 shadow-2xl" title="Reportar Erro"><AlertTriangle className="w-5 h-5" /><span className="text-[10px] font-black uppercase tracking-widest hidden group-hover:inline-block animate-fade-in pr-1">Reportar Erro</span></a>
-      {state.user && state.user.guide && state.status !== 'login' && state.status !== 'loading' && state.status !== 'access_gate' && (
+      {state.status !== 'christmas_share' && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 flex items-center gap-2 text-gray-500 hover:text-[#f7931e] transition-all bg-[#1a1a1a]/50 p-2.5 rounded-xl backdrop-blur-sm group border border-white/5 hover:border-[#f7931e]/30 shadow-2xl" title="Reportar Erro"><AlertTriangle className="w-5 h-5" /><span className="text-[10px] font-black uppercase tracking-widest hidden group-hover:inline-block animate-fade-in pr-1">Reportar Erro</span></a>}
+      {state.user && state.user.guide && !isGuest && state.status !== 'login' && state.status !== 'loading' && state.status !== 'access_gate' && state.status !== 'christmas_share' && (
         <div className="fixed bottom-0 right-0 z-[200] pointer-events-none">
           <div className="pointer-events-auto">
              {/* guide fixo em 'Fred' enquanto a Frida não é lançada (ver comentário acima) */}

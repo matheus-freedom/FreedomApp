@@ -62,10 +62,15 @@ service cloud.firestore {
     // Agora os campos de CONTROLE só mudam pelas mãos do admin (ou do
     // servidor, que ignora estas regras):
     //     isAdmin · accessStatus · accessDecidedAt · accessDecidedBy · blockReason
+    //     accessType · guestSignup
     // Todo o resto (perfil, streak, contadores, seguir...) segue como
     // estava — apertar isso é o Passo 2B.
+    // accessType e guestSignup entraram em 30/11/2026 (Christmas
+    // Challenge): a conta "Não sou aluno" tem accessType
+    // 'challenge_only'; sem esta trava ela poderia se dar 'full' pelo
+    // DevTools e usar o app inteiro (e gastar IA) sem ser aluna.
     function camposDeControle() {
-      return ['isAdmin', 'accessStatus', 'accessDecidedAt', 'accessDecidedBy', 'blockReason'];
+      return ['isAdmin', 'accessStatus', 'accessDecidedAt', 'accessDecidedBy', 'blockReason', 'accessType', 'guestSignup'];
     }
     function naoMexeEmControle() {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposDeControle());
@@ -251,6 +256,11 @@ service cloud.firestore {
       allow read, delete: if logado() && resource.data.to == request.auth.uid;
       allow create, update: if false;
     }
+
+    // ── Christmas Challenge (dez/2026) ───────────────────────
+    // xmas_bank, xmas_participants, xmas_stories e xmas_meta NÃO
+    // aparecem aqui de propósito: o app só fala com elas pela function
+    // "christmas" (Admin SDK), que confere prazo, inscrição e admin.
 
     // Qualquer coleção NÃO listada acima fica fechada ao navegador.
     // É de propósito: se amanhã o código passar a usar uma coleção

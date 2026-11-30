@@ -30,6 +30,8 @@ const { getAuth } = require("firebase-admin/auth");
 const { randomUUID } = require("crypto");
 const { weekKeyOf, monthKeyOf, SOURCE_TAG } = require("./lib/ranking-core");
 const { resolvePosition, canAccess } = require("./lib/journey-core");
+const xmasCore = require("./lib/christmas-core");
+const { recordCompletion: recordChristmas } = require("./lib/christmas-store");
 
 const DAILY_XP_LIMIT = 800;
 
@@ -126,9 +128,20 @@ const faltaFecharSemana = async (db) => {
 // atividades diferentes e cada uma dá XP na sua primeira vez.
 const normalizeTopic = (t) => String(t || "").toLowerCase().trim();
 const signatureOf = (a) =>
-  a.journey
+  a.christmas
+    ? `xmas|d${a.christmas.day}|s${a.christmas.slot}`
+    : a.journey
     ? `journey|${a.journey.journeyId}|s${a.journey.season}|n${a.journey.node}|${a.journey.kind}`
     : `${a.type}|${a.level}|${a.theme}|${normalizeTopic(a.topic)}`;
+
+// Christmas Challenge: só (dia, posição) válidos. O prazo e a
+// inscrição são conferidos depois, em recordChristmas.
+const parseChristmas = (raw) => {
+  if (!raw || typeof raw !== "object") return null;
+  const day = Number(raw.day), slot = Number(raw.slot);
+  if (!xmasCore.isValidDay(day) || !xmasCore.isValidSlot(slot)) return null;
+  return { day, slot };
+};
 
 // ── Journey: validação da posição e gravação do progresso ─────
 // resolvePosition confere contra o currículo de verdade (o mesmo
@@ -215,7 +228,7 @@ const updateChallenges = async (db, uid, awardedXp) => {
 };
 
 // Exposto só para os testes. A Netlify chama apenas exports.handler.
-exports._internals = { parseJourney, signatureOf, starsFor, normalizeTopic };
+exports._internals = { parseJourney, parseChristmas, signatureOf, starsFor, normalizeTopic };
 
 exports.handler = async (event) => {
   const origin = event.headers.origin || "";
@@ -253,8 +266,9 @@ exports.handler = async (event) => {
   }
   const pct = Math.round(Math.min(1, s / t) * 100);
   const rawXp = Math.min(100, pct);
-  const journey = parseJourney(body.journey);
-  const sig = signatureOf({ type, level, theme, topic, journey });
+  const christmas = parseChristmas(body.christmas);
+  const journey = christmas ? null : parseJourney(body.journey);
+  const sig = signatureOf({ type, level, theme, topic, journey, christmas });
 
   try {
     // ── 3) "Só na primeira vez": já existe no histórico? ──────
@@ -317,6 +331,7 @@ exports.handler = async (event) => {
       xpGained: result.xpGained, frGained: result.frGained, signature: sig,
     };
     if (journey) record.journey = journey;
+    if (christmas) record.christmas = christmas;
     await db.collection("history").doc(record.id).set(record);
 
     // ── Progresso da trilha ───────────────────────────────────
@@ -330,6 +345,15 @@ exports.handler = async (event) => {
       catch (e) { console.error("journey progress:", e); }
     }
 
+    // ── Christmas Challenge ───────────────────────────────────
+    // Mesmo esquema da trilha: depois do XP, num try próprio. A hora
+    // da conclusão é a do servidor (é ela que decide o prazo).
+    let christmasResult = null;
+    if (christmas) {
+      try { christmasResult = await recordChristmas(db, uid, christmas.day, christmas.slot, pct); }
+      catch (e) { console.error("christmas progress:", e); christmasResult = { saved: false, reason: "ERROR" }; }
+    }
+
     // ── 6) Efeitos colaterais (fora da transação) ─────────────
     // Virou semana/mês para este aluno, ou o fechamento anterior
     // ficou pendente? Manda apurar em segundo plano.
@@ -338,7 +362,7 @@ exports.handler = async (event) => {
     }
     try { await updateChallenges(db, uid, result.xpGained); } catch (e) { console.error("challenges:", e); }
 
-    return { statusCode: 200, headers, body: JSON.stringify({ ...result, record, pct, journeyProgressSaved }) };
+    return { statusCode: 200, headers, body: JSON.stringify({ ...result, record, pct, journeyProgressSaved, christmas: christmasResult }) };
   } catch (error) {
     console.error("Erro em award-activity:", error);
     if (String(error.message).includes("USER_NOT_FOUND")) {

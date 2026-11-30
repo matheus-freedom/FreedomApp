@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ShieldAlert, Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, Loader2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, ShieldAlert, Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, Loader2, AlertTriangle, Gift } from 'lucide-react';
 import { UserSession, StudyPlan } from '../types';
 import { api } from '../services/api';
 import { ASession, AHistory, AUser, PeriodKey, PERIOD_LABEL, periodRange, buildOverview, buildStudentRows, buildEngagement, fmtAgo } from '../services/analytics';
@@ -10,6 +10,7 @@ import EngagementTab from './admin/EngagementTab';
 import AccessTab from './admin/AccessTab';
 import ChallengeTab from './admin/ChallengeTab';
 import FredAdminSection from './FredAdminSection';
+import ChristmasTab from './admin/ChristmasTab';
 
 // ════════════════════════════════════════════════════════════════
 // PAINEL ADMINISTRATIVO
@@ -28,7 +29,7 @@ import FredAdminSection from './FredAdminSection';
 
 interface AdminPanelProps { onBack: () => void }
 
-type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'challenge' | 'fred';
+type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'christmas' | 'challenge' | 'fred';
 const LOAD_DAYS = 180;
 const isStudent = (u: UserSession) => !u.isAdmin && u.username.toLowerCase() !== 'admin';
 
@@ -89,7 +90,8 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
     { key: 'students', label: 'Alunos', icon: <Users className="w-4 h-4" /> },
     { key: 'engagement', label: 'Engajamento', icon: <HeartPulse className="w-4 h-4" /> },
     { key: 'access', label: 'Acessos', icon: <KeyRound className="w-4 h-4" />, badge: pendingCount },
-    { key: 'challenge', label: 'Desafio', icon: <Trophy className="w-4 h-4" /> },
+    { key: 'christmas', label: '🎄 Christmas', icon: <Gift className="w-4 h-4" /> },
+    { key: 'challenge', label: 'Desafio (Páscoa)', icon: <Trophy className="w-4 h-4" /> },
     { key: 'fred', label: 'Fred explica', icon: <GraduationCap className="w-4 h-4" /> },
   ];
 
@@ -165,6 +167,8 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
           <EngagementTab data={engagement} rows={rows} onSelect={openStudent} />
         ) : tab === 'access' ? (
           <AccessTab users={users} onChanged={() => load(true)} onSelect={openStudent} />
+        ) : tab === 'christmas' ? (
+          <ChristmasTab />
         ) : tab === 'challenge' ? (
           <ChallengeTab users={users} plans={plans} onSelect={openStudent} />
         ) : (

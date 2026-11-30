@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Mail, Lock, ArrowRight, Loader2, User, Calendar, Users, AtSign, AlertCircle, CheckCircle2, UserPlus, HelpCircle, BookOpen, Key, ArrowLeft, Send, Sparkles, Camera } from 'lucide-react';
 import { api } from '../services/api';
-import { UserSession } from '../types';
+import { UserSession, AccessType } from '../types';
+import { christmasApi } from '../services/christmasApi';
 
 interface LoginScreenProps {
   onLogin: (user: UserSession) => void;
 }
 
-type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
+// 'guest' = cadastro pelo botão "Não sou aluno" (Christmas Challenge):
+// mesmo formulário do cadastro, mas a conta entra na hora, sem esperar
+// aprovação, com acesso só ao perfil e ao desafio.
+type AuthMode = 'login' | 'signup' | 'guest' | 'forgot' | 'reset';
 
 const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const [mode, setMode] = useState<AuthMode>('login');
@@ -38,7 +42,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   const [resetToken, setResetToken] = useState('');
 
   useEffect(() => {
-    if (mode !== 'signup' || !username || username.length < 4) {
+    if ((mode !== 'signup' && mode !== 'guest') || !username || username.length < 4) {
       setUsernameStatus('idle');
       return;
     }
@@ -89,7 +93,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
         } else {
           setError("Usuário não encontrado ou senha incorreta.");
         }
-      } else if (mode === 'signup') {
+      } else if (mode === 'signup' || mode === 'guest') {
         if (usernameStatus === 'taken') {
           setError("Este nome de usuário já está em utilização.");
         } else if (!username.startsWith('@') || username.length < 3) {
@@ -105,7 +109,16 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             password,
             profilePhoto: selectedPhotoFile || undefined 
           });
-          onLogin(newUser);
+          if (mode === 'guest') {
+            // Libera na hora (no servidor). Se a internet falhar aqui, a
+            // conta cai na tela de acesso, que tem o mesmo botão.
+            try {
+              await christmasApi.activateGuest();
+              onLogin({ ...newUser, accessStatus: 'approved', accessType: AccessType.CHALLENGE_ONLY, guestSignup: true });
+            } catch { onLogin(newUser); }
+          } else {
+            onLogin(newUser);
+          }
         }
       } else if (mode === 'forgot') {
         const result = await api.requestPasswordReset(email);
@@ -139,6 +152,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     if (mode === 'signup') {
       title = 'Novo Perfil';
       subtitle = 'Crie seu perfil único e comece a aprender agora mesmo.';
+    } else if (mode === 'guest') {
+      title = '🎄 Christmas Challenge';
+      subtitle = 'Não é aluno da Freedom? Crie sua conta grátis e participe do desafio: 24 dias de inglês e sorteio de R$ 300 + meses de inglês. Seu acesso é liberado na hora.';
     } else if (mode === 'forgot') {
       title = 'Recuperar Senha';
       subtitle = 'Informe seu e-mail para receber as instruções de recuperação.';
@@ -165,6 +181,21 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
   return (
     <div className="max-w-md mx-auto pt-16 pb-24 px-4 animate-fade-in">
       {renderHeader()}
+
+      {/* Christmas Challenge: porta de entrada para quem não é aluno */}
+      {mode === 'login' && (
+        <button onClick={() => { setMode('guest'); setError(null); setSuccessMsg(null); }}
+          className="w-full mb-6 flex items-center gap-3 p-4 rounded-[1.75rem] border-2 border-[#f5c542]/50 text-left hover:scale-[1.02] transition-transform shadow-xl shadow-[#d62839]/20"
+          style={{ background: 'radial-gradient(circle at 0% 0%, #d62839 0%, transparent 60%), linear-gradient(150deg, #8f1424, #0f3d2a)' }}>
+          <span className="text-4xl">🎄</span>
+          <span className="flex-1">
+            <span className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#f5c542]">Christmas Challenge · 01 a 24/12</span>
+            <span className="block text-white font-black leading-tight">Não sou aluno — quero participar!</span>
+            <span className="block text-white/75 text-[11px]">Grátis · sorteio de R$ 300 + meses de inglês</span>
+          </span>
+          <ArrowRight className="w-5 h-5 text-[#f5c542]" />
+        </button>
+      )}
 
       <div className="bg-[#2a2a2a] rounded-[2.5rem] p-8 border border-white/5 shadow-2xl relative overflow-hidden">
         {error && (
@@ -225,7 +256,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             </>
           )}
 
-          {mode === 'signup' && (
+          {(mode === 'signup' || mode === 'guest') && (
             <>
               <div className="flex flex-col items-center mb-6">
                 <div 
@@ -410,6 +441,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                 <>
                   {mode === 'login' && 'Entrar Agora'}
                   {mode === 'signup' && 'Finalizar Cadastro'}
+                  {mode === 'guest' && 'Criar conta e participar'}
                   {mode === 'forgot' && 'Enviar Instruções'}
                   {mode === 'reset' && 'Atualizar Senha'}
                   <ArrowRight className="w-5 h-5" />
@@ -429,6 +461,16 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                   className="w-full py-4 rounded-2xl border-2 border-white/5 text-gray-400 font-black uppercase tracking-widest text-[11px] hover:bg-white/5 hover:text-white transition-all flex items-center justify-center gap-2"
                 >
                   <UserPlus className="w-4 h-4" /> Criar minha conta Freedom
+                </button>
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest">Não é aluno da Freedom?</p>
+                <button
+                  onClick={() => { setMode('guest'); setError(null); setSuccessMsg(null); }}
+                  className="w-full py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] text-white flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform shadow-lg shadow-[#d62839]/20 border border-[#f5c542]/40"
+                  style={{ background: 'linear-gradient(120deg, #b51f2e, #1f7a4d)' }}
+                >
+                  🎄 Não sou aluno — quero o Christmas Challenge
                 </button>
               </div>
             </>

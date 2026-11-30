@@ -16,4 +16,7 @@ export const api: any = {
   },
   sendFredFeedback: async () => {},
   listFredLessons: async () => [],
+  // Christmas preview: tela inicial e login
+  getLeaderboardData: async () => [],
+  isUsernameTaken: async () => false,
 };

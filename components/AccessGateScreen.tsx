@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Send, Clock, XCircle, Ban, Loader2, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { UserSession, AccessStatus } from '../types';
 import { api } from '../services/api';
+import { christmasApi } from '../services/christmasApi';
 import { showToast } from './Toast';
 
 // ════════════════════════════════════════════════════════════════
@@ -37,6 +38,17 @@ const AccessGateScreen: React.FC<Props> = ({ user, onApproved, onLogout }) => {
     return unsubscribe;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.userId]);
+
+  // Não é aluno: libera na hora só o Christmas Challenge (o servidor
+  // confere que a conta ainda não tem decisão do admin). A liberação
+  // chega pelo onSnapshot acima, que já chama onApproved.
+  const [activating, setActivating] = useState(false);
+  const handleGuest = async () => {
+    if (activating) return;
+    setActivating(true);
+    try { await christmasApi.activateGuest(); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'Não consegui liberar agora. Tente de novo.', 'error', 7000); setActivating(false); }
+  };
 
   const handleRequest = async () => {
     if (sending) return;
@@ -101,6 +113,14 @@ const AccessGateScreen: React.FC<Props> = ({ user, onApproved, onLogout }) => {
             className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-[1.02] transition-all shadow-xl shadow-[#f7931e]/20 disabled:opacity-60 disabled:scale-100">
             {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
             {status === 'rejected' ? 'Solicitar novamente' : 'Solicitar acesso'}
+          </button>
+        )}
+
+        {(status === 'new' || status === 'pending') && (
+          <button onClick={handleGuest} disabled={activating}
+            className="w-full py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] text-white flex items-center justify-center gap-2 border border-[#f5c542]/40 hover:scale-[1.02] transition-transform disabled:opacity-60"
+            style={{ background: 'linear-gradient(120deg, #b51f2e, #1f7a4d)' }}>
+            {activating ? <Loader2 className="w-4 h-4 animate-spin" /> : '🎄'} Não sou aluno — quero só o Christmas Challenge
           </button>
         )}
 
