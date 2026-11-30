@@ -11,6 +11,7 @@ import {
   Clock, Mic, Loader2, PenLine, History, Activity, GraduationCap
 } from 'lucide-react';
 import FredAvatar from './FredAvatar';
+import { christmasApi, XmasStatusResponse } from '../services/christmasApi';
 
 interface SelectionScreenProps {
   user: UserSession;
@@ -29,6 +30,11 @@ interface SelectionScreenProps {
   onOpenRankingHistory: () => void;
   onOpenJourney: () => void;
   onOpenFredExplains: () => void;
+  // Christmas Challenge (card acima da Journey).
+  onOpenChristmas?: () => void;
+  // Conta "Não sou aluno": só perfil e Christmas Challenge; o resto
+  // aparece com cadeado ("Exclusivo para alunos Freedom").
+  isGuest?: boolean;
   isLoading: boolean;
   initialLevel?: Level | null;
   initialTheme?: Theme | null;
@@ -76,9 +82,20 @@ const PODIUM_CONFIG: Record<number, { emoji: string; color: string; bg: string; 
   3: { emoji: '🥉', color: 'text-amber-600', bg: 'bg-amber-600/10', border: 'border-amber-600/50', size: 'w-12 h-12' },
 };
 
+// ── Cadeado das contas "Não sou aluno" ───────────────────────────
+// Cobre o bloco inteiro: no computador, passar o mouse mostra o aviso;
+// no celular (sem mouse), o toque abre o mesmo aviso em janela.
+const GuestLockOverlay: React.FC<{ onClick: () => void; rounded?: string; compact?: boolean }> = ({ onClick, rounded = 'rounded-[2.5rem]', compact }) => (
+  <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }} title="Exclusivo para alunos Freedom"
+    className={`group/lock absolute inset-0 z-20 ${rounded} bg-[#1b1b1b]/70 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 cursor-not-allowed border-2 border-transparent hover:border-[#f7931e]/40 transition-colors`}>
+    <span className={`${compact ? 'w-9 h-9' : 'w-12 h-12'} rounded-full bg-[#222222] border border-white/15 flex items-center justify-center shadow-xl`}><Lock className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} text-[#f7931e]`} /></span>
+    <span className={`px-3 py-1.5 rounded-lg bg-[#f7931e] text-[#222222] font-black uppercase tracking-widest ${compact ? 'text-[8px]' : 'text-[10px]'} opacity-0 group-hover/lock:opacity-100 transition-opacity`}>Exclusivo para alunos Freedom</span>
+  </button>
+);
+
 const SelectionScreen: React.FC<SelectionScreenProps> = ({
   user, onStart, onOpenStudyPlan, onStartPlacement, onOpenActivities,
-  onOpenProfile, onOpenChallenges, onOpenChat, onOpenAdmin, onOpenRankingHistory, onOpenJourney, onOpenFredExplains,
+  onOpenProfile, onOpenChallenges, onOpenChat, onOpenAdmin, onOpenRankingHistory, onOpenJourney, onOpenFredExplains, onOpenChristmas, isGuest = false,
   isLoading, initialLevel = null, initialTheme = null, initialTopic = null,
   hasActivePlan, onUserUpdate, onBuyExtra, duelBadge = 0
 }) => {
@@ -106,7 +123,7 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
   const [showTiersModal, setShowTiersModal] = useState(false);
   const [showAccessAlert, setShowAccessAlert] = useState(false);
   const [showWelcomeModal, setShowWelcomeModal] = useState(
-    user.accessType === AccessType.CHALLENGE_ONLY && !localStorage.getItem(`welcome_seen_${user.userId}`)
+    user.accessType === AccessType.CHALLENGE_ONLY && !localStorage.getItem(`welcome_xmas_seen_${user.userId}`)
   );
   const [viewProfileId, setViewProfileId] = useState<string | null>(null);
 
@@ -139,6 +156,32 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
   };
 
   const isChallengeOnly = user.accessType === AccessType.CHALLENGE_ONLY;
+  const lockAlert = () => setShowAccessAlert(true);
+
+  // ── Christmas Challenge: resumo para o card ─────────────────
+  const [xmas, setXmas] = useState<XmasStatusResponse | null>(null);
+  useEffect(() => {
+    let alive = true;
+    christmasApi.status().then(r => alive && setXmas(r)).catch(() => {});
+    return () => { alive = false; };
+  }, [user.userId]);
+  // Some do início depois do fim do desafio (26/12), exceto para quem
+  // é só do desafio (aí é a única coisa que ele tem).
+  const xmasVisible = !xmas || xmas.status.today <= xmas.status.totalDays + 1 || isGuest;
+  const xmasLine = (() => {
+    if (!xmas) return '24 dias de inglês, 3 exercícios por dia. Quem concluir concorre a R$ 300 + meses de inglês grátis!';
+    const st = xmas.status;
+    if (!xmas.joined) return st.today < 1
+      ? 'Começa 01/12! 24 dias, 3 exercícios por dia e sorteio de R$ 300 + meses de inglês grátis. Inscreva-se já.'
+      : '24 dias, 3 exercícios por dia e sorteio de R$ 300 + meses de inglês grátis. Ainda dá tempo de entrar!';
+    if (st.today < 1) return 'Você está inscrito! O dia 1 abre 01/12 à meia-noite.';
+    if (st.finished) return st.eligible ? `Desafio concluído! Seu nome está no sorteio ${st.entries}x. 🍀` : 'O desafio terminou. Obrigado por praticar com a gente!';
+    const today = st.days[st.today - 1];
+    const late = st.days.find(d => d.state === 'grace');
+    if (late) return `⚠️ Dia ${late.day} atrasado: faça até 23:59 de hoje para não perder outro coração.`;
+    if (today && today.done >= 3) return `Dia ${today.day} concluído! ⭐ ${st.daysDone}/24 dias feitos. Amanhã tem mais.`;
+    return today ? `Dia ${today.day}: ${today.done}/3 exercícios feitos hoje · ${st.daysDone}/24 dias concluídos.` : 'Abra o desafio para ver seus dias.';
+  })();
   const isAdmin = user.username.toLowerCase() === 'admin' || user.isAdmin === true;
   const today = new Date().toISOString().split('T')[0];
   const dailyCount = user.gamification.lastActivityDate === today ? user.gamification.dailyActivitiesCount : 0;
@@ -281,10 +324,10 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
             <div className="space-y-4">
               <h3 className="text-3xl font-black text-white uppercase tracking-tighter">Bem-vindo(a)!</h3>
               <p className="text-gray-300 text-sm leading-relaxed font-medium">
-                Seja muito bem vindo(a) à plataforma de exercícios da Freedom. Como você não é nosso aluno, algumas funcionalidades estão limitadas, mas o Easter Challenge 40 dias está liberado para você!
+                Seja muito bem-vindo(a) à plataforma de exercícios da Freedom! Como você ainda não é nosso aluno, as outras funções ficam com cadeado — mas o <b className="text-[#f7931e]">Christmas Challenge</b> está liberado para você: 24 dias de inglês, 3 exercícios por dia e sorteio de R$ 300 + meses de inglês grátis. 🎄
               </p>
             </div>
-            <button onClick={() => { setShowWelcomeModal(false); localStorage.setItem(`welcome_seen_${user.userId}`, 'true'); }}
+            <button onClick={() => { setShowWelcomeModal(false); localStorage.setItem(`welcome_xmas_seen_${user.userId}`, 'true'); onOpenChristmas?.(); }}
               className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-xl shadow-[#f7931e]/20">
               Começar Agora
             </button>
@@ -293,7 +336,7 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
       )}
 
       {/* ── Aviso da novidade, na voz do guia ── */}
-      {showJourneyNotice && !showWelcomeModal && (
+      {showJourneyNotice && !showWelcomeModal && !isGuest && (
         <div className="fixed inset-0 z-[480] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4">
           <div className="bg-[#2a2a2a] w-full max-w-lg rounded-[2.5rem] border-2 border-[#f7931e]/50 shadow-[0_0_60px_rgba(247,147,30,0.25)] overflow-hidden animate-pop max-h-[92vh] overflow-y-auto scrollbar-hide">
             <div className="relative p-8 bg-gradient-to-br from-[#f7931e] to-[#ff5e3a]">
@@ -351,7 +394,7 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
       )}
 
       {/* ── Aviso da novidade: Fred explica ── */}
-      {showFredNotice && !showJourneyNotice && !showWelcomeModal && (
+      {showFredNotice && !(showJourneyNotice && !isGuest) && !showWelcomeModal && !isGuest && (
         <div className="fixed inset-0 z-[480] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4">
           <div className="bg-[#2a2a2a] w-full max-w-lg rounded-[2.5rem] border-2 border-[#f7931e]/50 shadow-[0_0_60px_rgba(247,147,30,0.25)] overflow-hidden animate-pop max-h-[92vh] overflow-y-auto scrollbar-hide">
             <div className="relative p-6 md:p-8 bg-gradient-to-br from-[#f7931e] to-[#ff5e3a] overflow-hidden">
@@ -547,10 +590,41 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
         </div>
       </div>
 
+      {/* ── CHRISTMAS CHALLENGE ── */}
+      {/* Acima da Journey (pedido do Matheus): é o destaque de dezembro
+          e, para quem "Não é aluno", a única porta aberta do app. */}
+      {onOpenChristmas && xmasVisible && (
+        <button onClick={onOpenChristmas}
+          className="group relative w-full overflow-hidden rounded-[2.5rem] border-2 border-[#f5c542]/50 hover:border-[#f5c542] p-6 md:p-7 text-left transition-all hover:-translate-y-0.5 shadow-2xl shadow-[#d62839]/20"
+          style={{ background: 'radial-gradient(circle at 10% 0%, #d62839 0%, transparent 55%), radial-gradient(circle at 100% 100%, #1f7a4d 0%, transparent 60%), linear-gradient(160deg, #8f1424, #0f3d2a)' }}>
+          <div className="absolute inset-0 pointer-events-none opacity-60" aria-hidden>
+            {[8, 22, 37, 51, 66, 79, 92].map((l, i) => <span key={l} className="absolute text-white/40" style={{ left: `${l}%`, top: `${(i * 23) % 80 + 5}%`, fontSize: 10 + (i % 3) * 5 }}>❄</span>)}
+          </div>
+          <div className="relative flex flex-col md:flex-row items-center gap-5">
+            <div className="text-6xl group-hover:scale-110 transition-transform select-none drop-shadow-[0_10px_25px_rgba(0,0,0,0.4)]">🎄</div>
+            <div className="flex-1 text-center md:text-left space-y-1.5">
+              <div className="flex items-center gap-2 justify-center md:justify-start flex-wrap">
+                <span className="text-[9px] font-black uppercase tracking-[0.2em] bg-[#f5c542] text-[#3a0a12] px-2 py-0.5 rounded">Desafio de dezembro</span>
+                {xmas?.joined && <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/80">{'❤️'.repeat(xmas.status.hearts)}{'🤍'.repeat(Math.max(0, xmas.status.maxHearts - xmas.status.hearts))}</span>}
+              </div>
+              <h3 className="text-2xl md:text-3xl font-black text-white uppercase tracking-tighter">Christmas <span className="text-[#f5c542]">Challenge</span></h3>
+              <p className="text-sm text-white/85 font-medium leading-relaxed max-w-xl">
+                {xmasLine}
+              </p>
+            </div>
+            <div className="shrink-0 flex items-center gap-2 px-6 py-4 bg-[#f5c542] text-[#3a0a12] rounded-2xl font-black uppercase tracking-widest text-xs group-hover:scale-105 transition-transform shadow-lg">
+              🎁 {xmas?.joined ? 'Abrir desafio' : 'Participar'}
+            </div>
+          </div>
+        </button>
+      )}
+
       {/* ── JOURNEY TO FLUENCY ── */}
       {/* Fica ACIMA do wizard de propósito: a trilha é o caminho
           recomendado para quem não sabe o que estudar hoje — que era
           justamente onde o aluno se perdia entre tantas opções. */}
+      <div className="relative">
+      {isGuest && <GuestLockOverlay onClick={lockAlert} />}
       <button onClick={onOpenJourney}
         className="group relative w-full overflow-hidden rounded-[2.5rem] border-2 border-[#f7931e]/40 hover:border-[#f7931e] bg-[#2a2a2a] p-6 md:p-8 text-left transition-all hover:-translate-y-0.5 shadow-xl">
         <div className="absolute -right-16 -top-20 w-80 h-80 rounded-full bg-gradient-to-br from-[#f7931e] to-[#ff5e3a] opacity-20 blur-3xl group-hover:opacity-30 transition-opacity" />
@@ -574,11 +648,14 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
           </div>
         </div>
       </button>
+      </div>
 
       {/* ── FRED EXPLICA ── */}
       {/* Logo abaixo da trilha: a Journey é a prática; o Fred explica é
           a teoria. Quem trava num exercício de gramática tem para onde
           ir sem sair do app. */}
+      <div className="relative">
+      {isGuest && <GuestLockOverlay onClick={lockAlert} />}
       <button onClick={onOpenFredExplains}
         className="group relative w-full overflow-hidden rounded-[2.5rem] border-2 border-white/10 hover:border-[#f7931e]/70 bg-[#2a2a2a] p-5 md:p-6 text-left transition-all hover:-translate-y-0.5 shadow-xl">
         <div className="absolute -left-16 -top-16 w-64 h-64 rounded-full bg-gradient-to-br from-sky-500 to-purple-500 opacity-10 blur-3xl group-hover:opacity-20 transition-opacity" />
@@ -599,9 +676,11 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
           </div>
         </div>
       </button>
+      </div>
 
       {/* ── Nav Buttons ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative">
+        {isGuest && <GuestLockOverlay onClick={lockAlert} rounded="rounded-[2rem]" />}
         <button onClick={onOpenStudyPlan} className={`p-5 rounded-[2rem] border-2 transition-all flex flex-col items-center justify-center gap-3 group relative overflow-hidden ${hasActivePlan ? 'bg-[#f7931e]/10 border-[#f7931e]/50 hover:bg-[#f7931e]/20' : 'bg-[#2a2a2a] border-white/5 hover:border-[#f7931e]/50'}`}>
           <div className={`p-4 rounded-2xl transition-colors ${hasActivePlan ? 'bg-[#f7931e] text-[#222222] shadow-[0_0_20px_rgba(247,147,30,0.4)]' : 'bg-[#333333] text-[#f7931e] group-hover:bg-[#f7931e] group-hover:text-[#222222]'}`}><Calendar className="w-6 h-6" /></div>
           <span className={`text-xs font-black uppercase tracking-widest ${hasActivePlan ? 'text-white' : 'text-gray-400 group-hover:text-white'}`}>Meu Plano</span>
@@ -641,7 +720,8 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
         {/* WIZARD */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 relative">
+          {isGuest && <GuestLockOverlay onClick={lockAlert} />}
           <div className="bg-[#2a2a2a] p-6 md:p-8 rounded-[2.5rem] border border-white/5 shadow-xl">
 
             {/* ── Cabeçalho: título + barra de progresso diário ── */}
@@ -872,7 +952,8 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
         </div>
 
         {/* ── RANKING ── */}
-        <div className="bg-[#2a2a2a] p-6 md:p-8 rounded-[2.5rem] border border-white/5 shadow-xl flex flex-col">
+        <div className="bg-[#2a2a2a] p-6 md:p-8 rounded-[2.5rem] border border-white/5 shadow-xl flex flex-col relative">
+          {isGuest && <GuestLockOverlay onClick={lockAlert} />}
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-lg font-black text-white flex items-center gap-2 uppercase tracking-tighter">
               <Trophy className="w-5 h-5 text-yellow-400" /> Ranking

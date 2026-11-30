@@ -91,7 +91,7 @@ const StudentDetail: React.FC<Props> = ({ user, row, onBack, onChanged }) => {
               {row && access === 'approved' && <Pill kind={row.status} title={STATUS_META[row.status].hint}>{STATUS_META[row.status].label}</Pill>}
               {access !== 'approved' && <Pill kind={access}>{ACCESS_LABEL[access]}</Pill>}
               {user.gamification.isPro && <Pill kind="approved"><Crown className="w-3 h-3" /> PRO</Pill>}
-              {user.accessType === AccessType.CHALLENGE_ONLY && <Pill kind="new">Só desafios</Pill>}
+              {user.accessType === AccessType.CHALLENGE_ONLY && <Pill kind="new">Não aluno (só Christmas)</Pill>}
             </div>
             <p className="text-[#f7931e] text-[11px] font-black flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="flex items-center gap-1"><AtSign className="w-3.5 h-3.5" />{user.username}</span>
@@ -114,7 +114,7 @@ const StudentDetail: React.FC<Props> = ({ user, row, onBack, onChanged }) => {
           <button disabled={busy} onClick={() => run(() => api.admin_setPro(user.userId, !user.gamification.isPro), user.gamification.isPro ? 'PRO desligado.' : 'PRO ligado: sem limite diário.')}
             className={`${actionBtn} bg-white/5 text-gray-300 border-white/10 hover:bg-white hover:text-[#222222]`}><Crown className="w-3.5 h-3.5" /> {user.gamification.isPro ? 'Tirar PRO' : 'Dar PRO'}</button>
           <button disabled={busy} onClick={() => run(() => api.admin_setAccessType(user.userId, user.accessType === AccessType.CHALLENGE_ONLY ? AccessType.FULL : AccessType.CHALLENGE_ONLY), 'Tipo de acesso alterado.')}
-            className={`${actionBtn} bg-white/5 text-gray-300 border-white/10 hover:bg-white hover:text-[#222222]`}><ShieldCheck className="w-3.5 h-3.5" /> {user.accessType === AccessType.CHALLENGE_ONLY ? 'Liberar acesso completo' : 'Limitar a desafios'}</button>
+            className={`${actionBtn} bg-white/5 text-gray-300 border-white/10 hover:bg-white hover:text-[#222222]`}><ShieldCheck className="w-3.5 h-3.5" /> {user.accessType === AccessType.CHALLENGE_ONLY ? 'Liberar acesso completo (virou aluno)' : 'Tornar "não aluno" (só Christmas)'}</button>
           {access === 'pending' || access === 'rejected' || access === 'new' ? (
             <button disabled={busy} onClick={() => run(() => api.admin_decideAccess(user.userId, 'approve'), `${user.fullName} foi aprovado(a).`)}
               className={`${actionBtn} bg-green-500/10 text-green-400 border-green-500/30 hover:bg-green-500 hover:text-white`}><Check className="w-3.5 h-3.5" /> Aprovar acesso</button>

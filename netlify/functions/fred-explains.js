@@ -298,6 +298,10 @@ exports.handler = async (event) => {
   if (!entry) return reply(headers, 400, { error: "Tema não encontrado no catálogo." });
 
   try {
+    // Conta "Não sou aluno" (só Christmas Challenge): o Fred explica é
+    // exclusivo dos alunos — e gerar aula nova custa IA.
+    const who = (await db.collection("users").doc(uid).get()).data() || {};
+    if (who.accessType === "challenge_only" && !who.isAdmin) return reply(headers, 403, { error: "Exclusivo para alunos Freedom." });
     switch (body.action || "get") {
       case "get": return await handleGet(db, uid, entry, headers);
       case "complete": return await handleComplete(db, uid, entry, body, headers);

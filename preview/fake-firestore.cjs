@@ -44,7 +44,7 @@ const makeDb = () => {
   const snapOf = (path) => {
     const v = store.get(path);
     const id = path.split('/').pop();
-    return { exists: v !== undefined, id, data: () => clone(v), ref: docRef(path) };
+    return { exists: v !== undefined, id, data: () => clone(v), get: (f) => (v === undefined ? undefined : clone(v[f])), ref: docRef(path) };
   };
   const docRef = (path) => ({
     id: path.split('/').pop(), path,
@@ -55,11 +55,14 @@ const makeDb = () => {
     delete: async () => { store.delete(path); },
     collection: (name) => collection(`${path}/${name}`),
   });
+  const withForEach = (r) => ({ ...r, empty: r.docs.length === 0, size: r.docs.length, forEach: (fn) => r.docs.forEach(fn) });
   const directChildren = (col) => [...store.keys()].filter((k) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/'));
   const query = (col, filters) => ({
     _isQuery: true,
     where: (f, op, v) => query(col, [...filters, [f, op, v]]),
-    get: async () => ({
+    select: () => query(col, filters),
+    count: () => ({ get: async () => { const r = await query(col, filters).get(); return { data: () => ({ count: r.docs.length }) }; } }),
+    get: async () => withForEach({
       docs: directChildren(col).filter((k) => filters.every(([f, op, v]) => {
         const val = store.get(k)[f];
         if (op === '==') return val === v;
@@ -72,6 +75,8 @@ const makeDb = () => {
     doc: (id) => docRef(`${col}/${id}`),
     where: (f, op, v) => query(col, [[f, op, v]]),
     get: () => query(col, []).get(),
+    select: () => query(col, []),
+    count: () => query(col, []).count(),
     add: async (d) => { const id = `auto${++autoId}`; write(`${col}/${id}`, d); return docRef(`${col}/${id}`); },
   });
 
@@ -97,7 +102,7 @@ const makeDb = () => {
     return p;
   };
 
-  return { db: { collection, runTransaction }, store, raw: { write, update, clone } };
+  return { db: { collection, runTransaction, getAll: async (...refs) => Promise.all(refs.map(r => r.get())) }, store, raw: { write, update, clone } };
 };
 
 // Faz o require('firebase-admin/...') das functions cair neste fake.

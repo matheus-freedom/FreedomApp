@@ -88,8 +88,11 @@ exports.handler = async (event) => {
     bankId = String(parsed.bankId || "");
     signature = parsed.signature;
   } catch { return { statusCode: 400, body: "bad json" }; }
-  // Formato esperado: jornada_sN_nN_listening. Qualquer outra coisa sai fora.
-  if (!/^[a-z]+_s\d_n\d{1,2}_listening$/.test(bankId)) return { statusCode: 400, body: "bad id" };
+  // Formatos aceitos: jornada_sN_nN_listening (Journey) e
+  // xmas_dDD_NIVEL_VERTENTE_SLOT (Christmas Challenge, coleção
+  // xmas_bank). Qualquer outra coisa sai fora.
+  const isXmas = /^xmas_d(0[1-9]|1\d|2[0-4])_(A1|A2|B1|B2|C1)_(work|travel|general|kids)_[0-2]$/.test(bankId);
+  if (!isXmas && !/^[a-z]+_s\d_n\d{1,2}_listening$/.test(bankId)) return { statusCode: 400, body: "bad id" };
   // Só a journey-content sabe assinar (ver lib/journey-sign.js).
   if (!verifyBankId(bankId, signature)) {
     console.warn("journey-audio: chamada sem assinatura válida", bankId);
@@ -97,7 +100,7 @@ exports.handler = async (event) => {
   }
 
   const { db, bucket } = initFirebase();
-  const ref = db.collection("journey_bank").doc(bankId);
+  const ref = db.collection(isXmas ? "xmas_bank" : "journey_bank").doc(bankId);
 
   try {
     const snap = await ref.get();
@@ -151,7 +154,7 @@ exports.handler = async (event) => {
     // O arquivo novo vai num caminho VERSIONADO. Gravar por cima do
     // caminho antigo não daria certo: o Storage serve com cache
     // público e navegadores continuariam tocando o áudio velho.
-    const filePath = `journey_audio/v${AUDIO_VERSION}/${bankId}.wav`;
+    const filePath = `${isXmas ? "xmas_audio" : "journey_audio"}/v${AUDIO_VERSION}/${bankId}.wav`;
     const file = bucket.file(filePath);
     await file.save(pcmToWav(Buffer.from(part.inlineData.data, "base64")), {
       metadata: { contentType: "audio/wav" },
@@ -164,7 +167,7 @@ exports.handler = async (event) => {
     // Remove o arquivo antigo (voz errada) do Storage — pedido do
     // Matheus. Best-effort: se a exclusão falhar, o arquivo fica
     // órfão mas ninguém mais aponta para ele.
-    await bucket.file(`journey_audio/${bankId}.wav`).delete().catch(() => {});
+    if (!isXmas) await bucket.file(`journey_audio/${bankId}.wav`).delete().catch(() => {});
 
     console.log("journey-audio pronto:", bankId, tts.multi ? `(2 vozes: ${tts.speakers.map(s => `${s.speaker}=${s.voiceName}`).join(", ")})` : "(voz única)");
     return { statusCode: 200, body: audioUrl };

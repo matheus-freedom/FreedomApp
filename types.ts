@@ -325,6 +325,8 @@ export interface UserSession {
   blockReason?: string;
   // Data de criação da conta (só existe nas contas novas).
   createdAt?: number;
+  // Conta criada pelo botão "Não sou aluno" (Christmas Challenge).
+  guestSignup?: boolean;
 }
 
 export interface DirectMessage {
@@ -358,7 +360,7 @@ export interface UserChallenge {
 }
 
 export interface AppState {
-  status: 'login' | 'access_gate' | 'guide_selection' | 'selection' | 'loading' | 'quiz' | 'writing' | 'gapfill' | 'results' | 'error' | 'plan_setup' | 'dashboard' | 'placement_test' | 'placement_hub' | 'placement_result' | 'level_up' | 'my_activities' | 'profile' | 'admin_panel' | 'challenges' | 'chat' | 'ranking_history' | 'journey' | 'fred_explains' | 'fred_lesson';
+  status: 'login' | 'access_gate' | 'guide_selection' | 'selection' | 'loading' | 'quiz' | 'writing' | 'gapfill' | 'results' | 'error' | 'plan_setup' | 'dashboard' | 'placement_test' | 'placement_hub' | 'placement_result' | 'level_up' | 'my_activities' | 'profile' | 'admin_panel' | 'challenges' | 'chat' | 'ranking_history' | 'journey' | 'fred_explains' | 'fred_lesson' | 'christmas' | 'christmas_share';
   user: UserSession | null;
   level: Level | null;
   theme: Theme | null;
@@ -406,6 +408,14 @@ export interface AppState {
   // (recarga da aba, queda por inatividade): diz às telas de
   // exercício de qual questão/nota/texto recomeçar.
   resumeProgress?: { index?: number; score?: number; text?: string } | null;
+  // ── Christmas Challenge ───────────────────────────────────
+  // Exercício em andamento pertence ao desafio (dia + posição).
+  christmasContext?: import('./services/christmasApi').ChristmasContext | null;
+  // Resultado do desafio depois do último exercício (dia fechado?
+  // corações...) — alimenta a tela de resultados e o card do dia.
+  christmasLast?: import('./services/christmasApi').XmasCompletion | null;
+  // Dia mostrado no card "instagramável".
+  christmasShareDay?: number | null;
 }
 
 export interface StudyPlanInput {

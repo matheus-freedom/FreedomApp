@@ -21,6 +21,7 @@
 
 import { GeneratedContent, Level, Theme } from '../types';
 import type { JourneyContext } from '../journeys';
+import type { ChristmasContext } from './christmasApi';
 
 const VERSION = 1;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +45,7 @@ export interface ActivityDraft {
   subTopic: string;
   content: GeneratedContent;
   journeyContext?: JourneyContext | null;
+  christmasContext?: ChristmasContext | null;
   progress: DraftProgress;
 }
 
@@ -62,6 +64,7 @@ export const saveDraft = (
       screen: data.screen, level: data.level, theme: data.theme, subTopic: data.subTopic,
       content: stripHeavy(data.content),
       journeyContext: data.journeyContext ?? null,
+      christmasContext: data.christmasContext ?? null,
       progress: data.progress ?? {},
     };
     localStorage.setItem(keyFor(userId), JSON.stringify(draft));

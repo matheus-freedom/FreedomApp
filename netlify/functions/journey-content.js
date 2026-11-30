@@ -334,6 +334,11 @@ exports.handler = async (event) => {
       db.collection("journey_progress").doc(uid).get(),
       db.collection("users").doc(uid).get(),
     ]);
+    // Conta "Não sou aluno" (só Christmas Challenge): a trilha é
+    // exclusiva dos alunos — e cada exercício novo custa IA.
+    if ((userSnap.data() || {}).accessType === "challenge_only" && !(userSnap.data() || {}).isAdmin) {
+      return { statusCode: 403, headers, body: JSON.stringify({ error: "Exclusivo para alunos Freedom." }) };
+    }
     const access = canAccess(pos, progSnap.exists ? progSnap.data() : null, (userSnap.data() || {}).gamification);
     if (!access.allowed) {
       return {

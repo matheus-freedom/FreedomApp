@@ -98,7 +98,9 @@ const tallyPodiums = ({ records, usersById, windowStartMs, nowMs }) => {
 
       const top3 = Object.entries(porAluno)
         .map(([userId, v]) => ({ userId, ...v, perfil: usersById[userId] }))
-        .filter((e) => e.perfil && String(e.perfil.username || "").toLowerCase() !== "admin")
+        // Fora do pódio: o admin e as contas "Não sou aluno" (Christmas
+        // Challenge) — o Hall da Fama é dos alunos da Freedom.
+        .filter((e) => e.perfil && String(e.perfil.username || "").toLowerCase() !== "admin" && e.perfil.accessType !== "challenge_only")
         .sort((a, b) => b.xp - a.xp || b.activities - a.activities || a.userId.localeCompare(b.userId))
         .slice(0, 3)
         .map((e, i) => ({

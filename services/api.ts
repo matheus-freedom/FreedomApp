@@ -4,6 +4,7 @@ import { FredLesson, FredProgressDoc, LessonProgress, LessonDocStatus } from '..
 import { DAILY_LIMIT, EXTRA_DAILY_COST, todayKey } from '../dailyLimit';
 import { deepFixEscapedText } from '../textFix';
 import { deepShuffleQuestions } from '../shuffleOptions';
+import type { XmasCompletion } from './christmasApi';
 import { auth, db, storage } from './firebase';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where, deleteDoc, addDoc, runTransaction, onSnapshot } from 'firebase/firestore';
@@ -497,8 +498,8 @@ export const api = {
   // com Admin SDK — o aluno NÃO consegue forjar pontos. O cliente
   // só envia o resultado e a identidade dele vem do token de login.
   completeActivity: async (
-    input: { level: Level; theme: Theme; topic: string; type: 'quiz' | 'writing'; score: number; total: number; journey?: JourneyContext | null }
-  ): Promise<{ totalXp: number; xpGained: number; frGained: number; totalFr: number; isRepeat: boolean; record: ActivityRecord; pct?: number; journeyProgressSaved?: boolean }> => {
+    input: { level: Level; theme: Theme; topic: string; type: 'quiz' | 'writing'; score: number; total: number; journey?: JourneyContext | null; christmas?: { day: number; slot: number } | null }
+  ): Promise<{ totalXp: number; xpGained: number; frGained: number; totalFr: number; isRepeat: boolean; record: ActivityRecord; pct?: number; journeyProgressSaved?: boolean; christmas?: XmasCompletion | null }> => {
     const token = await auth.currentUser?.getIdToken();
     if (!token) throw new Error('Sua sessão expirou. Faça login novamente.');
     const res = await fetch(AWARD_URL, {
@@ -549,7 +550,7 @@ export const api = {
     return users
       // Fora do ranking: o admin e quem não está liberado (pedido
       // pendente, recusado ou bloqueado).
-      .filter(u => u.username.toLowerCase() !== 'admin' && (u.accessStatus ?? 'approved') === 'approved')
+      .filter(u => u.username.toLowerCase() !== 'admin' && (u.accessStatus ?? 'approved') === 'approved' && u.accessType !== AccessType.CHALLENGE_ONLY)
       .map(u => {
         let periodXp = 0;
         let periodActivities = 0;
