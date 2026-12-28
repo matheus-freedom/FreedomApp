@@ -11,7 +11,7 @@ import {
   Clock, Mic, Loader2, PenLine, History, Activity, GraduationCap
 } from 'lucide-react';
 import FredAvatar from './FredAvatar';
-import { christmasApi, XmasStatusResponse } from '../services/christmasApi';
+import { christmasApi, XmasStatusResponse, CHRISTMAS_ACTIVE, FREEDOM_WHATSAPP_URL } from '../services/christmasApi';
 
 interface SelectionScreenProps {
   user: UserSession;
@@ -161,13 +161,16 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
   // ── Christmas Challenge: resumo para o card ─────────────────
   const [xmas, setXmas] = useState<XmasStatusResponse | null>(null);
   useEffect(() => {
+    // Desafio desligado: nem consulta o servidor (economiza uma chamada
+    // por abertura da tela inicial).
+    if (!CHRISTMAS_ACTIVE) return;
     let alive = true;
     christmasApi.status().then(r => alive && setXmas(r)).catch(() => {});
     return () => { alive = false; };
   }, [user.userId]);
-  // Some do início depois do fim do desafio (26/12), exceto para quem
-  // é só do desafio (aí é a única coisa que ele tem).
-  const xmasVisible = !xmas || xmas.status.today <= xmas.status.totalDays + 1 || isGuest;
+  // Com o desafio ligado, o card some do início depois do fim (26/12),
+  // exceto para quem é só do desafio (aí é a única coisa que ele tem).
+  const xmasVisible = CHRISTMAS_ACTIVE && (!xmas || xmas.status.today <= xmas.status.totalDays + 1 || isGuest);
   const xmasLine = (() => {
     if (!xmas) return '24 dias de inglês, 3 exercícios por dia. Quem concluir concorre a R$ 300 + meses de inglês grátis!';
     const st = xmas.status;
@@ -324,13 +327,31 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
             <div className="space-y-4">
               <h3 className="text-3xl font-black text-white uppercase tracking-tighter">Bem-vindo(a)!</h3>
               <p className="text-gray-300 text-sm leading-relaxed font-medium">
-                Seja muito bem-vindo(a) à plataforma de exercícios da Freedom! Como você ainda não é nosso aluno, as outras funções ficam com cadeado — mas o <b className="text-[#f7931e]">Christmas Challenge</b> está liberado para você: 24 dias de inglês, 3 exercícios por dia e sorteio de R$ 300 + meses de inglês grátis. 🎄
+                {CHRISTMAS_ACTIVE ? (
+                  <>Seja muito bem-vindo(a) à plataforma de exercícios da Freedom! Como você ainda não é nosso aluno, as outras funções ficam com cadeado — mas o <b className="text-[#f7931e]">Christmas Challenge</b> está liberado para você: 24 dias de inglês, 3 exercícios por dia e sorteio de R$ 300 + meses de inglês grátis. 🎄</>
+                ) : (
+                  <>O <b className="text-[#f7931e]">Christmas Challenge</b> terminou — obrigado por praticar com a gente! As funções da plataforma são exclusivas para alunos Freedom. Quer continuar evoluindo? Agende uma <b className="text-[#f7931e]">aula experimental grátis</b> pelo nosso WhatsApp.</>
+                )}
               </p>
             </div>
-            <button onClick={() => { setShowWelcomeModal(false); localStorage.setItem(`welcome_xmas_seen_${user.userId}`, 'true'); onOpenChristmas?.(); }}
-              className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-xl shadow-[#f7931e]/20">
-              Começar Agora
-            </button>
+            {CHRISTMAS_ACTIVE ? (
+              <button onClick={() => { setShowWelcomeModal(false); localStorage.setItem(`welcome_xmas_seen_${user.userId}`, 'true'); onOpenChristmas?.(); }}
+                className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-xl shadow-[#f7931e]/20">
+                Começar Agora
+              </button>
+            ) : (
+              <div className="space-y-3">
+                <a href={FREEDOM_WHATSAPP_URL} target="_blank" rel="noopener noreferrer"
+                  onClick={() => { setShowWelcomeModal(false); localStorage.setItem(`welcome_xmas_seen_${user.userId}`, 'true'); }}
+                  className="block w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-transform shadow-xl shadow-[#f7931e]/20">
+                  Agendar aula grátis
+                </a>
+                <button onClick={() => { setShowWelcomeModal(false); localStorage.setItem(`welcome_xmas_seen_${user.userId}`, 'true'); }}
+                  className="w-full py-3 text-gray-400 hover:text-white text-[11px] font-black uppercase tracking-widest transition-colors">
+                  Agora não
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -617,6 +638,34 @@ const SelectionScreen: React.FC<SelectionScreenProps> = ({
             </div>
           </div>
         </button>
+      )}
+
+      {/* ── Desafio encerrado: o que quem não é aluno vê no lugar do card ──
+          Sem isso, a conta "Não sou aluno" abriria um app só de cadeados.
+          Leva para a aula experimental grátis e ainda deixa rever o
+          próprio desafio (dias, corações, bilhetes). */}
+      {!CHRISTMAS_ACTIVE && isGuest && (
+        <div className="relative w-full overflow-hidden rounded-[2.5rem] border-2 border-[#f7931e]/40 bg-[#2a2a2a] p-6 md:p-7 shadow-2xl">
+          <div className="relative flex flex-col md:flex-row items-center gap-5">
+            <div className="text-6xl select-none">🎓</div>
+            <div className="flex-1 text-center md:text-left space-y-1.5">
+              <span className="text-[9px] font-black uppercase tracking-[0.2em] bg-[#f7931e] text-[#222222] px-2 py-0.5 rounded">Christmas Challenge encerrado</span>
+              <h3 className="text-2xl md:text-3xl font-black text-white uppercase tracking-tighter">Continue evoluindo <span className="text-[#f7931e]">com a Freedom</span></h3>
+              <p className="text-sm text-gray-300 font-medium leading-relaxed max-w-xl">
+                Obrigado por participar do desafio! Agende uma aula experimental grátis, com nivelamento e muita conversação.
+              </p>
+              {onOpenChristmas && (
+                <button onClick={onOpenChristmas} className="text-[11px] font-black uppercase tracking-widest text-gray-400 hover:text-[#f7931e] transition-colors pt-1">
+                  Ver meu desafio →
+                </button>
+              )}
+            </div>
+            <a href={FREEDOM_WHATSAPP_URL} target="_blank" rel="noopener noreferrer"
+              className="shrink-0 flex items-center gap-2 px-6 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 transition-transform shadow-lg shadow-[#f7931e]/20">
+              Agendar aula grátis
+            </a>
+          </div>
+        </div>
       )}
 
       {/* ── JOURNEY TO FLUENCY ── */}

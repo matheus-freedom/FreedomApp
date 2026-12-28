@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Send, Clock, XCircle, Ban, Loader2, MessageCircle, CheckCircle2 } from 'lucide-react';
 import { UserSession, AccessStatus } from '../types';
 import { api } from '../services/api';
-import { christmasApi } from '../services/christmasApi';
+import { christmasApi, CHRISTMAS_ACTIVE } from '../services/christmasApi';
 import { showToast } from './Toast';
 
 // ════════════════════════════════════════════════════════════════
@@ -116,7 +116,7 @@ const AccessGateScreen: React.FC<Props> = ({ user, onApproved, onLogout }) => {
           </button>
         )}
 
-        {(status === 'new' || status === 'pending') && (
+        {CHRISTMAS_ACTIVE && (status === 'new' || status === 'pending') && (
           <button onClick={handleGuest} disabled={activating}
             className="w-full py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] text-white flex items-center justify-center gap-2 border border-[#f5c542]/40 hover:scale-[1.02] transition-transform disabled:opacity-60"
             style={{ background: 'linear-gradient(120deg, #b51f2e, #1f7a4d)' }}>

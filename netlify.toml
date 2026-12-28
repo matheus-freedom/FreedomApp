@@ -79,8 +79,10 @@
 # De hora em hora: manda gerar com antecedência os dias do desafio
 # (dias 1-3 em todas as combinações; depois, hoje e amanhã das
 # combinações com participante). Só dispara a de baixo.
+# DESLIGADO em 28/12/2026: o desafio terminou e não há mais dias para
+# gerar. Para uma próxima edição, volte a linha do schedule abaixo.
 [functions.christmas-pregen]
-  schedule = "17 * * * *"
+  # schedule = "17 * * * *"
 
 # Geração de verdade (até 15 min), com trava contra rodadas paralelas.
 [functions.christmas-pregen-background]
