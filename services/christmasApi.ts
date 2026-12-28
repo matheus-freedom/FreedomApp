@@ -37,6 +37,17 @@ export const XMAS_KIND_META: Record<XmasKind, { label: string; icon: string }> =
 };
 export const XMAS_INSTAGRAM = '@instafreedom_';
 
+// Liga/desliga tudo o que o aluno vê do desafio: card na tela inicial,
+// botão "Não sou aluno" no login e na tela de acesso, aviso de stories
+// do admin. O desafio de 2026 terminou em 24/12, então fica desligado.
+// O código, os dados e a aba 🎄 Christmas do painel admin continuam
+// aqui: para uma próxima edição, basta trocar para true (e ajustar as
+// datas em netlify/functions/lib/christmas-core.js).
+export const CHRISTMAS_ACTIVE = false;
+
+// Para onde vai quem não é aluno depois do desafio: o WhatsApp da Freedom.
+export const FREEDOM_WHATSAPP_URL = 'https://wa.me/message/JZDOD5MBRXEAO1';
+
 export interface XmasDay { day: number; state: XmasDayState; done: number; slotsDone: number[]; plan: XmasKind[] }
 export interface XmasStatus {
   today: number; startMs: number; totalDays: number;

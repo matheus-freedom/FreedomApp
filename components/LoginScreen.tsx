@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Mail, Lock, ArrowRight, Loader2, User, Calendar, Users, AtSign, AlertCircle, CheckCircle2, UserPlus, HelpCircle, BookOpen, Key, ArrowLeft, Send, Sparkles, Camera } from 'lucide-react';
 import { api } from '../services/api';
 import { UserSession, AccessType } from '../types';
-import { christmasApi } from '../services/christmasApi';
+import { christmasApi, CHRISTMAS_ACTIVE } from '../services/christmasApi';
 
 interface LoginScreenProps {
   onLogin: (user: UserSession) => void;
@@ -182,8 +182,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     <div className="max-w-md mx-auto pt-16 pb-24 px-4 animate-fade-in">
       {renderHeader()}
 
-      {/* Christmas Challenge: porta de entrada para quem não é aluno */}
-      {mode === 'login' && (
+      {/* Christmas Challenge: porta de entrada para quem não é aluno
+          (some quando o desafio está desligado — CHRISTMAS_ACTIVE) */}
+      {CHRISTMAS_ACTIVE && mode === 'login' && (
         <button onClick={() => { setMode('guest'); setError(null); setSuccessMsg(null); }}
           className="w-full mb-6 flex items-center gap-3 p-4 rounded-[1.75rem] border-2 border-[#f5c542]/50 text-left hover:scale-[1.02] transition-transform shadow-xl shadow-[#d62839]/20"
           style={{ background: 'radial-gradient(circle at 0% 0%, #d62839 0%, transparent 60%), linear-gradient(150deg, #8f1424, #0f3d2a)' }}>
@@ -463,6 +464,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                   <UserPlus className="w-4 h-4" /> Criar minha conta Freedom
                 </button>
               </div>
+              {CHRISTMAS_ACTIVE && (
               <div className="flex flex-col gap-2">
                 <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest">Não é aluno da Freedom?</p>
                 <button
@@ -473,6 +475,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                   🎄 Não sou aluno — quero o Christmas Challenge
                 </button>
               </div>
+              )}
             </>
           ) : (
             <button 

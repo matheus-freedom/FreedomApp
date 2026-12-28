@@ -112,7 +112,13 @@ exports.handler = async (event) => {
     // autoliberar — e só com acesso ao desafio. Conta recusada ou
     // bloqueada pelo admin continua como o admin deixou.
     if (action === "activateGuest") {
+      // Depois do prazo final do desafio (fim do dia extra do dia 24),
+      // ninguém novo entra pelo "Não sou aluno" — nem com o app antigo
+      // aberto no celular. Quem já é aluno/aprovado segue normal abaixo.
       const st = user.accessStatus;
+      if (["new", "pending"].includes(st) && now > core.graceEnd(core.TOTAL_DAYS)) {
+        return reply(403, { error: "O Christmas Challenge já terminou. Para conhecer a Freedom, fale com a gente pelo WhatsApp." });
+      }
       if (st === "approved" || st === undefined) return reply(200, { ok: true, accessStatus: "approved", accessType: user.accessType || "full" });
       if (!["new", "pending"].includes(st)) return reply(403, { error: "Esta conta precisa de liberação da Freedom. Fale com a secretaria." });
       const update = { accessStatus: "approved", accessType: "challenge_only", guestSignup: true, accessDecidedAt: now, accessDecidedBy: "christmas-signup" };
