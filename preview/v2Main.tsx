@@ -30,6 +30,7 @@ import ProfileScreen from '../components/ProfileScreen';
 import ChatScreen from '../components/ChatScreen';
 import AccessGateScreen from '../components/AccessGateScreen';
 import AdminPanel from '../components/AdminPanel';
+import GuideChat from '../components/GuideChat';
 import { AulaVocab, ExercicioVocab, CatalogoVocab } from '../v2/vocab/VocabLesson';
 import vocabA1 from '../public/vocab/freedom-a1.json';
 document.body.classList.add('v2-com-abas');
@@ -78,6 +79,7 @@ const Preview = () => {
     if (telaQ === 'vocab-aula') { const AulaI = () => { const [k] = React.useState(i); return <AulaVocab tema={{ ...tema, palavras: [...tema.palavras.slice(k), ...tema.palavras.slice(0, k)] }} nivel="A1" onSair={() => {}} onPraticar={() => alert('praticar')} />; }; return <div className="container mx-auto px-4"><AulaI /></div>; }
     return <div className="container mx-auto px-4"><ExercicioVocab tema={tema} tipo={(qp.get('tipo') || 'palavra') as any} indice={i} onSair={() => {}} /></div>;
   }
+  if (telaQ === 'fredchat') return comAbas('inicio', <><HomeScreen user={user} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} /><GuideChat guide={'Fred' as any} userName="Ana" user={user} onUserUpdate={() => {}} onGenerateActivity={() => {}} /></>);
   if (telaQ === 'admin') return <AdminPanel onBack={() => alert('voltar')} />;
   if (telaQ === 'admin-moedas') return <div style={{ background: '#222222', minHeight: '100vh', padding: 16 }}><CoinsTab /></div>;
   if (telaQ === 'sair') return <div className="container mx-auto px-4"><QuizScreen content={QUIZ_MOCK} onFinish={() => {}} onHome={() => {}} level={Level.B1} theme={Theme.Grammar} topic="Work" userName="Ana" /><SairExercicio detalhe="Você está na pergunta 4 de 10. O progresso fica salvo até amanhã." onFicar={() => alert('ficar')} onSair={() => alert('sair')} /></div>;

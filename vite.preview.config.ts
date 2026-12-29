@@ -11,6 +11,7 @@ export default defineConfig({
     { find: /^(.*)\/services\/firebase$/, replacement: path.resolve(__dirname, 'preview/firebaseMock.ts') },
     { find: /^(.*)\/services\/christmasApi$/, replacement: path.resolve(__dirname, 'preview/christmasMock.ts') },
     { find: /^(.*)\/services\/activity$/, replacement: path.resolve(__dirname, 'preview/activityMock.ts') },
+    { find: /^(.*)\/services\/fredChatHistory$/, replacement: path.resolve(__dirname, 'preview/fredChatMock.ts') },
     { find: /^(.*)\/services\/geminiService$/, replacement: path.resolve(__dirname, 'preview/geminiMock.ts') },
   ] },
 });

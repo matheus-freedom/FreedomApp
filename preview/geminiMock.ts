@@ -6,3 +6,4 @@ export const generateWritingExample = async () => 'Hi Tom! I am having a party n
 export const generatePlacementVariation = async () => {};
 export const triggerPlacementGeneration = () => {};
 export const evaluateWritingPlacement = async () => { await new Promise(r => setTimeout(r, 1500)); return { level: 'B1', score: 74, feedback: '' }; };
+export const chatWithGuide = async (h: any[], m: string) => { await new Promise(r => setTimeout(r, 600)); return [...h, { id: 'u' + Date.now(), role: 'user', text: m }, { id: 'f' + Date.now(), role: 'model', text: 'Boa pergunta! **For** mostra quanto tempo durou (*for two years*), e **since** mostra quando começou (*since 2020*).' }]; };

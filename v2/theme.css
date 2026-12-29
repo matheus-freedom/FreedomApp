@@ -1308,3 +1308,32 @@ select.v2-campo {
   .v2-vocab__grade-fig { grid-template-columns: repeat(4, 1fr); }
   .v2-vocab-cat__lista { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 }
+
+/* ── Chat flutuante do Fred (tira-dúvidas) no visual novo ──────── */
+.v2-fredchat .uppercase { text-transform: none !important; }
+.v2-fredchat .tracking-widest, .v2-fredchat .tracking-wider { letter-spacing: normal !important; }
+.v2-fredchat__janela { background: var(--fundo); border: 1px solid var(--linha-forte); border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.6); color: var(--texto); }
+.v2-fredchat__topo { background: var(--superficie); }
+.v2-fredchat__status { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--texto-suave); white-space: nowrap; }
+.v2-fredchat__online { width: 8px; height: 8px; border-radius: 50%; background: var(--verde); }
+.v2-fredchat__abas { display: flex; gap: 4px; padding: 8px 12px; background: var(--superficie); border-bottom: 1px solid var(--linha); }
+.v2-fredchat__aba { flex: 1; height: 34px; border: 0; border-radius: 999px; background: none; color: var(--texto-suave); font: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.v2-fredchat__aba[aria-selected='true'] { background: var(--texto); color: var(--fundo); font-weight: 800; }
+.v2-fredchat__mensagens { background: var(--fundo); }
+.v2-fredchat__bolha { max-width: 85%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.5; }
+.v2-fredchat__bolha--eu { background: var(--texto); color: var(--fundo); border-bottom-right-radius: 6px; white-space: pre-wrap; font-weight: 600; }
+.v2-fredchat__bolha--fred { background: var(--superficie); color: var(--texto); border-bottom-left-radius: 6px; }
+.v2-fredchat__bolha--fred .text-gray-200, .v2-fredchat__bolha--fred .text-gray-300 { color: var(--texto) !important; }
+.v2-fredchat__escrever { background: var(--superficie); border-top: 1px solid var(--linha); }
+.v2-fredchat__enviar { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--laranja); color: var(--fundo); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.v2-fredchat__enviar:disabled { opacity: .35; cursor: not-allowed; }
+.v2-fredchat__limite { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(242,193,78,.10); color: var(--dourado); }
+.v2-fredchat__limite p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--texto-medio); }
+.v2-fredchat__conversa { padding: 12px; border: 2px solid transparent; border-radius: 16px; background: var(--superficie); }
+.v2-fredchat__conversa:hover { border-color: var(--linha-forte); }
+.v2-fredchat__conversa--aberta { border-color: var(--laranja); }
+.v2-fredchat__conversa .text-white { color: var(--texto) !important; }
+.v2-fredchat__botao { width: 64px; height: 64px; padding: 0; border: 3px solid var(--laranja); border-radius: 50%; background: var(--laranja); color: var(--fundo); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.45); transition: transform .15s; }
+.v2-fredchat__botao:hover { transform: scale(1.06); }
+.v2-fredchat__botao img { border: 0 !important; }
+.v2-fredchat__conta { position: absolute; top: -4px; right: -4px; min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid var(--fundo); border-radius: 999px; background: var(--rosa); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }

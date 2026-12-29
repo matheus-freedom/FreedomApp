@@ -156,10 +156,10 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
   const isLimitReached = chatCount >= MAX_DAILY_CHAT;
 
   const buildGreeting = useCallback((): ChatMessage => {
-    const limitInfo = `\n\n⚠️ Lembre-se: Como seu assistente, posso tirar até ${MAX_DAILY_CHAT} dúvidas por dia para manter seu foco. Escolha bem as suas perguntas.`;
+    const limitInfo = `\n\nSão ${MAX_DAILY_CHAT} perguntas por dia, então capriche na pergunta.`;
     const text = guide === 'Fred'
-      ? `Olá, eu sou o Fred! Bem-vindo à versão Beta da plataforma de exercícios da Freedom. Estou aqui para te ajudar a evoluir no inglês. Como posso ser útil hoje?\n\n• Tire dúvidas gramaticais\n• Peça novos vocabulários\n• Peça exemplos, dicas e ideias${limitInfo}`
-      : `Olá, eu sou a Frida! Que bom te ver na versão Beta da plataforma de exercícios da Freedom. Pronta para praticar? Conte comigo para qualquer dúvida ou dica!\n\n• Tire dúvidas gramaticais\n• Peça novos vocabulários\n• Peça exemplos, dicas e ideias${limitInfo}`;
+      ? `Oi, eu sou o Fred! Pode me perguntar o que quiser sobre inglês. Por exemplo:\n\n• a diferença entre duas palavras ou dois tempos verbais\n• como se diz alguma coisa em inglês\n• exemplos e dicas para usar uma palavra${limitInfo}`
+      : `Oi, eu sou a Frida! Pode me perguntar o que quiser sobre inglês.\n\n• Tire dúvidas gramaticais\n• Peça novos vocabulários\n• Peça exemplos, dicas e ideias${limitInfo}`;
     return { id: 'init', role: 'model', text };
   }, [guide]);
 
@@ -358,12 +358,12 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
   const hasConversation = messages.some(m => m.role === 'user');
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="v2 v2-fredchat fixed bottom-6 right-6 z-50 flex flex-col items-end">
 
       {/* Chat Window */}
       {isOpen && (
         <div
-          className="relative mb-4 bg-[#222222] border border-[#f7931e]/30 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in origin-bottom-right"
+          className="v2-fredchat__janela relative mb-4 flex flex-col overflow-hidden animate-fade-in origin-bottom-right"
           style={{ width, height }}
         >
           {/* Alça de redimensionar (canto superior esquerdo).
@@ -382,23 +382,20 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
           </div>
 
           {/* Header */}
-          <div className="bg-[#333333] pl-5 pr-3 py-3 flex items-center justify-between border-b border-[#444444] gap-2">
+          <div className="v2-fredchat__topo pl-5 pr-3 py-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 min-w-0">
-              <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center border-2 overflow-hidden ${guide === 'Fred' ? 'bg-blue-900/50 border-blue-500' : 'bg-pink-900/50 border-pink-500'}`}>
+              <div className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center overflow-hidden" style={{ background: '#2F8F7F' }}>
                 {guide === 'Fred'
                   ? <img src={FRED_FACE} alt="Fred" className="w-full h-full object-cover select-none" draggable={false} />
                   : <User className="w-6 h-6 text-pink-400" />
                 }
               </div>
               <div className="min-w-0">
-                <h3 className="font-bold text-white">{guide}</h3>
+                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--texto)' }}>{guide}</h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-[#f7931e] flex items-center gap-1 font-black uppercase tracking-widest whitespace-nowrap">
-                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                    Beta Guide
-                  </span>
-                  <span className="text-[9px] text-gray-400 font-bold uppercase">
-                    ({chatCount}/{MAX_DAILY_CHAT})
+                  <span className="v2-fredchat__status">
+                    <span className="v2-fredchat__online" />
+                    Tira-dúvidas · {Math.max(0, MAX_DAILY_CHAT - chatCount)} de {MAX_DAILY_CHAT} perguntas hoje
                   </span>
                 </div>
               </div>
@@ -417,16 +414,16 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
           </div>
 
           {/* Abas */}
-          <div className="flex bg-[#2a2a2a] border-b border-[#444444] text-[11px] font-black uppercase tracking-widest">
+          <div className="v2-fredchat__abas">
             <button
               onClick={() => setTab('chat')}
-              className={`flex-1 py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors ${tab === 'chat' ? 'border-[#f7931e] text-[#f7931e]' : 'border-transparent text-gray-500 hover:text-gray-300'}`}
+              className="v2-fredchat__aba" aria-selected={tab === 'chat'}
             >
               <MessageCircle className="w-3.5 h-3.5" /> Conversa
             </button>
             <button
               onClick={openHistoryTab}
-              className={`flex-1 py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors ${tab === 'history' ? 'border-[#f7931e] text-[#f7931e]' : 'border-transparent text-gray-500 hover:text-gray-300'}`}
+              className="v2-fredchat__aba" aria-selected={tab === 'history'}
             >
               <History className="w-3.5 h-3.5" /> Histórico
             </button>
@@ -435,28 +432,25 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
           {tab === 'chat' ? (
             <>
               {/* Messages Area */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#1a1a1a]">
+              <div className="v2-fredchat__mensagens flex-1 overflow-y-auto p-4 space-y-3">
                 {messages.map((msg) => (
                   <div
                     key={msg.id}
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[85%] p-3 rounded-2xl text-sm leading-relaxed ${
-                        msg.role === 'user'
-                          ? 'bg-[#f7931e] text-[#222222] rounded-tr-none font-medium shadow-lg whitespace-pre-wrap'
-                          : 'bg-[#333333] text-gray-200 border border-[#444444] rounded-tl-none'
-                      }`}
+                      className={`v2-fredchat__bolha ${msg.role === 'user' ? 'v2-fredchat__bolha--eu' : 'v2-fredchat__bolha--fred'}`}
                     >
                       {msg.role === 'model' ? <BotText text={msg.text} /> : msg.text}
 
                       {msg.isActivityLink && msg.activityParams && (
                         <button
                           onClick={() => onGenerateActivity(msg.activityParams!.level, msg.activityParams!.theme, msg.activityParams!.topic)}
-                          className="mt-3 w-full bg-[#222222] text-[#f7931e] border border-[#f7931e] py-2 px-3 rounded-xl flex items-center justify-center gap-2 hover:bg-[#f7931e] hover:text-[#222222] transition-colors font-bold text-xs uppercase tracking-wider"
+                          className="v2-botao v2-botao--principal v2-botao--largo"
+                          style={{ marginTop: 12, height: 44, fontSize: 15 }}
                         >
-                          <Play className="w-3 h-3 fill-current" />
-                          Start Activity
+                          <Play className="w-4 h-4 fill-current" />
+                          Fazer o exercício
                         </button>
                       )}
                     </div>
@@ -464,7 +458,7 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
                 ))}
                 {isTyping && (
                   <div className="flex justify-start">
-                     <div className="bg-[#333333] border border-[#444444] rounded-2xl rounded-tl-none p-4 flex gap-1">
+                     <div className="v2-fredchat__bolha v2-fredchat__bolha--fred flex gap-1" style={{ padding: 14 }}>
                         <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce"></span>
                         <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100"></span>
                         <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200"></span>
@@ -478,13 +472,11 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
               </div>
 
               {/* Input Area */}
-              <div className="p-3 bg-[#333333] border-t border-[#444444]">
+              <div className="v2-fredchat__escrever p-3">
                 {isLimitReached ? (
-                  <div className="bg-[#222222] p-3 rounded-xl flex items-center gap-3 border border-red-500/30">
-                    <Clock className="w-5 h-5 text-[#f7931e]" />
-                    <p className="text-[10px] font-black text-gray-400 uppercase leading-tight tracking-widest">
-                      Limite de 3 dúvidas diárias atingido. Volte amanhã para mais!
-                    </p>
+                  <div className="v2-fredchat__limite">
+                    <Clock className="w-5 h-5" />
+                    <p>Você usou as {MAX_DAILY_CHAT} perguntas de hoje. Amanhã tem mais.</p>
                   </div>
                 ) : (
                   <div className="relative">
@@ -494,12 +486,15 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
                       onChange={(e) => setInputText(e.target.value)}
                       onKeyDown={handleKeyPress}
                       placeholder="Pergunte qualquer coisa..."
-                      className="w-full bg-[#222222] border border-[#444444] text-white rounded-xl pl-4 pr-12 py-3 text-sm focus:border-[#f7931e] focus:outline-none"
+                      className="v2-campo"
+                      style={{ borderRadius: 999, paddingRight: 56, height: 48, fontSize: 15 }}
+                      aria-label="Sua pergunta para o Fred"
                     />
                     <button
                       onClick={handleSend}
                       disabled={!inputText.trim() || isTyping || isLimitReached}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-[#f7931e] hover:bg-[#f7931e]/10 rounded-lg disabled:opacity-50"
+                      className="v2-fredchat__enviar"
+                      aria-label="Enviar"
                     >
                       <Send className="w-4 h-4" />
                     </button>
@@ -509,7 +504,7 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
             </>
           ) : (
             /* ── Aba Histórico ── */
-            <div className="flex-1 overflow-y-auto bg-[#1a1a1a] p-3 space-y-2">
+            <div className="v2-fredchat__mensagens flex-1 overflow-y-auto p-3 space-y-2">
               {historyState === 'loading' && historyList.length === 0 && (
                 <div className="flex items-center justify-center gap-2 text-gray-500 text-sm py-10">
                   <Loader2 className="w-4 h-4 animate-spin" /> Carregando conversas...
@@ -535,7 +530,7 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
               {historyList.map(c => (
                 <div
                   key={c.id}
-                  className={`group rounded-xl border p-3 transition-colors ${c.id === chatId ? 'border-[#f7931e]/60 bg-[#f7931e]/5' : 'border-[#333333] bg-[#222222] hover:border-[#f7931e]/40'}`}
+                  className={`group v2-fredchat__conversa${c.id === chatId ? ' v2-fredchat__conversa--aberta' : ''}`}
                 >
                   {confirmDeleteId === c.id ? (
                     <div className="flex items-center justify-between gap-2 text-xs">
@@ -575,7 +570,8 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
       {/* Floating Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="group flex items-center justify-center w-16 h-16 rounded-full bg-[#f7931e] shadow-[0_4px_20px_rgba(247,147,30,0.4)] hover:scale-110 transition-all duration-300 relative"
+        className="v2-fredchat__botao group relative"
+        aria-label={isOpen ? 'Fechar o chat do Fred' : 'Perguntar ao Fred'}
       >
         {isOpen ? (
           <X className="w-8 h-8 text-[#222222]" />
@@ -587,7 +583,7 @@ const GuideChat: React.FC<GuideChatProps> = ({ guide, userName, user, onUserUpda
                ? <img src={FRED_FACE} alt="Abrir chat com o Fred" className="w-full h-full rounded-full object-cover border-[3px] border-[#f7931e] select-none" draggable={false} />
                : <User className="w-8 h-8 text-[#222222]" />}
              {!isLimitReached && (
-               <span className="absolute -top-1 -right-1 w-6 h-6 bg-[#222222] border-2 border-[#f7931e] rounded-full flex items-center justify-center text-[10px] font-black text-[#f7931e] animate-bounce">
+               <span className="v2-fredchat__conta" aria-hidden="true">
                  {MAX_DAILY_CHAT - chatCount}
                </span>
              )}
