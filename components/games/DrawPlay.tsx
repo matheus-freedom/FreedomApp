@@ -152,7 +152,7 @@ const DrawPlay: React.FC<Props> = ({ room, uid, accept }) => {
             <span key={f.id} className="absolute bottom-6 text-4xl gz-rise pointer-events-none" style={{ left: `${f.left}%` }} aria-hidden>{f.e}</span>
           ))}
           {room.phase === 'choose' && isDrawer && choices && (
-            <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: 'rgba(250,250,248,.95)' }}>
+            <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: 'rgba(27,23,20,.94)' }}>
               <div className="w-full max-w-lg space-y-3">
                 <p className="text-center text-lg font-semibold">Qual você quer desenhar?</p>
                 {choices.map((c, i) => (
@@ -166,7 +166,7 @@ const DrawPlay: React.FC<Props> = ({ room, uid, accept }) => {
             </div>
           )}
           {room.phase === 'choose' && !isDrawer && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[22px] gap-3" style={{ background: 'rgba(250,250,248,.88)' }}>
+            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[22px] gap-3" style={{ background: 'rgba(27,23,20,.9)' }}>
               {drawer && <Avatar photo={drawer.photo} name={drawer.username || drawer.name} size={72} ring={GZ.cyan} />}
               <p className="text-lg font-semibold gz-float">{drawer?.username} vai desenhar…</p>
             </div>
@@ -274,7 +274,7 @@ const TurnEnd: React.FC<{ room: GameRoom }> = ({ room }) => {
   const list = Object.entries(r.guessed || {}) as [string, { order: number; pts: number }][];
   list.sort((a, b) => a[1].order - b[1].order);
   return (
-    <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: r.reason === 'reported' ? GZ.grape : 'rgba(250,250,248,.95)' }}>
+    <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: r.reason === 'reported' ? GZ.grape : 'rgba(27,23,20,.94)' }}>
       <div className="text-center gz-pop max-w-md w-full">
         <p style={{ color: GZ.muted }}>{REASONS[r.reason] || ''}</p>
         {r.word && (

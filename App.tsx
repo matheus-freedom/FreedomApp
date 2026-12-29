@@ -829,7 +829,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson'].includes(state.status) && !(activeTab && state.status !== 'challenges') /* telas novas das abas têm o próprio topo; Games ainda usa o da v1 */ && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
@@ -953,6 +953,7 @@ const App: React.FC = () => {
         />
       )}
       {/* Telas novas das abas: ficam fora do <main> antigo (que tem container e margens da v1). */}
+      {state.status === 'challenges' && state.user && <GamesScreen user={state.user} onHome={handleHome} onUserUpdate={handleUserUpdate} onBadgeChange={setDuelBadge} initialJoin={gameJoin} onJoinConsumed={() => setGameJoin(null)} />}
       {state.status === 'selection' && state.user && !isGuest && (
         <PracticeScreen
           user={state.user}
@@ -991,7 +992,7 @@ const App: React.FC = () => {
       )}
       {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
       {activeTab && state.user && <SideNav active={activeTab} onSelect={goTab} gamesBadge={duelBadge} user={state.user} />}
-      <main className="container mx-auto px-4" style={activeTab === 'games' ? { paddingBottom: 'calc(var(--barra-abas) + 32px)' } : undefined}>
+      <main className="container mx-auto px-4">
         {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
           const user = withAccessType(rawUser);
           // Conta nova/pendente/bloqueada: vai direto para a porta de entrada.
@@ -1043,7 +1044,6 @@ const App: React.FC = () => {
           />
         )}
         {state.status === 'ranking_history' && <RankingHistoryScreen onHome={handleHome} />}
-        {state.status === 'challenges' && state.user && <GamesScreen user={state.user} onHome={handleHome} onUserUpdate={handleUserUpdate} onBadgeChange={setDuelBadge} initialJoin={gameJoin} onJoinConsumed={() => setGameJoin(null)} />}
         {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={handleHome} activeChatUserId={state.activeChatUserId} />}
         {state.status === 'admin_panel' && (state.user?.username.toLowerCase() === 'admin' || state.user?.isAdmin) && <AdminPanel onBack={handleHome} />}
         {state.status === 'profile' && state.user && isGuest && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Coins, Loader2, LogIn, Play, Presentation, Shuffle, Swords, Trophy, User, Users, X, Zap } from 'lucide-react';
+import { ChevronRight, Coins, FerrisWheel, Loader2, PenLine, Play, Presentation, Shuffle, Trophy, User, Users, X, Zap } from 'lucide-react';
 import { showToast } from './Toast';
 import { UserSession } from '../types';
 import { GameKind, GameRoom, GamesApiError, GamesMe, QuizCat, gamesApi } from '../services/gamesApi';
@@ -50,6 +50,8 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
   const [busy, setBusy] = useState<string | null>(null);
   const [create, setCreate] = useState<CreateKind | null>(null);
   const [askLevel, setAskLevel] = useState<{ then?: () => void } | null>(null);
+  // Linha do jogo aberta no Início dos Games (mostra os botões de jogar).
+  const [aberto, setAberto] = useState<GameKind | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -115,94 +117,83 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
   if (view.kind === 'league') return <div><LeagueSection user={user} onHome={backToHub} /></div>;
 
   const me: GamesMe | undefined = hub?.me;
-  const title = 'Game Zone';
 
-  return shell(
-    <div className="space-y-6">
-      {/* Cabeçalho */}
-      <div className="flex flex-col md:flex-row md:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <button onClick={onHome} className="gz-btn gz-btn-ghost gz-btn-sm" aria-label="Voltar para o início"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight" aria-label={title}>
-            {title.split('').map((ch, i) => (
-              <span key={i} className="gz-hop" aria-hidden style={{ animationDelay: `${i * 45}ms`, color: GZ.orange, textShadow: `0 3px 0 ${GZ.ink}` }}>
-                {ch === ' ' ? ' ' : ch}
-              </span>
-            ))}
-          </h1>
-        </div>
-        <div className="md:ml-auto flex flex-wrap items-center gap-2">
+  return (
+    <main className="v2 v2-tela v2-games gz">
+      <GameStyles />
+      <header className="v2-games__topo">
+        <h1 className="v2-games__titulo">Games</h1>
+        <div className="v2-games__chips">
           {me && (
-            <>
-              <button onClick={() => me.levelSource !== 'placement' && setAskLevel({})} className="gz-chip" style={{ background: GZ.cream, color: GZ.ink, cursor: me.levelSource === 'placement' ? 'default' : 'pointer' }}
-                title={me.levelSource === 'placement' ? 'Nível do seu nivelamento' : 'Toque para mudar seu nível'}>
-                Nível {me.level || '?'}
-              </button>
-              <span className="gz-chip gz-num" style={{ background: GZ.lime, color: GZ.ink }}>{me.xp.toLocaleString('pt-BR')} XP</span>
-              <span className="gz-chip gz-num flex items-center gap-1" style={{ background: '#ffc93c', color: GZ.ink }}><Coins className="w-3.5 h-3.5" /> {fr(me.balance)}</span>
-            </>
+            <button type="button" className="v2-pilula" onClick={() => me.levelSource !== 'placement' && setAskLevel({})}
+              style={{ border: 0, font: 'inherit', fontSize: 14, cursor: me.levelSource === 'placement' ? 'default' : 'pointer' }}
+              title={me.levelSource === 'placement' ? 'Nível do seu nivelamento' : 'Toque para mudar seu nível'}>
+              Nível {me.level || '?'}
+            </button>
           )}
+          {me && <span className="v2-pilula" style={{ fontSize: 14 }}><Coins className="w-4 h-4" style={{ color: 'var(--dourado)' }} aria-hidden /> {fr(me.balance)}</span>}
           <SoundToggles compact />
         </div>
-      </div>
+      </header>
 
       {loading ? (
         <div className="flex justify-center py-24"><Loader2 className="w-10 h-10 animate-spin" style={{ color: GZ.orange }} /></div>
       ) : error ? (
-        <div className="gz-card p-8 text-center">
-          <p className="text-xl font-semibold">Não conseguimos abrir os games.</p>
-          <p className="mt-1" style={{ color: GZ.muted }}>{error}</p>
-          <button onClick={() => { setLoading(true); refresh(); }} className="gz-btn gz-btn-orange mt-5">Tentar de novo</button>
+        <div className="v2-cartao" style={{ textAlign: 'center', padding: 24 }}>
+          <p style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Não conseguimos abrir os games.</p>
+          <p className="v2-suave" style={{ margin: '4px 0 0' }}>{error}</p>
+          <button type="button" onClick={() => { setLoading(true); refresh(); }} className="v2-botao v2-botao--principal" style={{ marginTop: 16 }}>Tentar de novo</button>
         </div>
       ) : (
         <>
           {hub?.current && (
-            <button onClick={() => run('rejoin', () => gamesApi.rejoin(hub.current!.id))} className="gz-card w-full p-4 flex items-center gap-3 text-left gz-focus" style={{ background: GZ.orange, color: GZ.ink }}>
-              <Play className="w-6 h-6" />
-              <span className="flex-1 font-semibold text-lg">Você está numa partida de {hub.current.game === 'quiz' ? 'Quiz Party' : 'Draw It!'}{hub.current.code ? ` (sala ${hub.current.code})` : ''}</span>
-              <span className="font-semibold">Voltar</span>
+            <button type="button" onClick={() => run('rejoin', () => gamesApi.rejoin(hub.current!.id))} className="v2-games__voltar">
+              <span className="v2-games__icone" style={{ background: 'var(--fundo)', color: 'var(--laranja)' }}><Play className="w-5 h-5" fill="currentColor" /></span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontWeight: 800, fontSize: 16 }}>Você está numa partida</span>
+                <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{hub.current.game === 'quiz' ? 'Quiz Party' : 'Draw It!'}{hub.current.code ? `, sala ${hub.current.code}` : ''}</span>
+              </span>
+              <span style={{ fontWeight: 800 }}>Voltar</span>
             </button>
           )}
 
           {/* Entrar com código */}
-          <form onSubmit={(e) => { e.preventDefault(); joinCode(); }} className="gz-card p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
-            <label htmlFor="gz-code" className="text-lg font-semibold sm:w-56">Tem um código de sala?</label>
+          <form onSubmit={(e) => { e.preventDefault(); joinCode(); }} className="v2-games__codigo">
+            <label htmlFor="gz-code">Tem um código de sala?</label>
             <input id="gz-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5))}
-              placeholder="ABC12" inputMode="text" autoComplete="off" autoCapitalize="characters"
-              className="gz-input flex-1 text-2xl tracking-[0.35em] text-center gz-num uppercase" aria-label="Código da sala" />
-            <button type="submit" disabled={code.length !== 5 || !!busy} className="gz-btn gz-btn-orange text-lg">
-              {busy === 'join' ? <Loader2 className="w-5 h-5 animate-spin" /> : <><LogIn className="w-5 h-5" /> Entrar</>}
+              placeholder="ABC12" inputMode="text" autoComplete="off" autoCapitalize="characters" aria-label="Código da sala" />
+            <button type="submit" disabled={code.length !== 5 || !!busy}>
+              {busy === 'join' ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Entrar'}
             </button>
           </form>
 
-          {/* Os 4 modos */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <GameCard color={GZ.orange} art={<QuizArt />} title="Quiz Party" open={hub?.open.quiz || 0}
-              desc="Todo mundo responde a mesma pergunta ao mesmo tempo. Quem acerta mais rápido ganha mais pontos.">
-              <button onClick={() => needLevelThen(() => setCreate({ game: 'quiz', mode: 'solo' }))} className="gz-btn gz-btn-orange"><User className="w-4 h-4" /> Jogar sozinho</button>
-              <button onClick={() => needLevelThen(() => quick('quiz'))} disabled={!!busy} className="gz-btn gz-btn-ghost">
+          {/* Os 4 jogos */}
+          <ul className="v2-games__lista">
+            <JogoLinha cor="#E5566B" icone={<FerrisWheel className="w-6 h-6" />} titulo="Duelo da Roleta"
+              selo={duelBadge > 0 ? `${duelBadge} na sua vez` : null}
+              desc="Gire, acerte e junte 6 coroas. Cada um joga na sua hora." onClick={() => setView({ kind: 'duel' })} />
+            <JogoLinha cor="#5B8DEF" icone={<Zap className="w-6 h-6" />} titulo="Quiz Party" aberto={aberto === 'quiz'}
+              extra={(hub?.open.quiz || 0) > 0 ? `${hub!.open.quiz} ${hub!.open.quiz > 1 ? 'salas abrindo' : 'sala abrindo'} agora` : null}
+              desc="Todos respondem a mesma pergunta. Quem acerta mais rápido ganha mais." onClick={() => setAberto(a => (a === 'quiz' ? null : 'quiz'))}>
+              <button type="button" onClick={() => needLevelThen(() => setCreate({ game: 'quiz', mode: 'solo' }))} className="v2-botao v2-botao--principal"><User className="w-4 h-4" /> Jogar sozinho</button>
+              <button type="button" onClick={() => needLevelThen(() => quick('quiz'))} disabled={!!busy} className="v2-botao">
                 {busy === 'quick-quiz' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shuffle className="w-4 h-4" />} Partida rápida
               </button>
-              <button onClick={() => needLevelThen(() => setCreate({ game: 'quiz', mode: 'party' }))} className="gz-btn gz-btn-ghost"><Users className="w-4 h-4" /> Criar sala</button>
-            </GameCard>
-            <GameCard color={GZ.cyan} art={<DrawArt />} title="Draw It!" open={hub?.open.draw || 0}
-              desc="Um desenha, os outros adivinham a palavra em inglês. Quanto antes você acertar, mais pontos.">
-              <button onClick={() => needLevelThen(() => quick('draw'))} disabled={!!busy} className="gz-btn gz-btn-cyan">
+              <button type="button" onClick={() => needLevelThen(() => setCreate({ game: 'quiz', mode: 'party' }))} className="v2-botao"><Users className="w-4 h-4" /> Criar sala</button>
+            </JogoLinha>
+            <JogoLinha cor="#3DB39B" icone={<PenLine className="w-6 h-6" />} titulo="Draw It!" aberto={aberto === 'draw'}
+              extra={(hub?.open.draw || 0) > 0 ? `${hub!.open.draw} ${hub!.open.draw > 1 ? 'salas abrindo' : 'sala abrindo'} agora` : null}
+              desc="Um desenha, os outros adivinham a palavra em inglês." onClick={() => setAberto(a => (a === 'draw' ? null : 'draw'))}>
+              <button type="button" onClick={() => needLevelThen(() => quick('draw'))} disabled={!!busy} className="v2-botao v2-botao--principal">
                 {busy === 'quick-draw' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shuffle className="w-4 h-4" />} Partida rápida
               </button>
-              <button onClick={() => needLevelThen(() => setCreate({ game: 'draw', mode: 'party' }))} className="gz-btn gz-btn-ghost"><Users className="w-4 h-4" /> Criar sala</button>
-            </GameCard>
-            <GameCard color={GZ.pink} art={<DuelArt />} title="Duelo da Roleta" badge={duelBadge > 0 ? `${duelBadge} duelo${duelBadge > 1 ? 's' : ''} na sua vez` : null}
-              desc="Gire a roleta, acerte as perguntas e junte as 6 coroas antes do adversário. Cada um joga na sua hora.">
-              <button onClick={() => setView({ kind: 'duel' })} className="gz-btn gz-btn-pink"><Swords className="w-4 h-4" /> Abrir duelos</button>
-            </GameCard>
-            <GameCard color={GZ.lime} art={<LeagueArt />} title="Liga em Grupo"
-              desc="Uma corrida de XP com os amigos por alguns dias. Cada exercício feito no app conta pontos no ranking.">
-              <button onClick={() => setView({ kind: 'league' })} className="gz-btn gz-btn-lime"><Trophy className="w-4 h-4" /> Abrir ligas</button>
-            </GameCard>
-          </div>
+              <button type="button" onClick={() => needLevelThen(() => setCreate({ game: 'draw', mode: 'party' }))} className="v2-botao"><Users className="w-4 h-4" /> Criar sala</button>
+            </JogoLinha>
+            <JogoLinha cor="#F2C14E" icone={<Trophy className="w-6 h-6" />} titulo="Liga em Grupo"
+              desc="Corrida de XP com os amigos: cada exercício do app conta pontos." onClick={() => setView({ kind: 'league' })} />
+          </ul>
 
-          {me && <TodayStrip me={me} />}
+          {me && <Premios me={me} />}
         </>
       )}
 
@@ -215,145 +206,49 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
         <LevelModal current={me?.level || null} onClose={() => setAskLevel(null)}
           onSaved={async () => { const after = askLevel.then; setAskLevel(null); await refresh(); showToast('Nível salvo!', 'success'); after?.(); }} />
       )}
-    </div>
+    </main>
   );
 };
 
-// ── Cartões ──────────────────────────────────────────────────────
-const GameCard: React.FC<{ color: string; art: React.ReactNode; title: string; desc: string; open?: number; badge?: string | null; children: React.ReactNode }> = ({ color, art, title, desc, open = 0, badge, children }) => (
-  <section className="gz-card overflow-hidden" aria-label={title}>
-    <div className="relative h-36 md:h-44 flex items-center justify-center overflow-hidden" style={{ background: color, borderBottom: `3px solid ${GZ.ink}` }}>
-      {art}
-      {open > 0 && (
-        <span className="absolute top-3 right-3 gz-chip flex items-center gap-1" style={{ background: GZ.ink, color: '#ffffff' }}>
-          <Zap className="w-3.5 h-3.5" style={{ color: GZ.lime }} /> {open} sala{open > 1 ? 's' : ''} abrindo agora
-        </span>
-      )}
-      {badge && (
-        <span className="absolute top-3 right-3 gz-chip" style={{ background: GZ.orange, color: GZ.ink }}>{badge}</span>
-      )}
+// ── Linha de um jogo no Início dos Games ──────────────────────────
+// Com filhos (botões de jogar), a linha abre e fecha no lugar; sem
+// filhos, é um atalho direto (Duelo, Liga).
+const JogoLinha: React.FC<{ cor: string; icone: React.ReactNode; titulo: string; desc: string; selo?: string | null; extra?: string | null; aberto?: boolean; onClick: () => void; children?: React.ReactNode }> = ({ cor, icone, titulo, desc, selo, extra, aberto, onClick, children }) => (
+  <li className={`v2-games__jogo${aberto ? ' aberto' : ''}`}>
+    <button type="button" className="v2-games__linha" onClick={onClick} aria-expanded={children ? !!aberto : undefined}>
+      <span className="v2-games__icone" style={{ background: cor }} aria-hidden>{icone}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span className="v2-games__nome">{titulo}{selo && <span className="v2-games__selo">{selo}</span>}</span>
+        <span className="v2-games__desc">{desc}</span>
+        {extra && <span className="v2-games__extra"><Zap className="w-3.5 h-3.5" aria-hidden /> {extra}</span>}
+      </span>
+      <ChevronRight className="w-5 h-5 v2-games__seta" aria-hidden />
+    </button>
+    {children && aberto && <div className="v2-games__acoes">{children}</div>}
+  </li>
+);
+
+// Quanto o aluno já ganhou hoje nos games (tem teto diário).
+const Premios: React.FC<{ me: GamesMe }> = ({ me }) => (
+  <section className="v2-cartao v2-games__premios" aria-label="Prêmios dos games hoje">
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Prêmios dos games hoje</h2>
+      <span className="v2-suave" style={{ fontSize: 13, fontWeight: 600 }}>Não gasta sua cota</span>
     </div>
-    <div className="p-5">
-      <h2 className="text-3xl font-bold">{title}</h2>
-      <p className="gz-read mt-1.5 text-[15px] leading-relaxed" style={{ color: GZ.muted, maxWidth: '46ch' }}>{desc}</p>
-      <div className="flex flex-wrap gap-2.5 mt-4">{children}</div>
+    <div className="v2-games__barras">
+      <Barra rotulo="XP" valor={me.daily.xp} max={me.dailyCap.xp} cor="var(--texto)" fmt={(v) => `${v}`} />
+      <Barra rotulo="FR$" valor={me.daily.fr} max={me.dailyCap.fr} cor="var(--dourado)" fmt={(v) => (Number.isInteger(v) ? `${v}` : v.toFixed(2).replace('.', ','))} />
     </div>
   </section>
 );
-
-// Ilustrações: as 4 peças do quiz, um rabisco a lápis, a roleta do
-// duelo (as 6 categorias com seus ícones, coroa no meio) e um placar
-// de liga.
-const QuizArt: React.FC = () => (
-  <div className="grid grid-cols-2 gap-2.5 -rotate-6" aria-hidden>
-    {ANSWER_STYLES.map((s, i) => (
-      <span key={i} className="w-16 h-12 md:w-20 md:h-14 rounded-2xl flex items-center justify-center text-2xl"
-        style={{ background: s.color, color: GZ.ink, border: `3px solid ${GZ.ink}`, boxShadow: `0 4px 0 ${GZ.ink}`, transform: `rotate(${[4, -3, -5, 3][i]}deg)` }}>{s.shape}</span>
-    ))}
-  </div>
-);
-const DrawArt: React.FC = () => (
-  <svg viewBox="0 0 260 120" className="w-64 md:w-72" aria-hidden>
-    <rect x="18" y="10" width="224" height="100" rx="14" fill="#fff" stroke={GZ.ink} strokeWidth="4" />
-    <path d="M45 82 C 60 30, 85 30, 95 62 S 130 95, 150 50 S 195 25, 215 70" fill="none" stroke={GZ.pink} strokeWidth="8" strokeLinecap="round" />
-    <circle cx="70" cy="44" r="9" fill="#ffc93c" stroke={GZ.ink} strokeWidth="3" />
-    <g transform="translate(196 66) rotate(40)">
-      <rect x="-7" y="-46" width="14" height="46" rx="3" fill={GZ.orange} stroke={GZ.ink} strokeWidth="3" />
-      <path d="M-7 0 L0 14 L7 0 Z" fill={GZ.cream} stroke={GZ.ink} strokeWidth="3" strokeLinejoin="round" />
-    </g>
-  </svg>
-);
-
-const DuelArt: React.FC = () => {
-  const cats = ['grammar', 'vocabulary', 'reading', 'listening', 'travel', 'everyday'] as const;
-  const cx = 130, cy = 64, r = 54;
-  const pt = (deg: number, rad: number) => [cx + rad * Math.cos((deg - 90) * Math.PI / 180), cy + rad * Math.sin((deg - 90) * Math.PI / 180)];
-  return (
-    <svg viewBox="0 0 260 128" className="w-64 md:w-72" aria-hidden>
-      <g style={{ transformOrigin: `${cx}px ${cy}px`, transform: 'rotate(-12deg)' }}>
-        <circle cx={cx} cy={cy} r={r + 6} fill={GZ.ink} />
-        {cats.map((c, i) => {
-          const [x1, y1] = pt(i * 60, r), [x2, y2] = pt((i + 1) * 60, r);
-          const [tx, ty] = pt(i * 60 + 30, r * 0.64);
-          return (
-            <g key={c}>
-              <path d={`M${cx} ${cy} L${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2} Z`} fill={CAT_META[c].color} stroke={GZ.ink} strokeWidth="2.5" />
-              <text x={tx} y={ty} textAnchor="middle" dominantBaseline="central" fontSize="17">{CAT_META[c].emoji}</text>
-            </g>
-          );
-        })}
-      </g>
-      <circle cx={cx} cy={cy} r="15" fill="#fff" stroke={GZ.ink} strokeWidth="3" />
-      <text x={cx} y={cy + 1} textAnchor="middle" dominantBaseline="central" fontSize="15">👑</text>
-      <path d={`M${cx - 10} 2 L${cx + 10} 2 L${cx} 20 Z`} fill={GZ.orange} stroke={GZ.ink} strokeWidth="3" strokeLinejoin="round" />
-    </svg>
-  );
-};
-const LeagueArt: React.FC = () => {
-  const rows = [
-    { medal: '#ffc93c', bar: 96, pts: '1.240' },
-    { medal: '#c7cbd6', bar: 74, pts: '980' },
-    { medal: '#f59e7b', bar: 52, pts: '715' },
-  ];
-  return (
-    <svg viewBox="0 0 260 128" className="w-64 md:w-72" aria-hidden>
-      <g transform="rotate(-3 130 64)">
-        <rect x="22" y="8" width="216" height="112" rx="14" fill="#fff" stroke={GZ.ink} strokeWidth="4" />
-        <rect x="22" y="8" width="216" height="24" rx="14" fill={GZ.ink} />
-        <rect x="22" y="22" width="216" height="10" fill={GZ.ink} />
-        <text x="40" y="21" dominantBaseline="central" fontSize="11" fontWeight="700" fill="#fff" fontFamily="Fredoka, system-ui">Ranking</text>
-        <text x="220" y="21" dominantBaseline="central" textAnchor="end" fontSize="11" fontWeight="700" fill={GZ.lime} fontFamily="Fredoka, system-ui">XP</text>
-        {rows.map((r, i) => {
-          const y = 48 + i * 25;
-          return (
-            <g key={i}>
-              <circle cx="44" cy={y} r="9" fill={r.medal} stroke={GZ.ink} strokeWidth="2.5" />
-              <text x="44" y={y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="700" fill={GZ.ink} fontFamily="Fredoka, system-ui">{i + 1}</text>
-              <circle cx="68" cy={y} r="8" fill={[GZ.orange, GZ.cyan, GZ.pink][i]} stroke={GZ.ink} strokeWidth="2" />
-              <rect x="82" y={y - 5} width={r.bar} height="10" rx="5" fill={i === 0 ? GZ.orange : '#e3e3df'} stroke={GZ.ink} strokeWidth="1.5" />
-              <text x="220" y={y + 0.5} textAnchor="end" dominantBaseline="central" fontSize="11" fontWeight="700" fill={GZ.ink} fontFamily="Fredoka, system-ui">{r.pts}</text>
-            </g>
-          );
-        })}
-      </g>
-    </svg>
-  );
-};
-
-const TodayStrip: React.FC<{ me: GamesMe }> = ({ me }) => (
-  <div className="gz-card p-5 grid grid-cols-1 md:grid-cols-3 gap-5">
-    <div className="md:col-span-1">
-      <p className="font-semibold mb-2">Prêmios dos games hoje</p>
-      <Meter label="XP" value={me.daily.xp} max={me.dailyCap.xp} color={GZ.lime} fmt={(v) => `${v}`} />
-      <Meter label="FR$" value={me.daily.fr} max={me.dailyCap.fr} color="#ffc93c" fmt={(v) => v.toFixed(2).replace('.', ',')} />
-      <p className="gz-read text-xs mt-1" style={{ color: GZ.muted }}>Não gasta sua cota de exercícios.</p>
-    </div>
-    <Stat title="Quiz Party" s={me.quiz} />
-    <Stat title="Draw It!" s={me.draw} />
-  </div>
-);
-const Meter: React.FC<{ label: string; value: number; max: number; color: string; fmt: (v: number) => string }> = ({ label, value, max, color, fmt }) => (
-  <div className="flex items-center gap-2 mb-2">
-    <span className="text-sm w-9">{label}</span>
-    <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: GZ.grapeDeep, border: `2px solid ${GZ.ink}` }}>
-      <div className="h-full" style={{ width: `${Math.min(100, (value / max) * 100)}%`, background: color }} />
-    </div>
-    <span className="text-xs gz-num" style={{ color: GZ.muted }}>{fmt(value)}/{fmt(max)}</span>
-  </div>
-);
-const Stat: React.FC<{ title: string; s: GamesMe['quiz'] }> = ({ title, s }) => (
+const Barra: React.FC<{ rotulo: string; valor: number; max: number; cor: string; fmt: (v: number) => string }> = ({ rotulo, valor, max, cor, fmt }) => (
   <div>
-    <p className="font-semibold mb-2">{title}</p>
-    {s && s.played ? (
-      <div className="grid grid-cols-3 gap-2">
-        {[['Partidas', s.played], ['Vitórias', s.wins], ['Recorde', s.best]].map(([l, v]) => (
-          <div key={l as string} className="gz-inset p-2 text-center">
-            <p className="text-xl font-bold gz-num">{(v as number).toLocaleString('pt-BR')}</p>
-            <p className="text-xs" style={{ color: GZ.muted }}>{l}</p>
-          </div>
-        ))}
-      </div>
-    ) : <p className="gz-read text-sm" style={{ color: GZ.muted }}>Você ainda não jogou. Que tal a primeira?</p>}
+    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700 }}>
+      <span>{rotulo}</span><span className="v2-suave">{fmt(valor)} de {fmt(max)}</span>
+    </div>
+    <div style={{ height: 6, borderRadius: 3, background: 'var(--superficie-2)', marginTop: 6 }} aria-hidden>
+      <div style={{ width: `${Math.min(100, (valor / Math.max(1, max)) * 100)}%`, height: 6, borderRadius: 3, background: cor }} />
+    </div>
   </div>
 );
 

@@ -95,9 +95,9 @@ const QuizPlay: React.FC<Props> = ({ room, uid, accept }) => {
       </div>
 
       {/* Pergunta */}
-      <div className="gz-card p-5 md:p-7" style={{ background: GZ.cream, color: GZ.ink }}>
+      <div className="gz-card p-5 md:p-7" style={{ background: GZ.panel, color: GZ.text }}>
         {q.passage && (
-          <div className="gz-read mb-4 p-4 rounded-2xl text-[15px] md:text-base leading-relaxed max-h-56 overflow-y-auto gz-scroll" style={{ background: '#f3ede0', border: `2px solid ${GZ.ink}` }}>
+          <div className="gz-read mb-4 p-4 rounded-2xl text-[15px] md:text-base leading-relaxed max-h-56 overflow-y-auto gz-scroll" style={{ background: GZ.grapeDeep }}>
             {q.passage}
           </div>
         )}
@@ -108,7 +108,7 @@ const QuizPlay: React.FC<Props> = ({ room, uid, accept }) => {
         {intro && (
           <div className="mt-5">
             <p className="font-semibold mb-2">Prepare-se…</p>
-            <div className="h-3 rounded-full overflow-hidden" style={{ background: '#e2d6bd', border: `2px solid ${GZ.ink}` }}>
+            <div className="h-3 rounded-full overflow-hidden" style={{ background: GZ.grapeDeep }}>
               <div key={q.n} className="h-full origin-left" style={{ background: GZ.orange, animation: `gzBar ${Math.max(0.2, (startsAt - Date.now()) / 1000)}s linear forwards` }} />
             </div>
           </div>

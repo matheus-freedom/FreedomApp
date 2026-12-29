@@ -747,3 +747,38 @@ body {
 .v2-retomar__rotulo { display: block; font-size: 13px; font-weight: 800; color: var(--laranja); }
 .v2-retomar__titulo { display: block; margin-top: 2px; font-size: 17px; font-weight: 800; line-height: 1.25; }
 .v2-retomar__sub { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--texto-suave); }
+
+/* ── Games: Início da aba ──────────────────────────────────────── */
+.v2-games { display: flex; flex-direction: column; gap: 16px; }
+.v2-games__topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.v2-games__titulo { margin: 0 auto 0 0; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; }
+.v2-games__chips { display: flex; align-items: center; gap: 6px; }
+.v2-games__chips .gz-btn-sm { min-height: 36px; width: 36px; padding: 0; border-radius: 50%; background: var(--superficie); }
+.v2-games__codigo { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--superficie); }
+.v2-games__codigo label { flex: 0 1 110px; font-size: 15px; font-weight: 800; line-height: 1.25; }
+.v2-games__codigo input { flex: 1; min-width: 0; height: 46px; padding: 0 10px; border: 2px solid transparent; border-radius: 12px; background: var(--fundo); color: var(--texto); font: inherit; font-size: 20px; font-weight: 800; letter-spacing: .3em; text-align: center; text-transform: uppercase; outline: none; font-variant-numeric: tabular-nums; }
+.v2-games__codigo input::placeholder { color: var(--inativo); }
+.v2-games__codigo input:focus { border-color: var(--laranja); }
+.v2-games__codigo button { height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--texto); color: var(--fundo); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; }
+.v2-games__codigo button:disabled { opacity: .45; cursor: default; }
+.v2-games__voltar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0; border-radius: 18px; background: var(--laranja); color: var(--fundo); font: inherit; text-align: left; cursor: pointer; }
+.v2-games__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.v2-games__jogo { border-radius: 18px; background: var(--superficie); overflow: hidden; }
+.v2-games__linha { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.v2-games__linha:hover { background: #2C251E; }
+.v2-games__icone { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #120E0B; }
+.v2-games__nome { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 800; }
+.v2-games__selo { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; background: var(--laranja); color: var(--fundo); font-size: 12px; font-weight: 800; }
+.v2-games__desc { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--texto-suave); font-weight: 500; }
+.v2-games__extra { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--verde); }
+.v2-games__seta { color: var(--inativo); flex-shrink: 0; transition: transform .15s; }
+.v2-games__jogo.aberto .v2-games__seta { transform: rotate(90deg); }
+.v2-games__acoes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 14px 80px; }
+.v2-games__acoes .v2-botao { height: 44px; font-size: 15px; padding: 0 16px; }
+.v2-games__premios { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.v2-games__barras { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 380px) { .v2-games__acoes { padding-left: 14px; } }
+@media (min-width: 1024px) {
+  .v2-games { max-width: 760px; }
+  .v2-games__titulo { font-size: 34px; }
+}
