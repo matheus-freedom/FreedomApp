@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, Coins, FerrisWheel, Loader2, PenLine, Play, Presentation, Shuffle, Trophy, User, Users, X, Zap } from 'lucide-react';
+import { ChevronRight, Loader2, Play, Presentation, Shuffle, User, Users, X, Zap } from 'lucide-react';
 import { showToast } from './Toast';
 import { UserSession } from '../types';
 import { GameKind, GameRoom, GamesApiError, GamesMe, QuizCat, gamesApi } from '../services/gamesApi';
 import { duelApi, duelsNeedingMe } from '../services/duelApi';
 import { gameAudio } from '../services/gameAudio';
 import { CAT_META, LEVEL_OPTIONS } from '../duelConfig';
+import FreedomIcon from '../v2/FreedomIcon';
 import ChallengesScreen from './ChallengesScreen';
 import LeagueSection from './challenges/LeagueSection';
 import GameRoomScreen from './games/GameRoomScreen';
@@ -90,7 +91,7 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
   };
   const quick = (game: GameKind) => run(`quick-${game}`, async () => {
     const r = await gamesApi.quick(game);
-    showToast(r.matched ? 'Achamos uma sala! Bora jogar 🎮' : 'Sala criada! Assim que mais alguém entrar, a partida começa.', 'success');
+    showToast(r.matched ? 'Achamos uma sala! Bora jogar.' : 'Sala criada! Assim que mais alguém entrar, a partida começa.', 'success');
     return r;
   }, () => quick(game));
 
@@ -131,7 +132,7 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
               Nível {me.level || '?'}
             </button>
           )}
-          {me && <span className="v2-pilula" style={{ fontSize: 14 }}><Coins className="w-4 h-4" style={{ color: 'var(--dourado)' }} aria-hidden /> {fr(me.balance)}</span>}
+          {me && <span className="v2-pilula" style={{ fontSize: 14 }}><FreedomIcon nome="moeda" tamanho={18} /> {fr(me.balance)}</span>}
           <SoundToggles compact />
         </div>
       </header>
@@ -169,10 +170,10 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
 
           {/* Os 4 jogos */}
           <ul className="v2-games__lista">
-            <JogoLinha cor="#E5566B" icone={<FerrisWheel className="w-6 h-6" />} titulo="Duelo da Roleta"
+            <JogoLinha cor="#E5566B" icone={<FreedomIcon nome="espadas" tamanho={36} />} titulo="Duelo da Roleta"
               selo={duelBadge > 0 ? `${duelBadge} na sua vez` : null}
               desc="Gire, acerte e junte 6 coroas. Cada um joga na sua hora." onClick={() => setView({ kind: 'duel' })} />
-            <JogoLinha cor="#5B8DEF" icone={<Zap className="w-6 h-6" />} titulo="Quiz Party" aberto={aberto === 'quiz'}
+            <JogoLinha cor="#5B8DEF" icone={<FreedomIcon nome="raio" tamanho={36} />} titulo="Quiz Party" aberto={aberto === 'quiz'}
               extra={(hub?.open.quiz || 0) > 0 ? `${hub!.open.quiz} ${hub!.open.quiz > 1 ? 'salas abrindo' : 'sala abrindo'} agora` : null}
               desc="Todos respondem a mesma pergunta. Quem acerta mais rápido ganha mais." onClick={() => setAberto(a => (a === 'quiz' ? null : 'quiz'))}>
               <button type="button" onClick={() => needLevelThen(() => setCreate({ game: 'quiz', mode: 'solo' }))} className="v2-botao v2-botao--principal"><User className="w-4 h-4" /> Jogar sozinho</button>
@@ -181,7 +182,7 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
               </button>
               <button type="button" onClick={() => needLevelThen(() => setCreate({ game: 'quiz', mode: 'party' }))} className="v2-botao"><Users className="w-4 h-4" /> Criar sala</button>
             </JogoLinha>
-            <JogoLinha cor="#3DB39B" icone={<PenLine className="w-6 h-6" />} titulo="Draw It!" aberto={aberto === 'draw'}
+            <JogoLinha cor="#3DB39B" icone={<FreedomIcon nome="lapis" tamanho={36} />} titulo="Draw It!" aberto={aberto === 'draw'}
               extra={(hub?.open.draw || 0) > 0 ? `${hub!.open.draw} ${hub!.open.draw > 1 ? 'salas abrindo' : 'sala abrindo'} agora` : null}
               desc="Um desenha, os outros adivinham a palavra em inglês." onClick={() => setAberto(a => (a === 'draw' ? null : 'draw'))}>
               <button type="button" onClick={() => needLevelThen(() => quick('draw'))} disabled={!!busy} className="v2-botao v2-botao--principal">
@@ -189,7 +190,7 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
               </button>
               <button type="button" onClick={() => needLevelThen(() => setCreate({ game: 'draw', mode: 'party' }))} className="v2-botao"><Users className="w-4 h-4" /> Criar sala</button>
             </JogoLinha>
-            <JogoLinha cor="#F2C14E" icone={<Trophy className="w-6 h-6" />} titulo="Liga em Grupo"
+            <JogoLinha cor="#F2C14E" icone={<FreedomIcon nome="trofeu" tamanho={36} />} titulo="Liga em Grupo"
               desc="Corrida de XP com os amigos: cada exercício do app conta pontos." onClick={() => setView({ kind: 'league' })} />
           </ul>
 
@@ -216,7 +217,7 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
 const JogoLinha: React.FC<{ cor: string; icone: React.ReactNode; titulo: string; desc: string; selo?: string | null; extra?: string | null; aberto?: boolean; onClick: () => void; children?: React.ReactNode }> = ({ cor, icone, titulo, desc, selo, extra, aberto, onClick, children }) => (
   <li className={`v2-games__jogo${aberto ? ' aberto' : ''}`}>
     <button type="button" className="v2-games__linha" onClick={onClick} aria-expanded={children ? !!aberto : undefined}>
-      <span className="v2-games__icone" style={{ background: cor }} aria-hidden>{icone}</span>
+      <span className="v2-games__icone" style={{ background: `${cor}2E`, boxShadow: `inset 0 0 0 1.5px ${cor}66` }} aria-hidden>{icone}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span className="v2-games__nome">{titulo}{selo && <span className="v2-games__selo">{selo}</span>}</span>
         <span className="v2-games__desc">{desc}</span>
@@ -301,7 +302,7 @@ const CreateModal: React.FC<{ kind: CreateKind; me: GamesMe; onClose: () => void
               </div>
               <div>
                 <p className="text-sm mb-2" style={{ color: GZ.muted }}>Categorias</p>
-                <div className="flex flex-wrap gap-2">{QUIZ_CATS.map((c) => <Pill key={c} on={cats.includes(c)} onClick={() => toggleCat(c)}>{CAT_META[c].emoji} {CAT_META[c].label}</Pill>)}</div>
+                <div className="flex flex-wrap gap-2">{QUIZ_CATS.map((c) => <Pill key={c} on={cats.includes(c)} onClick={() => toggleCat(c)}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><FreedomIcon nome={CAT_META[c].icone} tamanho={18} />{CAT_META[c].label}</span></Pill>)}</div>
               </div>
             </>
           ) : (

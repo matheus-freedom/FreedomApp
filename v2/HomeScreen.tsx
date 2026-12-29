@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Flame, Coins, ChevronRight, Play, Swords, GraduationCap, Check } from 'lucide-react';
+import { Flame, Coins, ChevronRight, Play, GraduationCap, Check } from 'lucide-react';
 import { UserSession } from '../types';
 import { api } from '../services/api';
 import { getDailyUsage } from '../dailyLimit';
@@ -8,6 +8,7 @@ import {
   JOURNEYS, JourneyId, JourneyKind, JourneyNode, JourneyProgressDoc, SEASONS, KIND_META,
   journeyOverview, seasonsSkippedByPlacement, nodeKeyOf,
 } from '../journeys';
+import FreedomIcon from './FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // Início da v2 (tela "Palco" aprovada em 17/12).
@@ -113,8 +114,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
         <h1 className="v2-titulo" style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {saudacao()}, {primeiroNome(user)}
         </h1>
-        <span className="v2-pilula" aria-label={`Ofensiva de ${g.streak || 0} dias`}><Flame size={18} color="#F7931E" fill="#F7931E" />{g.streak || 0}</span>
-        <span className="v2-pilula" aria-label={`${(g.frBalance || 0).toFixed(2)} Freedom Coins`}><Coins size={18} color="#F2C14E" />{Math.floor(g.frBalance || 0)}</span>
+        <span className="v2-pilula" aria-label={`Ofensiva de ${g.streak || 0} dias`}><FreedomIcon nome="chama" tamanho={20} />{g.streak || 0}</span>
+        <span className="v2-pilula" aria-label={`${(g.frBalance || 0).toFixed(2)} Freedom Coins`}><FreedomIcon nome="moeda" tamanho={20} />{Math.floor(g.frBalance || 0)}</span>
       </header>
 
       {isGuest ? (
@@ -214,7 +215,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
               <button type="button" className="v2-cartao" onClick={onOpenGames}
                 style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', border: 0, color: 'var(--texto)', textAlign: 'left', font: 'inherit', cursor: 'pointer' }}>
                 <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--superficie-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Swords size={22} color="#F5EFE8" />
+                  <FreedomIcon nome="espadas" tamanho={30} />
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 15, fontWeight: 800 }}>

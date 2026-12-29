@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Star, Lock, Play, X, ChevronDown, ChevronRight, Flame, BookOpen, FileText, Headphones, PenLine, RotateCcw } from 'lucide-react';
+import { Check, Star, Lock, Play, X, ChevronDown, ChevronRight, BookOpen, FileText, Headphones, PenLine, RotateCcw } from 'lucide-react';
 import { Level, UserSession } from '../types';
 import { api } from '../services/api';
 import {
@@ -7,6 +7,7 @@ import {
   getJourney, journeyOverview, nodeKeyOf, seasonsSkippedByPlacement, starsFor,
 } from '../journeys';
 import { FredOrigin } from '../fredExplains';
+import FreedomIcon from './FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // Jornada da v2 (telas "Jornada: mapa da Season" e "Jornada: step",
@@ -260,7 +261,7 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
           <ChevronDown size={18} color="#A89D91" />
         </button>
         <span style={{ flex: 1 }} />
-        <span className="v2-pilula" aria-label={`Ofensiva de ${user.gamification.streak || 0} dias`}><Flame size={18} color="#F7931E" fill="#F7931E" />{user.gamification.streak || 0}</span>
+        <span className="v2-pilula" aria-label={`Ofensiva de ${user.gamification.streak || 0} dias`}><FreedomIcon nome="chama" tamanho={20} />{user.gamification.streak || 0}</span>
       </header>
 
       <ol className="v2-seasons" aria-label="Seasons">

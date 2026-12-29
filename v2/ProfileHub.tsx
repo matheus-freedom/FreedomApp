@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Flame, Coins, Zap, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle } from 'lucide-react';
+import { Coins, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle } from 'lucide-react';
 import { UserSession } from '../types';
 import { api, periodXpOf } from '../services/api';
 import RankingCard from './RankingCard';
 import ProfileScreen from '../components/ProfileScreen';
+import FreedomIcon from './FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // Perfil da v2 (telas "Perfil" e "Computador: Perfil com ranking").
@@ -87,9 +88,9 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
           </header>
 
           <section aria-label="Seus números" className="v2-perfil__numeros">
-            <div className="v2-perfil__numero"><Flame size={20} color="#F7931E" fill="#F7931E" /><strong>{g.streak || 0}</strong><span>{(g.streak || 0) === 1 ? 'dia de ofensiva' : 'dias de ofensiva'}</span></div>
-            <div className="v2-perfil__numero"><Zap size={20} color="#F5EFE8" fill="#F5EFE8" /><strong>{xpMes.toLocaleString('pt-BR')}</strong><span>XP em {mes}</span></div>
-            <div className="v2-perfil__numero"><Coins size={20} color="#F2C14E" /><strong>{(g.frBalance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><span>Freedom Coins</span></div>
+            <div className="v2-perfil__numero"><FreedomIcon nome="chama" tamanho={26} /><strong>{g.streak || 0}</strong><span>{(g.streak || 0) === 1 ? 'dia de ofensiva' : 'dias de ofensiva'}</span></div>
+            <div className="v2-perfil__numero"><FreedomIcon nome="raio" tamanho={26} /><strong>{xpMes.toLocaleString('pt-BR')}</strong><span>XP em {mes}</span></div>
+            <div className="v2-perfil__numero"><FreedomIcon nome="moeda" tamanho={26} /><strong>{(g.frBalance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><span>Freedom Coins</span></div>
           </section>
         </div>
 

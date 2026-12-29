@@ -75,6 +75,22 @@ check('<50% → professor (Fred explica)', F.reacaoDoResultado(30).pose === 'pro
 check('Checkpoint 100% → troféu; 40% → dando força (sem "O Fred explica")', F.reacaoDoCheckpoint(100).pose === 'idolo' && F.reacaoDoCheckpoint(40).pose === 'forca' && !/Fred explica/.test(F.reacaoDoCheckpoint(40).fala));
 check('Checkpoint 60% passa com joinha', F.reacaoDoCheckpoint(60).pose === 'joinha');
 
+console.log('\n── Sem emojis (pedido do Matheus: a pose do Fred já mostra a emoção) ──');
+{
+  const src = (await import('node:fs')).readFileSync('v2/fredReage.ts', 'utf8');
+  const emojis = src.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [];
+  check('Nenhuma fala do Fred tem emoji', emojis.length === 0, 'achados: ' + emojis.join(' '));
+}
+
+console.log('\n── Ícones da Freedom ──');
+{
+  const fs = await import('node:fs');
+  const tipo = fs.readFileSync('v2/FreedomIcon.tsx', 'utf8').match(/export type IconeFreedom =([^;]+);/)[1];
+  const nomes = [...tipo.matchAll(/'([a-z-]+)'/g)].map(m => m[1]);
+  const semArte = nomes.filter(n => !existsSync(`public/icones/${n}.webp`));
+  check(`Todo ícone listado (${nomes.length}) tem a arte em public/icones`, semArte.length === 0, 'faltando: ' + semArte.join(', '));
+}
+
 console.log('\n── Artes ──');
 const poses = Object.entries(F.FRED_POSE_IMG);
 const faltando = poses.filter(([, src]) => !existsSync('public' + src)).map(([k]) => k);

@@ -87,9 +87,9 @@ const B: Record<string, Balde> = {
     '*Yes!* Voltou pro jogo.',
   ] },
   volta2: { pose: 'aplaudindo', nivel: 2, frases: [
-    'Voltou com tudo! *That\'s the spirit!* 👏',
+    'Voltou com tudo! *That\'s the spirit!*',
     'Eu sabia! *I knew you could do it!*',
-    'Isso, {nome}! *Never give up!* 👏',
+    'Isso, {nome}! *Never give up!*',
   ] },
   s2: { pose: 'joinha', nivel: 1, frases: [
     'Duas seguidas! *Good job!*',
@@ -97,7 +97,7 @@ const B: Record<string, Balde> = {
     'Mais uma! *Keep going*, {nome}.',
   ] },
   s3: { pose: 'feliz', nivel: 2, frases: [
-    '3 seguidas? *You are amazing!* 🔥',
+    '3 seguidas? *You are amazing!*',
     'Três de três! *Look at you!*',
     '*Oh yeah!* 3 seguidas, {nome}!',
   ] },
@@ -107,7 +107,7 @@ const B: Record<string, Balde> = {
     '*Oh my God!* Acertou mais uma!!',
   ] },
   s5: { pose: 'surpreso', nivel: 3, frases: [
-    '*Oh my God!* 5 seguidas!! 🤯',
+    '*Oh my God!* 5 seguidas!!',
     'Cinco?! *No way!* Você tá impossível, {nome}!',
     '*Wow, wow, wow!* 5 seguidas!',
   ] },
@@ -117,24 +117,24 @@ const B: Record<string, Balde> = {
     'Para tudo! 6 seguidas, {nome}! *Incredible!*',
   ] },
   s7: { pose: 'explodindo', nivel: 4, frases: [
-    '{n} seguidas! *You\'re on fire!* 🔥🔥',
+    '{n} seguidas! *You\'re on fire!*',
     '*Mind blown!* {n} seguidas!!',
     '{n} seguidas?! *You\'re a machine*, {nome}!',
   ] },
   s9: { pose: 'vibrando', nivel: 4, frases: [
     '{n} seguidas! *Unbelievable!*',
-    '*{n} in a row!* Alguém para essa pessoa! 🚀',
+    '*{n} in a row!* Alguém para essa pessoa!',
     '*Legendary*, {nome}! {n} seguidas!',
   ] },
   suspense: { pose: 'torcendo', nivel: 4, frases: [
-    '{n} de {n}... uma pra gabaritar! *No pressure!* 😬',
-    'Última! Tô torcendo, *fingers crossed!* 🤞',
+    '{n} de {n}... uma pra gabaritar! *No pressure!*',
+    'Última! Tô torcendo, *fingers crossed!*',
     'Só falta uma pros 100%. *You got this!*',
   ] },
   perfeito: { pose: 'idolo', nivel: 5, frases: [
-    '100%?? Meu Deus, *you are unstoppable!* 👑',
-    'Gabaritou! *Oh my God, you\'re a legend!* 🏆',
-    '*Perfect score!* {nome}, *I\'m so proud of you!* 🏆',
+    '100%?? Meu Deus, *you are unstoppable!*',
+    'Gabaritou! *Oh my God, you\'re a legend!*',
+    '*Perfect score!* {nome}, *I\'m so proud of you!*',
   ] },
   fimBom: { pose: 'joinha', nivel: 1, frases: [
     'Fechou com chave de ouro! *Nice finish!*',
@@ -151,8 +151,8 @@ const B: Record<string, Balde> = {
     'Quebrou a sequência! *But hey*, {p} seguidas foi demais.',
   ] },
   quebrouGrande: { pose: 'triste', nivel: 0, frases: [
-    '*Noooo!* {p} seguidas... 😢 Tudo bem, a gente recomeça. *You got this!*',
-    'Ai, a sequência de {p}! 💔 *It\'s okay*, bora de novo.',
+    '*Noooo!* {p} seguidas... Tudo bem, a gente recomeça. *You got this!*',
+    'Ai, a sequência de {p}! *It\'s okay*, bora de novo.',
   ] },
   erro2: { pose: 'motivado', nivel: 0, frases: [
     'Duas difíceis seguidas. *Take a deep breath* e lê com calma.',
@@ -160,9 +160,9 @@ const B: Record<string, Balde> = {
     'Hmm... *let\'s think together.* Lê a explicação com atenção.',
   ] },
   erro3: { pose: 'forca', nivel: 0, frases: [
-    'Esse tópico é desafiador, mas *you got this!* 💪',
+    'Esse tópico é desafiador, mas *you got this!*',
     '*Don\'t give up!* Cada erro aqui é aprendizado.',
-    'Bora, {nome}! *I believe in you!* 💪',
+    'Bora, {nome}! *I believe in you!*',
   ] },
 };
 
@@ -228,8 +228,8 @@ export const reacaoDoFred = (m: MomentoResposta, nome?: string | null): ReacaoFr
 export const reacaoDoResultado = (pct: number, nome?: string | null): ReacaoFred => {
   const vars = { nome: primeiroNome(nome), n: 0, p: 0 };
   if (pct >= 100) return { pose: 'idolo', nivel: 5, fala: preencher(sortear([
-    '100%! *You are unstoppable*, {nome}! 👑',
-    'Gabaritou! *Oh my God, what a legend!* 🏆',
+    '100%! *You are unstoppable*, {nome}!',
+    'Gabaritou! *Oh my God, what a legend!*',
   ]), vars) };
   if (pct >= 90) return { pose: 'vibrando', nivel: 4, fala: preencher(sortear([
     'Quase perfeito! *Amazing job*, {nome}!',
@@ -253,8 +253,8 @@ export const reacaoDoResultado = (pct: number, nome?: string | null): ReacaoFred
 export const reacaoDoCheckpoint = (pct: number, nome?: string | null): ReacaoFred => {
   const vars = { nome: primeiroNome(nome), n: 0, p: 0 };
   if (pct >= 100) return { pose: 'idolo', nivel: 5, fala: preencher(sortear([
-    '100%! *You nailed it*, {nome}! Esse tema é seu. 👑',
-    'Gabaritou o checkpoint! *Oh my God, what a student!* 🏆',
+    '100%! *You nailed it*, {nome}! Esse tema é seu.',
+    'Gabaritou o checkpoint! *Oh my God, what a student!*',
   ]), vars) };
   if (pct >= 80) return { pose: 'vibrando', nivel: 4, fala: preencher(sortear([
     '*Amazing!* Esse tema tá ficando seu.',

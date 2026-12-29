@@ -4,6 +4,7 @@ import { showToast } from '../Toast';
 import FredAvatar from '../FredAvatar';
 import { Duel, DuelApiError, DuelResult, duelApi, serverNow } from '../../services/duelApi';
 import { CAT_META, CATEGORIES, DuelCategory, MAX_TURNS, METER_MAX, WHEEL, WheelSlot } from '../../duelConfig';
+import FreedomIcon from '../../v2/FreedomIcon';
 import Wheel, { targetRotation } from './Wheel';
 import { CatDot, CrownRow, PlayerAvatar, fr, timeLeftLabel } from './ui';
 
@@ -190,7 +191,7 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
       if (!accept) onBack();
     } catch (e) {
       // Sem nível: volta ao hub, que abre o "Qual seu nível?" sozinho.
-      if (e instanceof DuelApiError && e.code === 'NEED_LEVEL') { showToast('Antes de aceitar, conte pra gente o seu nível 😉', 'info'); onBack(); }
+      if (e instanceof DuelApiError && e.code === 'NEED_LEVEL') { showToast('Antes de aceitar, conte pra gente o seu nível.', 'info'); onBack(); }
       else handleError(e);
     } finally { setBusy(false); }
   };
@@ -253,7 +254,7 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
               {splash && (
                 <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
                   <div className="duel-splash px-8 py-5 rounded-[2rem] text-center shadow-2xl" style={{ background: CAT_META[splash].color }}>
-                    <p className="text-5xl mb-1">{CAT_META[splash].emoji}</p>
+                    <FreedomIcon nome={CAT_META[splash].icone} tamanho={64} style={{ margin: '0 auto 6px', display: 'block' }} />
                     <p className="text-2xl font-black text-white uppercase tracking-tight">{CAT_META[splash].label}</p>
                   </div>
                 </div>
@@ -389,7 +390,7 @@ const OpponentRecap: React.FC<{ duel: Duel; me: string; opp: string }> = ({ duel
       <div className="flex flex-wrap gap-1.5">
         {recent.map((l, i) => (
           <span key={i} className={`flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full text-[10px] font-black ${l.ok ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
-            <CatDot cat={l.cat} size={16} /> {l.kind === 'crown' ? '👑 ' : ''}{l.ok ? '✓' : '✗'}
+            <CatDot cat={l.cat} size={16} /> {l.kind === 'crown' ? <FreedomIcon nome="coroa" tamanho={14} style={{ display: 'inline-block', verticalAlign: '-2px', marginRight: 3 }} /> : ''}{l.ok ? '✓' : '✗'}
           </span>
         ))}
       </div>
@@ -401,7 +402,7 @@ const CrownPicker: React.FC<{ duel: Duel; me: string; busy: boolean; onPick: (c:
   const mine = duel.crowns[me] || [];
   return (
     <div className="text-center animate-pop">
-      <div className="text-6xl mb-2 duel-bounce">👑</div>
+      <div className="mb-2 duel-bounce"><FreedomIcon nome="coroa" tamanho={72} style={{ display: 'block', margin: '0 auto' }} /></div>
       <h3 className="text-2xl font-black text-white uppercase tracking-tight">Hora da coroa!</h3>
       <p className="text-gray-400 text-sm mb-6">{duel.crownSource === 'wheel' ? 'A roleta caiu na Coroa.' : 'Medidor cheio!'} Escolha qual coroa você quer disputar.</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -411,7 +412,7 @@ const CrownPicker: React.FC<{ duel: Duel; me: string; busy: boolean; onPick: (c:
             <button key={c} disabled={has || busy} onClick={() => onPick(c)}
               className="p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all enabled:hover:scale-105 enabled:active:scale-95 disabled:opacity-30"
               style={{ borderColor: CAT_META[c].color, background: `${CAT_META[c].color}22` }}>
-              <span className="text-3xl">{CAT_META[c].emoji}</span>
+              <FreedomIcon nome={CAT_META[c].icone} tamanho={40} />
               <span className="text-xs font-black text-white uppercase tracking-widest">{CAT_META[c].label}</span>
               {has && <span className="text-[9px] font-black text-gray-400 uppercase">já é sua</span>}
             </button>
@@ -501,7 +502,7 @@ const QuestionCard: React.FC<{
   const next = feedback?.next;
   const nextLabel = !feedback ? '' :
     next?.status === 'finished' ? 'Ver resultado' :
-    feedback.event === 'meter_full' ? 'Escolher coroa 👑' :
+    feedback.event === 'meter_full' ? 'Escolher coroa' :
     feedback.event === 'crown' || feedback.event === 'correct' ? 'Girar de novo' :
     `Passar a vez para ${oppName}`;
 
@@ -514,7 +515,7 @@ const QuestionCard: React.FC<{
             <span className="text-2xl">{CAT_META[cat].emoji}</span>
             <div>
               <p className="text-white font-black uppercase tracking-tight leading-none">{CAT_META[cat].label}</p>
-              {isCrown && <p className="text-[10px] font-black text-white/90 uppercase tracking-widest">👑 Pergunta da coroa</p>}
+              {isCrown && <p className="text-[10px] font-black text-white/90 uppercase tracking-widest" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><FreedomIcon nome="coroa" tamanho={14} />Pergunta da coroa</p>}
             </div>
           </div>
           {!answered && (
@@ -587,7 +588,7 @@ const QuestionCard: React.FC<{
             <FredAvatar expression={result.ok ? (feedback.event === 'crown' ? 'surpreso' : 'feliz') : 'motivado'} className="w-20 h-20 shrink-0" />
             <div className="flex-1 min-w-0">
               <p className={`text-lg font-black ${result.ok ? 'text-green-400' : 'text-red-400'}`}>
-                {feedback.event === 'crown' ? 'Coroa conquistada! 👑' :
+                {feedback.event === 'crown' ? 'Coroa conquistada!' :
                   result.ok ? (feedback.event === 'meter_full' ? 'Medidor cheio!' : 'Acertou!') :
                   feedback.timedOut || result.choice === -1 ? 'O tempo acabou!' : 'Não foi dessa vez.'}
               </p>
@@ -626,7 +627,7 @@ const InviteCard: React.FC<{ duel: Duel; me: string; busy: boolean; onRespond: (
             : <p className="text-gray-500 text-xs mb-6">Sem aposta.</p>}
           <div className="flex flex-col sm:flex-row gap-3">
             <button onClick={() => onRespond(true)} disabled={busy} className="flex-1 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-50">
-              {busy ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Aceitar ⚔️'}
+              {busy ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Aceitar'}
             </button>
             <button onClick={() => onRespond(false)} disabled={busy} className="flex-1 py-4 bg-[#333333] text-gray-300 rounded-2xl font-black uppercase tracking-widest">Agora não</button>
           </div>
@@ -726,16 +727,16 @@ const Reward: React.FC<{ icon: React.ReactNode; label: string; value: string; hi
   </div>
 );
 
-// Chuva de emojis (vitória / coroa). Só CSS, sem biblioteca.
+// Chuva de ícones da Freedom (vitória / coroa). Só CSS, sem biblioteca.
 const Confetti: React.FC = () => {
   const bits = useMemo(() => Array.from({ length: 36 }).map((_, i) => ({
     left: Math.random() * 100, delay: Math.random() * 0.8, dur: 1.8 + Math.random() * 1.4,
-    e: ['👑', '⭐', '🎉', '✨', '🧡'][i % 5], size: 16 + Math.random() * 18,
+    e: (['coroa', 'estrela', 'moeda', 'chama', 'raio'] as const)[i % 5], size: 20 + Math.random() * 18,
   })), []);
   return (
     <div className="fixed inset-0 pointer-events-none z-[650] overflow-hidden">
       {bits.map((b, i) => (
-        <span key={i} className="absolute duel-fall" style={{ left: `${b.left}%`, top: -40, fontSize: b.size, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s` }}>{b.e}</span>
+        <span key={i} className="absolute duel-fall" style={{ left: `${b.left}%`, top: -40, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s` }}><FreedomIcon nome={b.e} tamanho={Math.round(b.size)} /></span>
       ))}
     </div>
   );

@@ -102,7 +102,7 @@ const LeagueSection: React.FC<LeagueSectionProps> = ({ user, onHome }) => {
     setInvitedUsers([]);
     setChallengeName('');
     setRules('');
-    showToast("Desafio criado com sucesso! Os convites foram enviados. ⚔️", 'success');
+    showToast("Desafio criado com sucesso! Os convites foram enviados.", 'success');
   };
 
   const activeChallenges = challenges.filter(c => c.status === 'active');

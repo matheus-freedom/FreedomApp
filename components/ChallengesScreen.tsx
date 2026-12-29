@@ -4,6 +4,7 @@ import { showToast } from './Toast';
 import { UserSession } from '../types';
 import { Duel, DuelApiError, DuelMe, DuelSearchPlayer, duelApi, duelsNeedingMe } from '../services/duelApi';
 import { CATEGORIES, CAT_META, LEAGUES, LEVEL_OPTIONS, MAX_TURNS, STAKES } from '../duelConfig';
+import FreedomIcon from '../v2/FreedomIcon';
 import DuelGame, { DuelStyles } from './challenges/DuelGame';
 import LeagueSection from './challenges/LeagueSection';
 import { CatDot, CrownRow, LeagueBadge, PlayerAvatar, fr, timeAgoLabel, timeLeftLabel } from './challenges/ui';
@@ -81,7 +82,7 @@ const ChallengesScreen: React.FC<ChallengesScreenProps> = ({ user, onHome, onUse
   const rematch = async (opponentId: string, stake: number) => {
     try {
       const { duel } = await duelApi.create({ opponentId, stake: stake <= (me?.balance ?? 0) ? stake : 0 });
-      showToast('Revanche enviada! ⚔️', 'success');
+      showToast('Revanche enviada!', 'success');
       setView({ kind: 'duel', id: duel.id });
       refresh(true);
     } catch (e) {
@@ -189,7 +190,7 @@ const ChallengesScreen: React.FC<ChallengesScreenProps> = ({ user, onHome, onUse
 
               {invitesForMe.length + myTurn.length + waiting.length === 0 && (
                 <div className="bg-[#2a2a2a] rounded-[2rem] p-10 text-center border border-white/5">
-                  <div className="text-5xl mb-3">🎯</div>
+                  <FreedomIcon nome="espadas" tamanho={56} style={{ display: 'block', margin: '0 auto 12px' }} />
                   <h4 className="text-lg font-black text-white uppercase tracking-tight">Nenhum duelo rolando</h4>
                   <p className="text-gray-500 text-sm max-w-xs mx-auto mt-1">Chame um colega pelo @ ou deixe a gente sortear um adversário.</p>
                   <button onClick={() => openNew()} className="mt-6 px-6 py-3 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase text-xs tracking-widest">Desafiar alguém</button>
@@ -227,7 +228,7 @@ const ChallengesScreen: React.FC<ChallengesScreenProps> = ({ user, onHome, onUse
       )}
       {showLevel && (
         <LevelModal current={me?.level || null} onClose={() => setShowLevel(false)}
-          onSaved={(m) => { setMe(m); setShowLevel(false); showToast(`Nível ${m.level} salvo! Bora duelar ⚔️`, 'success'); }} />
+          onSaved={(m) => { setMe(m); setShowLevel(false); showToast(`Nível ${m.level} salvo! Bora duelar.`, 'success'); }} />
       )}
       {showRules && <RulesModal onClose={() => setShowRules(false)} />}
     </div>
@@ -383,7 +384,7 @@ const MiniWheelDecor: React.FC = () => (
       background: `conic-gradient(${['grammar', 'vocabulary', 'reading', 'listening', 'travel', 'everyday', 'crown'].map((c, i) => `${CAT_META[c as keyof typeof CAT_META].color} ${(i * 100) / 7}% ${((i + 1) * 100) / 7}%`).join(',')})`,
       boxShadow: '0 0 0 6px #1b1b1b, 0 0 0 9px #f7931e', animation: 'duelSpin 24s linear infinite',
     }} />
-    <div className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#222222] border-4 border-[#f7931e] flex items-center justify-center text-2xl">👑</div>
+    <div className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-[#222222] border-4 border-[#f7931e] flex items-center justify-center"><FreedomIcon nome="coroa" tamanho={36} /></div>
   </div>
 );
 
@@ -419,7 +420,7 @@ const NewDuelModal: React.FC<{
     setCreating(true);
     try {
       const { duel } = await duelApi.create(mode === 'random' ? { random: true, stake } : { opponentId: target!.uid, stake });
-      showToast(mode === 'random' ? `Sorteamos ${duel.info[duel.players[1]]?.username}! Convite enviado ⚔️` : 'Convite enviado! ⚔️', 'success');
+      showToast(mode === 'random' ? `Sorteamos ${duel.info[duel.players[1]]?.username}! Convite enviado.` : 'Convite enviado!', 'success');
       onCreated(duel);
     } catch (e) {
       if (e instanceof DuelApiError && e.code === 'NEED_LEVEL') { onNeedLevel(); return; }
@@ -548,7 +549,7 @@ const RulesModal: React.FC<{ onClose: () => void }> = ({ onClose }) => (
         <button onClick={onClose} className="p-2 text-gray-500 hover:text-white"><X className="w-6 h-6" /></button>
       </div>
       <ol className="space-y-4 text-sm text-gray-300">
-        <Rule n={1} title="Gire a roleta">Ela cai em uma das 6 categorias ou na <b className="text-[#f7931e]">Coroa 👑</b>.</Rule>
+        <Rule n={1} title="Gire a roleta">Ela cai em uma das 6 categorias ou na <b className="text-[#f7931e]">Coroa</b>.</Rule>
         <Rule n={2} title="Responda">Você tem 25 segundos (40 em Leitura e Listening). Acertou, gira de novo. Errou, a vez passa.</Rule>
         <Rule n={3} title="3 acertos = chance de coroa">O medidor enche a cada acerto. Cheio, você escolhe uma categoria e responde a pergunta da coroa. Cair na fatia Coroa também dá essa chance.</Rule>
         <Rule n={4} title="Junte as 6 coroas">Quem conquistar todas primeiro vence. Se ninguém conseguir em {MAX_TURNS} rodadas, vence quem tiver mais coroas (desempate: mais acertos).</Rule>

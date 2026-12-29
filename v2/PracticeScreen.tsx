@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, FileText, Headphones, PenLine, Briefcase, ChevronRight, ChevronLeft, BarChart3, Shield, Check } from 'lucide-react';
+import { ChevronRight, ChevronLeft, BarChart3, Shield, Check } from 'lucide-react';
 import { Level, Theme, UserSession, VoiceAccent, VoiceGender } from '../types';
 import { TOPICS } from '../constants';
 import { getDailyAllowance, getDailyUsage } from '../dailyLimit';
 import { PLACEMENT_SKILL_KEYS, LEVEL_INDEX } from '../journeys';
+import FreedomIcon from './FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // Praticar da v2 (telas "Praticar" e "Praticar: assunto", 17/12, e a
@@ -31,17 +32,17 @@ interface PracticeScreenProps {
 const NIVEIS: Level[] = [Level.A1, Level.A2, Level.B1, Level.B2, Level.C1];
 
 const HABILIDADES: { theme: Theme; nome: string; sub: string; icon: React.ReactNode; pergunta: string; ajuda: string }[] = [
-  { theme: Theme.Grammar, nome: 'Gramática', sub: 'Regras com exemplos', icon: <span style={{ fontSize: 16, fontWeight: 900, letterSpacing: '-0.02em' }}>Aa</span>,
+  { theme: Theme.Grammar, nome: 'Gramática', sub: 'Regras com exemplos', icon: <FreedomIcon nome="quebra-cabeca" tamanho={30} />,
     pergunta: 'Qual ponto de gramática você quer treinar?', ajuda: 'O Fred monta as questões e explica cada resposta.' },
-  { theme: Theme.Vocabulary, nome: 'Vocabulário', sub: 'Palavras por tema', icon: <BookOpen size={20} />,
+  { theme: Theme.Vocabulary, nome: 'Vocabulário', sub: 'Palavras por tema', icon: <FreedomIcon nome="flashcards" tamanho={30} />,
     pergunta: 'Que vocabulário você quer aprender?', ajuda: 'O Fred escolhe as palavras do tema no seu nível.' },
-  { theme: Theme.Reading, nome: 'Leitura', sub: 'Textos curtos', icon: <FileText size={20} />,
+  { theme: Theme.Reading, nome: 'Leitura', sub: 'Textos curtos', icon: <FreedomIcon nome="livro" tamanho={30} />,
     pergunta: 'Sobre o que você quer ler?', ajuda: 'O Fred escreve o texto e as perguntas sobre o que você escolher, usando a gramática do seu nível.' },
-  { theme: Theme.Listening, nome: 'Listening', sub: 'Áudios com 4 sotaques', icon: <Headphones size={20} />,
+  { theme: Theme.Listening, nome: 'Listening', sub: 'Áudios com 4 sotaques', icon: <FreedomIcon nome="fone" tamanho={30} />,
     pergunta: 'Sobre o que você quer ouvir?', ajuda: 'O Fred cria o áudio e as perguntas sobre o que você escrever, usando a gramática do seu nível.' },
-  { theme: Theme.Writing, nome: 'Escrita', sub: 'Correção comentada', icon: <PenLine size={20} />,
+  { theme: Theme.Writing, nome: 'Escrita', sub: 'Correção comentada', icon: <FreedomIcon nome="lapis" tamanho={30} />,
     pergunta: 'Sobre o que você quer escrever?', ajuda: 'Você escreve e o Fred corrige, explicando cada ajuste.' },
-  { theme: Theme.Business, nome: 'Business', sub: 'Inglês para o trabalho', icon: <Briefcase size={20} />,
+  { theme: Theme.Business, nome: 'Business', sub: 'Inglês para o trabalho', icon: <FreedomIcon nome="maleta" tamanho={30} />,
     pergunta: 'Qual situação de trabalho você quer praticar?', ajuda: 'Situações reais de escritório: e-mails, reuniões, telefone e clientes.' },
 ];
 

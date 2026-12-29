@@ -61,7 +61,7 @@ const Wheel: React.FC<{ rotation: number; spinning: boolean; size?: number; onSp
                 <path d={`M${c},${c} L${x0},${y0} A${r},${r} 0 0,1 ${x1},${y1} Z`} fill={CAT_META[slot].color} stroke="#1b1b1b" strokeWidth="3" />
                 {/* Só o ícone: nome escrito na fatia não cabe em celular e
                     ficava de cabeça para baixo nas fatias de baixo. */}
-                <text x={tx} y={ty} fontSize="36" textAnchor="middle" dominantBaseline="central" transform={`rotate(${mid} ${tx} ${ty})`}>{CAT_META[slot].emoji}</text>
+                <image href={`/icones/${CAT_META[slot].icone}.webp`} x={tx - 23} y={ty - 23} width="46" height="46" preserveAspectRatio="xMidYMid meet" transform={`rotate(${mid} ${tx} ${ty})`} />
               </g>
             );
           })}

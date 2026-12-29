@@ -5,6 +5,7 @@ import { GameRoom, gamesApi } from '../../services/gamesApi';
 import { gameAudio } from '../../services/gameAudio';
 import { fr } from '../challenges/ui';
 import { Avatar, Confetti, GZ } from './theme';
+import FreedomIcon from '../../v2/FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // FIM DE PARTIDA — pódio, prêmio e "jogar de novo"
@@ -42,7 +43,8 @@ const Podium: React.FC<Props> = ({ room, uid, onExit, onOpenRoom }) => {
       {(won || solo || (mine && mine.place <= 3)) && <Confetti />}
       <div className="text-center">
         <h2 className="text-4xl md:text-5xl font-bold">
-          {solo ? 'Fim de jogo!' : won ? 'Você venceu! 🏆' : mine ? `Você ficou em ${mine.place}º` : 'Fim de jogo!'}
+          {won && !solo && <FreedomIcon nome="trofeu" tamanho={64} style={{ display: 'block', margin: '0 auto 10px' }} />}
+          {solo ? 'Fim de jogo!' : won ? 'Você venceu!' : mine ? `Você ficou em ${mine.place}º` : 'Fim de jogo!'}
         </h2>
         {room.endReason === 'few' && <p className="mt-2" style={{ color: GZ.muted }}>A partida acabou mais cedo porque ficaram poucos jogadores.</p>}
       </div>

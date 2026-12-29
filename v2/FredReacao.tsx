@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import FreedomIcon from './FreedomIcon';
 import { FRED_POSE_IMG, FredPose, ReacaoFred, pedacosDaFala } from './fredReage';
 
 // ══════════════════════════════════════════════════════════════
@@ -45,7 +46,7 @@ const FredReacao: React.FC<{ reacao: ReacaoFred; veredito: string; sequencia?: n
     <div className="v2-fredreage__texto">
       <div className="v2-fredreage__topo">
         <div className="v2-ex__veredito">{veredito}</div>
-        {sequencia >= 2 && <span className="v2-fredreage__fogo" aria-label={`${sequencia} acertos seguidos`}>🔥 {sequencia}</span>}
+        {sequencia >= 2 && <span className="v2-fredreage__fogo" aria-label={`${sequencia} acertos seguidos`}><FreedomIcon nome="chama" tamanho={16} />{sequencia}</span>}
       </div>
       <FredFala fala={reacao.fala} className="v2-fredreage__fala" />
       {detalhe}

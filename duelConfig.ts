@@ -8,6 +8,8 @@
 // batem — se alguém mudar um e esquecer o outro, o teste acusa.
 // ============================================================
 
+import type { IconeFreedom } from './v2/FreedomIcon';
+
 export type DuelCategory = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'travel' | 'everyday';
 export type WheelSlot = DuelCategory | 'crown';
 
@@ -30,14 +32,16 @@ export const LEAGUES = [
 
 // Cada categoria tem cor própria (como os personagens do
 // Perguntados): o aluno reconhece a categoria pela cor antes de ler.
-export const CAT_META: Record<WheelSlot, { label: string; short: string; color: string; emoji: string }> = {
-  grammar: { label: 'Gramática', short: 'Grammar', color: '#3b82f6', emoji: '🧩' },
-  vocabulary: { label: 'Vocabulário', short: 'Vocab', color: '#22c55e', emoji: '📚' },
-  reading: { label: 'Leitura', short: 'Reading', color: '#a855f7', emoji: '📖' },
-  listening: { label: 'Listening', short: 'Listening', color: '#ec4899', emoji: '🎧' },
-  travel: { label: 'Viagem', short: 'Travel', color: '#eab308', emoji: '✈️' },
-  everyday: { label: 'Dia a dia', short: 'Everyday', color: '#ef4444', emoji: '💬' },
-  crown: { label: 'Coroa', short: 'Coroa', color: '#f7931e', emoji: '👑' },
+// `icone` é o ícone voxel exclusivo da Freedom (public/icones). O emoji fica
+// só como reserva para telas antigas que ainda não usam o FreedomIcon.
+export const CAT_META: Record<WheelSlot, { label: string; short: string; color: string; emoji: string; icone: IconeFreedom }> = {
+  grammar: { label: 'Gramática', short: 'Grammar', color: '#3b82f6', emoji: '🧩', icone: 'quebra-cabeca' },
+  vocabulary: { label: 'Vocabulário', short: 'Vocab', color: '#22c55e', emoji: '📚', icone: 'flashcards' },
+  reading: { label: 'Leitura', short: 'Reading', color: '#a855f7', emoji: '📖', icone: 'livro' },
+  listening: { label: 'Listening', short: 'Listening', color: '#ec4899', emoji: '🎧', icone: 'fone' },
+  travel: { label: 'Viagem', short: 'Travel', color: '#eab308', emoji: '✈️', icone: 'aviao' },
+  everyday: { label: 'Dia a dia', short: 'Everyday', color: '#ef4444', emoji: '💬', icone: 'balao' },
+  crown: { label: 'Coroa', short: 'Coroa', color: '#f7931e', emoji: '👑', icone: 'coroa' },
 };
 
 export const LEVEL_OPTIONS = [

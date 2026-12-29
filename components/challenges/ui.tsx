@@ -1,6 +1,7 @@
 import React from 'react';
 import { Crown } from 'lucide-react';
 import { CATEGORIES, CAT_META, DuelCategory, LEAGUES, WheelSlot } from '../../duelConfig';
+import FreedomIcon from '../../v2/FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // Peças visuais reaproveitadas nas telas de Desafios.
@@ -16,7 +17,7 @@ export const PlayerAvatar: React.FC<{ photo?: string | null; name: string; size?
   </div>
 );
 
-// Ícone redondo da categoria (emoji sobre a cor dela).
+// Ícone redondo da categoria (ícone voxel da Freedom sobre a cor dela).
 export const CatDot: React.FC<{ cat: WheelSlot; size?: number; dim?: boolean }> = ({ cat, size = 28, dim }) => (
   <div
     className="rounded-full flex items-center justify-center shrink-0 transition-all"
@@ -28,7 +29,7 @@ export const CatDot: React.FC<{ cat: WheelSlot; size?: number; dim?: boolean }> 
     }}
     title={CAT_META[cat].label}
   >
-    <span>{CAT_META[cat].emoji}</span>
+    <FreedomIcon nome={CAT_META[cat].icone} tamanho={Math.round(size * 0.68)} />
   </div>
 );
 

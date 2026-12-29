@@ -277,7 +277,8 @@ body {
 .v2-habilidades { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .v2-habilidade { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 108px; padding: 14px; border: 0; border-radius: 18px; background: var(--superficie); color: var(--texto); text-align: left; font: inherit; cursor: pointer; }
 .v2-habilidade:hover { background: #2C251E; }
-.v2-habilidade__icone { width: 36px; height: 36px; border-radius: 10px; background: var(--superficie-2); color: var(--texto); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.v2-habilidade__icone { width: 40px; height: 40px; display: flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
+.v2-habilidade__icone .v2-icone { width: 40px !important; height: 40px !important; }
 .v2-pratica__lado { display: flex; flex-direction: column; }
 .v2-pratica__assunto { display: flex; flex-direction: column; gap: 22px; }
 .v2-pratica__rodape { position: sticky; bottom: calc(var(--barra-abas) + 10px + env(safe-area-inset-bottom)); padding-top: 8px; background: linear-gradient(to bottom, transparent, var(--fundo) 30%); }
@@ -290,7 +291,7 @@ body {
   .v2-pratica__grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
   .v2-habilidades { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .v2-habilidade { min-height: 150px; padding: 18px; }
-  .v2-habilidade__icone { width: 44px; height: 44px; border-radius: 12px; }
+  .v2-habilidade__icone, .v2-habilidade__icone .v2-icone { width: 52px !important; height: 52px !important; }
   .v2-pratica__lado { background: var(--superficie); border-radius: 18px; padding: 4px 16px; }
   .v2-pratica__lado .v2-linha-lista:last-child { border-bottom: 0; }
   .v2-pratica__assunto { max-width: 640px; }
