@@ -722,3 +722,28 @@ body {
   .v2-aula__rodape-dentro { max-width: 1040px; flex-direction: row; justify-content: flex-end; gap: 16px; }
   .v2-aula__rodape-dentro .v2-aula__botao { width: 280px; }
 }
+
+/* ── Sair do exercício? (folha de baixo) ───────────────────────── */
+.v2-sair { position: fixed; inset: 0; z-index: 600; display: flex; align-items: flex-end; justify-content: center; }
+.v2-sair__fundo { position: absolute; inset: 0; border: 0; background: rgba(12,10,8,.62); cursor: pointer; animation: v2-sair-fundo .2s ease-out; }
+.v2-sair__folha { position: relative; width: 100%; max-width: 560px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 10px 20px calc(18px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--superficie); box-shadow: 0 -16px 48px rgba(0,0,0,.5); animation: v2-sobe .24s ease-out; }
+.v2-sair__alca { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--linha-forte); margin-bottom: 6px; }
+.v2-sair__topo { display: flex; align-items: flex-end; gap: 14px; margin: -54px 0 8px; }
+.v2-sair__fred { width: 96px; height: 120px; object-fit: contain; object-position: bottom; flex-shrink: 0; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.v2-sair__titulo { margin: 0; font-size: 22px; font-weight: 900; }
+.v2-sair__texto { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--texto-suave); font-weight: 600; }
+@keyframes v2-sair-fundo { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .v2-sair__fundo, .v2-sair__folha { animation: none; } }
+@media (min-width: 1024px) {
+  .v2-sair { align-items: center; }
+  .v2-sair__folha { border-radius: 26px; max-width: 460px; padding: 18px 24px 22px; }
+  .v2-sair__alca { display: none; }
+  .v2-sair__topo { margin-top: -64px; }
+}
+
+/* ── Início: exercício pela metade ─────────────────────────────── */
+.v2-retomar { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 2px solid var(--laranja); border-radius: 20px; background: rgba(247,147,30,.08); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.v2-retomar__play { width: 48px; height: 48px; border-radius: 50%; background: var(--laranja); color: var(--fundo); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 3px 0 var(--laranja-sombra); }
+.v2-retomar__rotulo { display: block; font-size: 13px; font-weight: 800; color: var(--laranja); }
+.v2-retomar__titulo { display: block; margin-top: 2px; font-size: 17px; font-weight: 800; line-height: 1.25; }
+.v2-retomar__sub { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--texto-suave); }

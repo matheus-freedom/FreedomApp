@@ -34,6 +34,10 @@ interface HomeScreenProps {
   onOpenPractice: () => void;
   onOpenFredExplains: () => void;
   onOpenGames: () => void;
+  // Exercício que o aluno deixou pela metade (folha "Sair do
+  // exercício?"): aparece no topo, com "Continuar".
+  retomada?: { titulo: string; detalhe: string } | null;
+  onRetomar?: () => void;
 }
 
 // Foto de cada jornada (geradas no Gemini em 29/12, no lugar do Fred):
@@ -54,7 +58,7 @@ const primeiroNome = (u: UserSession): string =>
   ((u.userName || u.fullName || u.username || '').trim().split(/\s+/)[0]) || 'aluno';
 
 const HomeScreen: React.FC<HomeScreenProps> = ({
-  user, isGuest, duelBadge, onStartJourney, onOpenJourney, onOpenPractice, onOpenFredExplains, onOpenGames,
+  user, isGuest, duelBadge, onStartJourney, onOpenJourney, onOpenPractice, onOpenFredExplains, onOpenGames, retomada, onRetomar,
 }) => {
   const [progress, setProgress] = useState<JourneyProgressDoc | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -123,6 +127,16 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
       ) : (
         <div className="v2-inicio__grade">
           <div className="v2-inicio__col">
+            {retomada && onRetomar && (
+              <button type="button" className="v2-retomar" onClick={onRetomar}>
+                <span className="v2-retomar__play" aria-hidden="true"><Play size={22} fill="currentColor" /></span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="v2-retomar__rotulo">Exercício pela metade</span>
+                  <span className="v2-retomar__titulo">{retomada.titulo}</span>
+                  <span className="v2-retomar__sub">{retomada.detalhe}</span>
+                </span>
+              </button>
+            )}
             {/* 2. Continue de onde parou */}
             <div className="v2-inicio__hero">
               {next ? (

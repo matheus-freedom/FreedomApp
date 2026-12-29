@@ -43,7 +43,8 @@ import { Loader2, Star, Sword, PartyPopper, Sparkles, AlertTriangle, Zap, Coins 
 import { ToastHost, showToast } from './components/Toast';
 import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance } from './dailyLimit';
 import { listenForActivity, msSinceLastActivity, pingActivity } from './services/activity';
-import { saveDraft, loadDraft, updateDraftProgress, clearDraft, DraftScreen } from './services/activityDraft';
+import { saveDraft, loadDraft, updateDraftProgress, clearDraft, pauseDraft, resumeDraft, draftHasProgress, DraftScreen, ActivityDraft } from './services/activityDraft';
+import SairExercicio from './v2/SairExercicio';
 import { tracker } from './services/tracker';
 import HomeScreen from './v2/HomeScreen';
 import TabBar, { V2Tab } from './v2/TabBar';
@@ -107,7 +108,9 @@ const landingState = (user: UserSession): Partial<AppState> => {
   tracker.start(user);
   if (status !== 'selection' && status !== 'home') return { status };
   const draft = loadDraft(user.userId);
-  if (!draft) {
+  // Rascunho "pausado" (o aluno saiu pela folha Sair do exercício):
+  // não reabre sozinho; o Início mostra "Continuar o exercício".
+  if (!draft || draft.paused) {
     // Sem exercício pendente: havia uma AULA do Fred em andamento?
     // Reabre a aula (a tela restaura seção e respostas pelo rascunho
     // dela) e, se veio da Journey, mantém a origem para o botão
@@ -121,10 +124,26 @@ const landingState = (user: UserSession): Partial<AppState> => {
     return { status };
   }
   tracker.event('ex_resume');
+  return estadoDoRascunho(draft);
+};
+
+// Estado do App que reabre um exercício salvo no ponto em que parou.
+const estadoDoRascunho = (draft: ActivityDraft): Partial<AppState> => ({
+  status: draft.screen, level: draft.level, theme: draft.theme, subTopic: draft.subTopic,
+  content: draft.content, journeyContext: draft.journeyContext ?? null, christmasContext: draft.christmasContext ?? null,
+  score: draft.progress.score || 0, resumeProgress: draft.progress,
+});
+
+// Texto da folha "Sair do exercício?" e do cartão do Início.
+const resumoDoRascunho = (draft: ActivityDraft): { titulo: string; detalhe: string; pergunta: string } => {
+  const total = draft.content.gapItems?.length || draft.content.questions?.length || 0;
+  const i = Math.min((draft.progress.index || 0) + 1, Math.max(1, total));
+  const pergunta = draft.screen === 'writing' ? 'Seu texto' : total ? `Você está na ${draft.screen === 'gapfill' ? 'frase' : 'pergunta'} ${i} de ${total}` : 'Seu progresso';
+  const onde = draft.journeyContext ? 'Jornada · ' : '';
   return {
-    status: draft.screen, level: draft.level, theme: draft.theme, subTopic: draft.subTopic,
-    content: draft.content, journeyContext: draft.journeyContext ?? null, christmasContext: draft.christmasContext ?? null,
-    score: draft.progress.score || 0, resumeProgress: draft.progress,
+    titulo: `${String(draft.theme || 'Exercício')}${draft.level ? `, nível ${draft.level}` : ''}`,
+    detalhe: onde + (draft.screen === 'writing' ? 'Seu texto está guardado' : total ? `${draft.screen === 'gapfill' ? 'Frase' : 'Pergunta'} ${i} de ${total}` : 'Progresso guardado'),
+    pergunta,
   };
 };
 
@@ -337,13 +356,19 @@ const App: React.FC = () => {
   // trilha (com o progresso recarregado), não o menu principal —
   // devolver o aluno ao início a cada exercício quebraria o ritmo
   // que a Journey existe para criar.
-  const handleExitActivity = useCallback(() => {
+  // guardar = true: saiu pela folha "Sair do exercício?" no meio do
+  // exercício; o progresso fica guardado por 24 h (rascunho pausado) e
+  // o Início oferece continuar. Sem guardar (fim do exercício, ou saiu
+  // antes de responder qualquer coisa), o rascunho é apagado.
+  const handleExitActivity = useCallback((guardar: boolean = false) => {
     isStartingRef.current = false;
     if (state.user) {
-      // Saiu pelo botão Início no MEIO do exercício: o rascunho perde
-      // o sentido (ele escolheu sair) e conta como abandono no painel.
-      if (state.status === 'quiz' || state.status === 'gapfill' || state.status === 'writing') tracker.event('ex_abandon');
-      clearDraft(state.user.userId);
+      // === true: quem passa a função direto num onClick manda o evento.
+      if (guardar === true) pauseDraft(state.user.userId);
+      else {
+        if (state.status === 'quiz' || state.status === 'gapfill' || state.status === 'writing') tracker.event('ex_abandon');
+        clearDraft(state.user.userId);
+      }
     }
     if (state.christmasContext) {
       setChristmasReload(n => n + 1);
@@ -356,6 +381,28 @@ const App: React.FC = () => {
       handleHome();
     }
   }, [state.journeyContext, state.christmasContext, state.user, state.status, handleHome]);
+
+  // ── Sair do exercício? / Continuar o exercício ───────────────
+  const [confirmarSaida, setConfirmarSaida] = useState(false);
+  // X ou voltar do celular no meio do exercício: com algo respondido,
+  // pergunta antes (folha Voltar-Exercicio do canvas); sem nada feito,
+  // sai direto.
+  const pedirSaida = useCallback(() => {
+    if (!state.user) return;
+    if (draftHasProgress(loadDraft(state.user.userId))) setConfirmarSaida(true);
+    else handleExitActivity();
+  }, [state.user, handleExitActivity]);
+  const sairGuardando = useCallback(() => { setConfirmarSaida(false); handleExitActivity(true); }, [handleExitActivity]);
+  const retomarRascunho = useCallback((): boolean => {
+    if (!state.user) return false;
+    const d = loadDraft(state.user.userId);
+    if (!d) return false;
+    resumeDraft(state.user.userId);
+    tracker.event('ex_resume');
+    isStartingRef.current = false;
+    setState(p => ({ ...p, ...estadoDoRascunho(d), newTierReached: null }));
+    return true;
+  }, [state.user]);
 
   // Devolve TRUE quando o exercício realmente começou a ser preparado e
   // FALSE quando o pedido foi ignorado (trava, limite diário, sem aluno).
@@ -448,6 +495,13 @@ const App: React.FC = () => {
   const handleStartJourney = async (journeyId: JourneyId, season: number, node: JourneyNode, kind: JourneyKind): Promise<boolean> => {
     if (!state.user) return false;
     if (isStartingRef.current) return false;
+    // Este mesmo exercício ficou pela metade? Reabre de onde parou, sem
+    // gastar outra vez a cota do dia nem pedir conteúdo novo.
+    const pendente = loadDraft(state.user.userId);
+    const jc = pendente?.journeyContext;
+    if (pendente && jc && jc.journeyId === journeyId && jc.season === season && jc.node === node.index && jc.kind === kind && draftHasProgress(pendente)) {
+      return retomarRascunho();
+    }
     isStartingRef.current = true;
 
     const today = new Date().toISOString().split('T')[0];
@@ -740,7 +794,11 @@ const App: React.FC = () => {
     const st = state.status;
     const to = (status: AppState['status']) => setState(p => ({ ...p, status }));
     switch (st) {
-      case 'quiz': case 'gapfill': case 'writing': case 'results': case 'level_up':
+      case 'quiz': case 'gapfill': case 'writing':
+        // Folha aberta: voltar = ficar no exercício.
+        if (confirmarSaida) setConfirmarSaida(false); else pedirSaida();
+        return;
+      case 'results': case 'level_up':
         handleExitActivity(); return;
       case 'fred_lesson':
         if (state.fredOrigin) backToJourney(); else openFredCatalog(state.fredLesson?.level ?? null);
@@ -754,7 +812,7 @@ const App: React.FC = () => {
       case 'christmas_share': openChristmas('challenge'); return;
       default: handleHome();
     }
-  }, [state.status, state.fredOrigin, state.fredLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome]);
+  }, [state.status, state.fredOrigin, state.fredLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome, confirmarSaida, pedirSaida]);
   useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
 
   // Com a barra de abas na tela, os botões flutuantes (Fred, reportar
@@ -774,6 +832,10 @@ const App: React.FC = () => {
       {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson'].includes(state.status) && !(activeTab && state.status !== 'challenges') /* telas novas das abas têm o próprio topo; Games ainda usa o da v1 */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
+      {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
+        const d = loadDraft(state.user.userId);
+        return <SairExercicio detalhe={`${d ? resumoDoRascunho(d).pergunta : 'Seu progresso'}. O progresso fica salvo até amanhã.`} onFicar={() => setConfirmarSaida(false)} onSair={sairGuardando} />;
+      })()}
       {showDailyLimitModal && (
         <div className="fixed inset-0 z-[500] bg-[#222222]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-8 text-center animate-fade-in">
             <div className="relative mb-8"><Star className="w-24 h-24 text-yellow-400 animate-pulse" /><PartyPopper className="absolute -top-4 -right-4 w-12 h-12 text-[#f7931e] animate-bounce" /></div>
@@ -886,6 +948,8 @@ const App: React.FC = () => {
           onOpenPractice={() => goTab('praticar')}
           onOpenFredExplains={() => openFredCatalog(null)}
           onOpenGames={() => goTab('games')}
+          retomada={(() => { const d = loadDraft(state.user.userId); return d && draftHasProgress(d) ? resumoDoRascunho(d) : null; })()}
+          onRetomar={retomarRascunho}
         />
       )}
       {/* Telas novas das abas: ficam fora do <main> antigo (que tem container e margens da v1). */}
@@ -1097,9 +1161,9 @@ const App: React.FC = () => {
         {/* Enquanto a Frida está desativada, passamos 'Fred' fixo em vez de
             state.user.guide: assim até quem escolheu Frida no passado vê o
             Fred. Quando a Frida for lançada, basta voltar para state.user.guide. */}
-        {state.status === 'quiz' && state.content && <QuizScreen content={state.content} onFinish={handleFinish} onHome={handleExitActivity} level={state.level!} theme={state.theme!} topic={state.subTopic!} guide={'Fred'} userName={state.user?.fullName || state.user?.userName} journeyLabel={journeyLabel} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => state.user && updateDraftProgress(state.user.userId, { index, score })} />}
-        {state.status === 'gapfill' && state.content && state.user && <GapFillScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={handleFinish} onHome={handleExitActivity} guide={'Fred'} userName={state.user.fullName || state.user.userName} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => updateDraftProgress(state.user!.userId, { index, score })} />}
-        {state.status === 'writing' && state.content && <WritingScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={(s) => handleFinish(s, 100)} onHome={handleExitActivity} initialText={state.resumeProgress?.text} onTextChange={(text) => state.user && updateDraftProgress(state.user.userId, { text })} />}
+        {state.status === 'quiz' && state.content && <QuizScreen content={state.content} onFinish={handleFinish} onHome={pedirSaida} level={state.level!} theme={state.theme!} topic={state.subTopic!} guide={'Fred'} userName={state.user?.fullName || state.user?.userName} journeyLabel={journeyLabel} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => state.user && updateDraftProgress(state.user.userId, { index, score })} />}
+        {state.status === 'gapfill' && state.content && state.user && <GapFillScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={handleFinish} onHome={pedirSaida} guide={'Fred'} userName={state.user.fullName || state.user.userName} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => updateDraftProgress(state.user!.userId, { index, score })} />}
+        {state.status === 'writing' && state.content && <WritingScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={(s) => handleFinish(s, 100)} onHome={pedirSaida} initialText={state.resumeProgress?.text} onTextChange={(text) => state.user && updateDraftProgress(state.user.userId, { text })} />}
         {state.status === 'results' && (
           <ResultsScreen
             userName={state.user?.fullName || state.user?.userName}
@@ -1113,7 +1177,7 @@ const App: React.FC = () => {
               tracker.event('ex_start'); tracker.event('ex_retry');
               setState(p => ({ ...p, status: screen, resumeProgress: null }));
             }}
-            onHome={handleExitActivity}
+            onHome={() => handleExitActivity()}
             onPracticeMore={() => {
               isStartingRef.current = false;
               if (state.user) clearDraft(state.user.userId);

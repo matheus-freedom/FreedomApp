@@ -47,6 +47,10 @@ export interface ActivityDraft {
   journeyContext?: JourneyContext | null;
   christmasContext?: ChristmasContext | null;
   progress: DraftProgress;
+  // true quando o aluno SAIU do exercício pela folha "Sair do
+  // exercício?": o progresso fica guardado (o Início mostra "Continuar
+  // o exercício"), mas o app não reabre o exercício sozinho no login.
+  paused?: boolean;
 }
 
 const stripHeavy = (content: GeneratedContent): GeneratedContent => {
@@ -98,12 +102,42 @@ export const updateDraftProgress = (userId: string, progress: DraftProgress): vo
     const draft = JSON.parse(raw) as ActivityDraft;
     if (!draft || draft.userId !== userId) return;
     draft.progress = { ...draft.progress, ...progress };
+    draft.paused = false;
     // Mexer no exercício renova a validade: as 24h contam do último
     // progresso, não do momento em que o exercício abriu.
     draft.savedAt = Date.now();
     localStorage.setItem(keyFor(userId), JSON.stringify(draft));
   } catch { /* ver saveDraft */ }
 };
+
+// Saída voluntária guardando o progresso (ver `paused`).
+export const pauseDraft = (userId: string): void => {
+  try {
+    const raw = localStorage.getItem(keyFor(userId));
+    if (!raw) return;
+    const draft = JSON.parse(raw) as ActivityDraft;
+    if (!draft || draft.userId !== userId) return;
+    draft.paused = true;
+    localStorage.setItem(keyFor(userId), JSON.stringify(draft));
+  } catch { /* ver saveDraft */ }
+};
+
+// Volta a valer a retomada automática (o aluno reabriu o exercício).
+export const resumeDraft = (userId: string): void => {
+  try {
+    const raw = localStorage.getItem(keyFor(userId));
+    if (!raw) return;
+    const draft = JSON.parse(raw) as ActivityDraft;
+    if (!draft || draft.userId !== userId) return;
+    draft.paused = false;
+    draft.savedAt = Date.now();
+    localStorage.setItem(keyFor(userId), JSON.stringify(draft));
+  } catch { /* ver saveDraft */ }
+};
+
+/** Quanto do exercício já foi feito (para a folha de sair e o Início). */
+export const draftHasProgress = (d: ActivityDraft | null): boolean =>
+  !!d && ((d.progress?.index || 0) > 0 || (d.progress?.score || 0) > 0 || (d.progress?.text || '').trim().length > 0);
 
 export const clearDraft = (userId: string): void => {
   try { localStorage.removeItem(keyFor(userId)); } catch { /* nada a fazer */ }

@@ -430,6 +430,8 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
     const onKey = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement | null;
       if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return;
+      // Janela por cima (ex.: "Sair do exercício?"): as teclas são dela.
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (!isAnswered && /^[1-9]$/.test(e.key)) {
         const i = Number(e.key) - 1;
         if (i < currentQuestion.options.length) { e.preventDefault(); handleOptionClick(i); }
