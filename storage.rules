@@ -9,7 +9,8 @@
 // servidos por link público do Google Cloud, que também não passa
 // por aqui. Por isso:
 //   • foto de perfil: só o próprio aluno envia, só imagem, até 5 MB;
-//   • qualquer outro caminho: o navegador não grava nada.
+//   • qualquer outro caminho: o navegador não grava nada (a leitura
+//     por aluno logado continua como era).
 // ════════════════════════════════════════════════════════════════
 
 rules_version = '2';
@@ -25,7 +26,9 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
       allow update, delete: if false;
     }
+    // Leitura pelo SDK continua como era (aluno logado); gravar, não.
     match /{allPaths=**} {
+      allow read: if request.auth != null;
       allow write: if false;
     }
   }
