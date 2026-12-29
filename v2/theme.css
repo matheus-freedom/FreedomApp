@@ -107,3 +107,11 @@ body {
   border-radius: 999px; background: var(--rosa); color: #fff; font-size: 11px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
 }
+
+/* Com a barra de abas na tela, o que flutua no rodapé sobe para cima
+   dela: o botão do Fred, o "Reportar erro" e o aviso de convite de jogo
+   (telas da v1 que ainda usam classes do Tailwind). */
+body.v2-com-abas .fixed.bottom-6 { bottom: calc(var(--barra-abas) + 16px + env(safe-area-inset-bottom)) !important; }
+body.v2-com-abas .fixed.bottom-5 { bottom: calc(var(--barra-abas) + 12px + env(safe-area-inset-bottom)) !important; }
+
+@keyframes spin { to { transform: rotate(360deg); } }

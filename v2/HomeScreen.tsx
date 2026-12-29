@@ -16,7 +16,7 @@ import {
 //      o aluno estava fazendo (o único botão laranja da tela).
 //   3. Meta de hoje (meta pequena aprovada em 28/12: 1 exercício).
 //   4. Suas jornadas, com a Season atual e o percentual.
-//   5. Fred explica e Games.
+//   5. Games (duelos esperando a vez do aluno).
 // Tudo vem dos mesmos dados do app atual (journey_progress e
 // gamification), então nada muda para quem já usa o app.
 // ════════════════════════════════════════════════════════════════
@@ -31,6 +31,14 @@ interface HomeScreenProps {
   onOpenFredExplains: () => void;
   onOpenGames: () => void;
 }
+
+// Arte de cada jornada no Início (cor + Fred), igual à tela aprovada.
+const ARTE_JORNADA: Record<JourneyId, { cor: string; img: string }> = {
+  freedom: { cor: '#F7931E', img: '/fred/fred-feliz.webp' },
+  business: { cor: '#3D5A80', img: '/fred/fred-professor.webp' },
+  young: { cor: '#2F8F7F', img: '/fred/fred-motivado.webp' },
+  traveler: { cor: '#8E6CB8', img: '/fred/fred-surpreso.webp' },
+};
 
 const saudacao = (): string => {
   const h = new Date().getHours();
@@ -103,20 +111,29 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* 2. Continue de onde parou */}
       {!isGuest && (
         next ? (
-          <button type="button" onClick={continuar} disabled={starting}
-            style={{ border: 0, borderRadius: 22, padding: 18, background: '#F7931E', color: '#1B1714', textAlign: 'left', font: 'inherit', cursor: 'pointer', boxShadow: '0 5px 0 #B8650A', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ fontSize: 14, fontWeight: 800, opacity: .8 }}>Continue de onde parou</span>
-            <span style={{ fontSize: 22, fontWeight: 900, letterSpacing: '-0.02em', lineHeight: 1.15 }}>{next.node.grammarTopic}</span>
-            <span style={{ fontSize: 14, fontWeight: 700 }}>
-              {active.def.name.replace(' Journey', '')}, season {SEASONS[next.season]?.level}, {next.node.type === 'review' ? 'revisão' : `step ${next.node.stepNumber}`}
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-              <span style={{ fontSize: 14, fontWeight: 700 }}>{nextDone} de {next.node.kinds.length} exercícios</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 40, padding: '0 16px', borderRadius: 999, background: '#1B1714', color: '#F5EFE8', fontWeight: 800, fontSize: 15 }}>
-                <Play size={16} fill="#F5EFE8" />{starting ? 'Preparando…' : KIND_META[next.kind].label}
-              </span>
-            </span>
-          </button>
+          <section aria-label="Continue de onde parou" style={{ position: 'relative', background: '#F7931E', borderRadius: 22, padding: 20, overflow: 'hidden', color: '#1B1714', minHeight: 176 }}>
+            <img src="/fred/fred-professor.webp" alt="" style={{ position: 'absolute', right: -26, bottom: -14, height: 196, pointerEvents: 'none' }} />
+            <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 214 }}>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#3B2410' }}>Continue de onde parou</p>
+              <h2 style={{ margin: 0, fontSize: 24, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.02em' }}>{next.node.grammarTopic}</h2>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#3B2410' }}>
+                {active.def.name.replace(' Journey', '')}, season {SEASONS[next.season]?.level}, {next.node.type === 'review' ? 'revisão' : `step ${next.node.stepNumber}`}
+              </p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+                <button type="button" onClick={continuar} disabled={starting}
+                  aria-label={`Continuar: ${KIND_META[next.kind].label}`}
+                  style={{ width: 54, height: 54, borderRadius: '50%', border: 0, background: '#1B1714', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}>
+                  {starting ? <span style={{ width: 20, height: 20, borderRadius: '50%', border: '3px solid #F7931E', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }} /> : <Play size={22} color="#F7931E" fill="#F7931E" />}
+                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                  <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'rgba(27,23,20,.22)' }}>
+                    <div style={{ width: `${Math.round(nextDone / Math.max(1, next.node.kinds.length) * 100)}%`, height: 6, borderRadius: 3, background: '#1B1714' }} />
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: 700 }}>{nextDone} de {next.node.kinds.length} exercícios</span>
+                </div>
+              </div>
+            </div>
+          </section>
         ) : loaded ? (
           <button type="button" onClick={onOpenJourney} className="v2-botao v2-botao--principal v2-botao--largo">Escolher uma jornada</button>
         ) : (
@@ -148,34 +165,29 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
             <button type="button" onClick={onOpenJourney} style={{ border: 0, background: 'none', color: 'var(--texto)', font: 'inherit', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Ver todas</button>
           </div>
           <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4, scrollSnapType: 'x mandatory' }}>
-            {overviews.map(({ def, ov, seasonIdx, started }) => (
-              <button key={def.id} type="button" onClick={onOpenJourney}
-                style={{ flex: '0 0 140px', scrollSnapAlign: 'start', border: 0, borderRadius: 18, padding: 14, background: 'var(--superficie)', color: 'var(--texto)', textAlign: 'left', font: 'inherit', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span aria-hidden="true" style={{ fontSize: 28 }}>{def.emoji}</span>
-                <span style={{ fontSize: 16, fontWeight: 800 }}>{def.name.replace(' Journey', '')}</span>
-                <span className="v2-suave" style={{ fontSize: 13, fontWeight: 600 }}>
-                  {started ? `Season ${SEASONS[seasonIdx]?.level}` : 'Não começou'}
-                </span>
-                <span aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'var(--superficie-2)', marginTop: 4 }}>
-                  <span style={{ display: 'block', height: 6, borderRadius: 3, width: `${ov.overall}%`, background: 'var(--verde)' }} />
-                </span>
-              </button>
-            ))}
+            {overviews.map(({ def, ov, seasonIdx, started }) => {
+              const arte = ARTE_JORNADA[def.id];
+              return (
+                <button key={def.id} type="button" onClick={onOpenJourney}
+                  aria-label={`${def.name}: ${started ? `season ${SEASONS[seasonIdx]?.level}, ${ov.overall}% concluído` : 'não começou'}`}
+                  style={{ flex: '0 0 128px', scrollSnapAlign: 'start', border: 0, padding: 0, background: 'none', color: 'var(--texto)', textAlign: 'left', font: 'inherit', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <span aria-hidden="true" style={{ position: 'relative', display: 'block', width: 128, height: 128, borderRadius: 12, background: arte.cor, overflow: 'hidden' }}>
+                    <img src={arte.img} alt="" style={{ position: 'absolute', left: 10, bottom: -22, height: 150 }} />
+                  </span>
+                  <span>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{def.name.replace(' Journey', '')}</span>
+                    <span className="v2-suave" style={{ display: 'block', fontSize: 13 }}>{started ? `Season ${SEASONS[seasonIdx]?.level}` : 'Não começou'}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
 
-      {/* 5. Fred explica e Games */}
+      {/* 5. Games */}
       {!isGuest && (
         <section style={{ display: 'flex', flexDirection: 'column' }}>
-          <button type="button" className="v2-linha-lista" onClick={onOpenFredExplains}>
-            <img src="/fred/fred-professor.webp" alt="" style={{ width: 44, height: 44, borderRadius: 12, objectFit: 'cover', objectPosition: 'top', background: '#2F8F7F', flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>
-              <span style={{ display: 'block', fontSize: 16, fontWeight: 700 }}>Fred explica</span>
-              <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>Gramática do A1 ao C1, na voz do Fred</span>
-            </span>
-            <ChevronRight size={20} color="#8F857A" />
-          </button>
           <button type="button" className="v2-linha-lista" onClick={onOpenGames}>
             <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--superficie)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Swords size={22} color="#F5EFE8" />

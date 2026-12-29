@@ -46,6 +46,9 @@ import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance } from 
 import { listenForActivity, msSinceLastActivity, pingActivity } from './services/activity';
 import { saveDraft, loadDraft, updateDraftProgress, clearDraft, DraftScreen } from './services/activityDraft';
 import { tracker } from './services/tracker';
+import HomeScreen from './v2/HomeScreen';
+import TabBar, { V2Tab } from './v2/TabBar';
+import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
 // passar a reaproveitar em vez de gerar. Mais versões = menos repetição
@@ -78,9 +81,15 @@ const withAccessType = (user: UserSession): UserSession => {
   return { ...user, accessType: stored === AccessType.CHALLENGE_ONLY ? AccessType.CHALLENGE_ONLY : AccessType.FULL };
 };
 
+// Tela inicial de cada conta. Na v2 o aluno cai no Início novo
+// ('home'). A conta "Não sou aluno" (só desafios) continua na tela
+// antiga, que já trata o que ela pode e não pode ver.
+const homeOf = (user: UserSession | null): AppState['status'] =>
+  user && user.accessType === AccessType.CHALLENGE_ONLY && !isAdminUser(user) ? 'selection' : 'home';
+
 const resolvePostLoginStatus = (user: UserSession): AppState['status'] => {
   if (!isApproved(user)) return 'access_gate';
-  return user.guide ? 'selection' : 'guide_selection';
+  return user.guide ? homeOf(user) : 'guide_selection';
 };
 
 // ── RETOMADA DE EXERCÍCIO ─────────────────────────────────────
@@ -92,7 +101,7 @@ const landingState = (user: UserSession): Partial<AppState> => {
   const status = resolvePostLoginStatus(user);
   if (status === 'access_gate') return { status };
   tracker.start(user);
-  if (status !== 'selection') return { status };
+  if (status !== 'selection' && status !== 'home') return { status };
   const draft = loadDraft(user.userId);
   if (!draft) {
     // Sem exercício pendente: havia uma AULA do Fred em andamento?
@@ -290,7 +299,7 @@ const App: React.FC = () => {
       leaveFredDraft(state.user.userId);
       // Libera a trava ao voltar para a tela inicial
       isStartingRef.current = false;
-      setState(prev => ({ ...prev, status: 'selection', content: null, level: null, theme: null, subTopic: null, newTierReached: null, journeyContext: null, christmasContext: null, christmasLast: null, fredLesson: null, resumeProgress: null, errorAction: undefined }));
+      setState(prev => ({ ...prev, status: homeOf(prev.user), content: null, level: null, theme: null, subTopic: null, newTierReached: null, journeyContext: null, christmasContext: null, christmasLast: null, fredLesson: null, resumeProgress: null, errorAction: undefined }));
     }
   }, [state.user]);
 
@@ -647,7 +656,7 @@ const App: React.FC = () => {
   const handlePlacementFinish = async (level: Level) => {
     if (!state.user) return;
     const updatedUser = await api.savePlacementResult(state.user.userId, level);
-    setState(p => ({ ...p, user: updatedUser, status: 'selection' }));
+    setState(p => ({ ...p, user: updatedUser, status: homeOf(p.user) }));
   };
 
   const handleUserUpdate = (updatedUser: UserSession) => { setState(p => ({ ...p, user: updatedUser })); };
@@ -691,14 +700,61 @@ const App: React.FC = () => {
   const isGuest = !!state.user && !isAdminUser(state.user) && state.user.accessType === AccessType.CHALLENGE_ONLY;
   const openChristmas = (tab: 'challenge' | 'stories' = 'challenge') => { setChristmasTab(tab); setChristmasReload(n => n + 1); setState(p => ({ ...p, status: 'christmas', christmasShareDay: null })); };
 
+  // ══════════════════════════════════════════════════════════════
+  // V2: barra de abas e botão voltar
+  // ══════════════════════════════════════════════════════════════
+  // Cada aba aponta para uma tela. Enquanto as telas novas não ficam
+  // prontas, Praticar, Jornada, Games e Perfil abrem as telas da v1
+  // por dentro do visual novo.
+  const TAB_OF: Partial<Record<AppState['status'], V2Tab>> = {
+    home: 'inicio', selection: 'praticar', journey: 'jornada', challenges: 'games', profile: 'perfil',
+  };
+  const activeTab: V2Tab | undefined = state.user && !isGuest ? TAB_OF[state.status] : undefined;
+  const goTab = useCallback((tab: V2Tab) => {
+    if (tab === 'inicio') { handleHome(); return; }
+    if (tab === 'jornada') setJourneyReload(n => n + 1);
+    const status: AppState['status'] = tab === 'praticar' ? 'selection' : tab === 'jornada' ? 'journey' : tab === 'games' ? 'challenges' : 'profile';
+    isStartingRef.current = false;
+    setState(p => ({ ...p, status, content: null, journeyContext: null, christmasContext: null, fredLesson: null, resumeProgress: null }));
+  }, [handleHome]);
+
+  // Botão voltar do celular (e do navegador): cada tela sabe para onde
+  // volta. No Início, voltar sai do app, como em qualquer aplicativo.
+  // Antes o app não usava o histórico do navegador, e o voltar do
+  // Android fechava o app no meio de um exercício.
+  const goBack = useCallback(() => {
+    const st = state.status;
+    const to = (status: AppState['status']) => setState(p => ({ ...p, status }));
+    switch (st) {
+      case 'quiz': case 'gapfill': case 'writing': case 'results': case 'level_up':
+        handleExitActivity(); return;
+      case 'fred_lesson':
+        if (state.fredOrigin) backToJourney(); else openFredCatalog(null);
+        return;
+      case 'placement_test': case 'placement_result': to('placement_hub'); return;
+      case 'placement_hub': case 'plan_setup': case 'dashboard': to('selection'); return;
+      case 'my_activities': case 'ranking_history': to('profile'); return;
+      case 'christmas_share': openChristmas('challenge'); return;
+      default: handleHome();
+    }
+  }, [state.status, state.fredOrigin, handleExitActivity, backToJourney, openFredCatalog, handleHome]);
+  useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
+
+  // Com a barra de abas na tela, os botões flutuantes (Fred, reportar
+  // erro, convite de jogo) sobem para não ficar por baixo dela.
+  useEffect(() => {
+    document.body.classList.toggle('v2-com-abas', !!activeTab);
+    return () => document.body.classList.remove('v2-com-abas');
+  }, [activeTab]);
+
   return (
-    <div className="min-h-screen bg-[#222222] text-white font-sans selection:bg-[#f7931e] selection:text-[#222222]">
+    <div className="min-h-screen bg-[#1B1714] text-white selection:bg-[#f7931e] selection:text-[#222222]" style={{ fontFamily: "'Figtree', system-ui, sans-serif" }}>
       <ToastHost />
       {/* Convites de jogo chegam em tempo real em qualquer tela (menos dentro da própria aba Games, que já trata). */}
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {showDailyLimitModal && (
@@ -739,7 +795,7 @@ const App: React.FC = () => {
           </div>
         </div>
       )}
-      {state.status === 'selection' && state.user && unreadMessages.length > 0 && (
+      {(state.status === 'home' || state.status === 'selection') && state.user && unreadMessages.length > 0 && (
         <AdminMessageModal
           key={unreadMessages[0].id}
           notification={unreadMessages[0]}
@@ -792,7 +848,20 @@ const App: React.FC = () => {
             : <button onClick={handleHome} className={`w-full py-4 font-black rounded-2xl ${state.errorAction === 'retry_finish' ? 'bg-[#444444] text-white' : 'bg-[#f7931e] text-[#222222]'}`}>Voltar ao Início</button>}
         </div>
       )}
-      <main className="container mx-auto px-4">
+      {state.status === 'home' && state.user && (
+        <HomeScreen
+          user={state.user}
+          isGuest={isGuest}
+          duelBadge={duelBadge}
+          onStartJourney={handleStartJourney}
+          onOpenJourney={() => goTab('jornada')}
+          onOpenPractice={() => goTab('praticar')}
+          onOpenFredExplains={() => openFredCatalog(null)}
+          onOpenGames={() => goTab('games')}
+        />
+      )}
+      {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
+      <main className="container mx-auto px-4" style={activeTab && state.status !== 'home' ? { paddingBottom: 'calc(var(--barra-abas) + 32px)' } : undefined}>
         {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
           const user = withAccessType(rawUser);
           // Conta nova/pendente/bloqueada: vai direto para a porta de entrada.
@@ -814,7 +883,7 @@ const App: React.FC = () => {
           />
         )}
         {state.status === 'guide_selection' && <GuideSelectionScreen onHome={handleHome} userName={state.user?.userName || ""} onSelect={async (g) => { if (state.user) { await api.updateGuide(state.user.userId, g); const updated = { ...state.user, guide: g }; setState(p => ({ ...p, user: updated, ...landingState(updated) })); } }} />}
-        {state.status === 'selection' && state.user && isAdminUser(state.user) && (
+        {(state.status === 'home' || state.status === 'selection') && state.user && isAdminUser(state.user) && (
           <AccessRequestsBanner onOpenPanel={() => setState(p => ({ ...p, status: 'admin_panel' }))} />
         )}
         {CHRISTMAS_ACTIVE && state.status === 'selection' && state.user && isAdminUser(state.user) && (
