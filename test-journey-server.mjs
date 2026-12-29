@@ -179,5 +179,52 @@ check('Jornadas diferentes não roubam XP uma da outra',
 check('Prática livre ignora maiúsculas e espaços no tópico',
   freeSig === aw.signatureOf({ type: 'quiz', level: 'A1', theme: 'Gramática', topic: '  VERBO TO BE  ' }));
 
+// ── Contextos variados (29/12) ───────────────────────────────
+const ctxLib = require('./netlify/functions/lib/contextos.js');
+const trab = new Set(ctxLib.BANCO.publicos.adultos.trabalho);
+const bizReq = jc.buildRequest({ journeyId: 'business', seasonIndex: 1, node: jc.buildSeasonNodes('business', 1)[2], kind: 'reading' });
+check('Business usa só situações de trabalho', [...trab].some(t => bizReq.system.includes(t)));
+const youngReq = jc.buildRequest({ journeyId: 'young', seasonIndex: 0, node: jc.buildSeasonNodes('young', 0)[1], kind: 'listening' });
+check('Young fala com crianças ou adolescentes', /Audience: (children|teenagers)/.test(youngReq.system));
+const sitDe = (r) => (r.system.match(/Situation for this activity: ([^.]+)/) || [])[1];
+const n0 = jc.buildSeasonNodes('freedom', 1);
+check('Mesma posição gera sempre o mesmo contexto',
+  sitDe(jc.buildRequest({ journeyId: 'freedom', seasonIndex: 1, node: n0[4], kind: 'reading' })) === sitDe(jc.buildRequest({ journeyId: 'freedom', seasonIndex: 1, node: n0[4], kind: 'reading' })));
+const sits = new Set(n0.filter(n => n.kinds.includes('reading')).slice(0, 12).map(n => sitDe(jc.buildRequest({ journeyId: 'freedom', seasonIndex: 1, node: n, kind: 'reading' }))));
+check('Steps vizinhos variam o contexto (12 Steps, 9+ situações)', sits.size >= 9, `(${sits.size})`);
+check('Prompt manda evitar coworking e Buenos Aires', /AVOID these overused contexts: .*coworking.*Buenos Aires/.test(bizReq.system));
+check('Nenhum prompt sugere os cenários antigos', !/Cenário sugerido/.test(bizReq.system + youngReq.system));
+
+
+console.log('\n── Listening: vozes certas no diálogo ──');
+const lis = jc.buildRequest({ journeyId: 'freedom', seasonIndex: 0, node: nodes[2], kind: 'listening' });
+check('Prompt do listening pede uma fala por linha e o gênero de cada personagem',
+  /CADA FALA EM UMA LINHA PRÓPRIA/.test(lis.contents) && /"speakers"/.test(lis.contents) && lis.schema.properties.speakers);
+check('Prompt do listening não exige mais nomes ingleses (contradizia a lista de nomes)', !/nomes ingleses/.test(lis.contents));
+const lisOut = jc.normalizeContent('listening', 0, {
+  listeningScript: 'Dylan: Hi Gustavo! Are you in Boston today? Gustavo: No, I am in a library in Brazil. Dylan: Cool! What are you reading? Gustavo: A book about numbers.',
+  speakers: [{ name: 'Dylan', gender: 'male' }, { name: 'Gustavo', gender: 'male' }, { name: 'X', gender: 'robot' }],
+  questions: q(10),
+}, lis);
+check('Roteiro numa linha é gravado com uma fala por linha', lisOut && lisOut.listeningScript.split('\n').length === 4, JSON.stringify(lisOut && lisOut.listeningScript));
+check('Personagens declarados são gravados (gênero inválido descartado)', lisOut && lisOut.speakers.length === 2 && lisOut.speakers[1].gender === 'male');
+
+
+console.log('\n── Troca gradual das histórias antigas ──');
+const V = jc.CONTEXT_VERSION;
+check('Versão dos contextos vem do contextos.json', V === require('./netlify/functions/lib/contextos.json').versao && V >= 1);
+check('Exercício antigo (sem contextVersion) é refeito', jc.needsRegen({ content: {} }) === true);
+check('Exercício já na versão atual não é refeito', jc.needsRegen({ content: {}, contextVersion: V }) === false);
+check('Troca em andamento (trava de 10 min) não dispara de novo', jc.needsRegen({ content: {}, regenLockAt: Date.now() - 60000 }) === false);
+check('Trava vencida libera nova tentativa', jc.needsRegen({ content: {}, regenLockAt: Date.now() - 11 * 60000 }) === true);
+check('Depois de 3 falhas nesta versão, desiste', jc.needsRegen({ content: {}, regenFails: 3, regenFailVersion: V }) === false);
+check('Falhas de uma versão anterior não contam', jc.needsRegen({ content: {}, regenFails: 3, regenFailVersion: V - 1 }) === true);
+const rg = require('./netlify/functions/journey-regen-background.js');
+process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'x'; process.env.FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'x';
+const r1 = await rg.handler({ httpMethod: 'POST', body: JSON.stringify({ bankId: 'freedom_s0_n2_listening', signature: 'falsa' }) });
+check('journey-regen recusa chamada sem assinatura válida', r1.statusCode === 401, String(r1.statusCode));
+const r2 = await rg.handler({ httpMethod: 'POST', body: JSON.stringify({ bankId: '../users/abc', signature: 'x' }) });
+check('journey-regen recusa id fora do formato', r2.statusCode === 400);
+
 console.log(`\n${fail === 0 ? '✅' : '❌'} ${pass} passaram, ${fail} falharam\n`);
 process.exit(fail === 0 ? 0 : 1);
