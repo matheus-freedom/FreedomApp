@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { GeneratedContent, GapItem, Level, Theme, GuideCharacter } from '../types';
-import GuideReaction, { ReactionEvent } from './GuideReaction';
+import FredReacao from '../v2/FredReacao';
+import { reacaoDoFred, ReacaoFred } from '../v2/fredReage';
 import { Home, Check, X, ArrowRight, Lightbulb, Languages, Sparkles, PenLine } from 'lucide-react';
 
 // ══════════════════════════════════════════════════════════════
@@ -60,7 +61,8 @@ const GapFillScreen: React.FC<GapFillScreenProps> = ({ content, level, topic, on
   }, [idx]);
   const [showHint, setShowHint] = useState(false);
   const [showTranslation, setShowTranslation] = useState(false);
-  const [reaction, setReaction] = useState<ReactionEvent>(null);
+  // Reação do Fred à última resposta (ver v2/fredReage.ts).
+  const [reacao, setReacao] = useState<ReacaoFred | null>(null);
   const streaks = useRef({ correct: 0, wrong: 0, seq: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -82,16 +84,14 @@ const GapFillScreen: React.FC<GapFillScreenProps> = ({ content, level, topic, on
     const correct = isCorrectAnswer(typed, item);
     setChecked(true);
     if (correct) setScore(s => s + 1);
+    const seguidasAntes = streaks.current.correct, errosAntes = streaks.current.wrong;
     streaks.current.correct = correct ? streaks.current.correct + 1 : 0;
     streaks.current.wrong = correct ? 0 : streaks.current.wrong + 1;
     streaks.current.seq += 1;
-    if (guide) {
-      setReaction({
-        seq: streaks.current.seq, correct,
-        correctStreak: streaks.current.correct, wrongStreak: streaks.current.wrong,
-        isLast, perfect: correct && score + 1 === items.length,
-      });
-    }
+    setReacao(reacaoDoFred({
+      acertou: correct, seguidas: streaks.current.correct, errosSeguidos: streaks.current.wrong,
+      seguidasAntes, errosAntes, indice: idx, total: items.length, acertos: score + (correct ? 1 : 0),
+    }, userName));
   };
 
   const handleNext = () => {
@@ -153,15 +153,16 @@ const GapFillScreen: React.FC<GapFillScreenProps> = ({ content, level, topic, on
       {checked && (
         <div className={`v2-ex__retorno ${wasCorrect ? 'v2-ex__retorno--certo' : 'v2-ex__retorno--errado'}`} role="status">
           <div className="v2-ex__retorno-caixa">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <img src="/fred/fred-perfil-rosto.webp" alt="" className="v2-ex__fred" />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="v2-ex__veredito">{wasCorrect ? (streaks.current.correct >= 3 ? `Isso! ${streaks.current.correct} seguidas` : 'Isso!') : 'Quase'}</div>
-                <div className="v2-suave" style={{ fontSize: 14, fontWeight: 600 }}>
-                  {wasCorrect ? (item.alternatives?.length ? `Também vale: ${item.alternatives.join(', ')}` : 'Resposta certa') : <>A certa era “{item.answer}”</>}
-                </div>
-              </div>
-            </div>
+            {reacao && (
+              <FredReacao
+                reacao={reacao}
+                veredito={!wasCorrect ? 'Quase' : reacao.nivel === 5 ? `${score} de ${items.length}!` : 'Isso!'}
+                sequencia={wasCorrect ? streaks.current.correct : 0}
+                detalhe={!wasCorrect
+                  ? <p className="v2-fredreage__certa">A certa era “{item.answer}”</p>
+                  : item.alternatives?.length ? <p className="v2-fredreage__certa">Também vale: {item.alternatives.join(', ')}</p> : null}
+              />
+            )}
             {!wasCorrect && item.alternatives && item.alternatives.length > 0 && (
               <div className="v2-ex__explicacao">Também vale: {item.alternatives.join(', ')}.</div>
             )}

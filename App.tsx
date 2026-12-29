@@ -1094,11 +1094,12 @@ const App: React.FC = () => {
         {/* Enquanto a Frida está desativada, passamos 'Fred' fixo em vez de
             state.user.guide: assim até quem escolheu Frida no passado vê o
             Fred. Quando a Frida for lançada, basta voltar para state.user.guide. */}
-        {state.status === 'quiz' && state.content && <QuizScreen content={state.content} onFinish={handleFinish} onHome={handleExitActivity} level={state.level!} theme={state.theme!} topic={state.subTopic!} guide={'Fred'} userName={state.user?.userName} journeyLabel={journeyLabel} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => state.user && updateDraftProgress(state.user.userId, { index, score })} />}
-        {state.status === 'gapfill' && state.content && state.user && <GapFillScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={handleFinish} onHome={handleExitActivity} guide={'Fred'} userName={state.user.userName} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => updateDraftProgress(state.user!.userId, { index, score })} />}
+        {state.status === 'quiz' && state.content && <QuizScreen content={state.content} onFinish={handleFinish} onHome={handleExitActivity} level={state.level!} theme={state.theme!} topic={state.subTopic!} guide={'Fred'} userName={state.user?.fullName || state.user?.userName} journeyLabel={journeyLabel} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => state.user && updateDraftProgress(state.user.userId, { index, score })} />}
+        {state.status === 'gapfill' && state.content && state.user && <GapFillScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={handleFinish} onHome={handleExitActivity} guide={'Fred'} userName={state.user.fullName || state.user.userName} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => updateDraftProgress(state.user!.userId, { index, score })} />}
         {state.status === 'writing' && state.content && <WritingScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={(s) => handleFinish(s, 100)} onHome={handleExitActivity} initialText={state.resumeProgress?.text} onTextChange={(text) => state.user && updateDraftProgress(state.user.userId, { text })} />}
         {state.status === 'results' && (
           <ResultsScreen
+            userName={state.user?.fullName || state.user?.userName}
             score={state.score}
             totalQuestions={state.theme === Theme.Writing && !state.content?.gapItems?.length ? 100 : (state.content?.gapItems?.length || state.content?.questions.length || 10)}
             onRetry={() => {

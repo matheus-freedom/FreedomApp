@@ -13,6 +13,8 @@ import QuizScreen from '../components/QuizScreen';
 import GapFillScreen from '../components/GapFillScreen';
 import WritingScreen from '../components/WritingScreen';
 import ResultsScreen from '../components/ResultsScreen';
+import FredReacao from '../v2/FredReacao';
+import { FredPose } from '../v2/fredReage';
 import { Theme, Level } from '../types';
 document.body.classList.add('v2-com-abas');
 
@@ -34,6 +36,36 @@ const QUIZ_MOCK: any = {
 };
 const Preview = () => {
   const telaQ = new URLSearchParams(location.search).get('tela');
+  // Vitrine das reações do Fred (todas as poses, nas folhas de retorno).
+  if (telaQ === 'fred') {
+    const casos: [FredPose, number, string, string, boolean][] = [
+      ['joinha', 1, 'Isso!', '*Nice!* Começou com o pé direito.', true],
+      ['feliz', 2, '3 seguidas!', '3 seguidas? *You are amazing!* 🔥', true],
+      ['surpreso', 3, '5 seguidas!', '*Oh my God!* 5 seguidas!! 🤯', true],
+      ['explodindo', 4, '7 seguidas!', '7 seguidas! *You\'re on fire!* 🔥🔥', true],
+      ['vibrando', 4, '9 seguidas!', '*9 in a row!* Alguém para essa pessoa! 🚀', true],
+      ['torcendo', 4, '9 seguidas!', '9 de 9... uma pra gabaritar! *No pressure!* 😬', true],
+      ['idolo', 5, '10 de 10!', '100%?? Meu Deus, *you are unstoppable!* 👑', true],
+      ['aplaudindo', 2, 'Isso!', 'Voltou com tudo! *That\'s the spirit!* 👏', true],
+      ['ops', 0, 'Quase', '*Oops!* Quase, Ana. Lê a explicação e bora.', false],
+      ['triste', 0, 'Quase', '*Noooo!* 6 seguidas... 😢 Tudo bem, a gente recomeça. *You got this!*', false],
+      ['motivado', 0, 'Quase', 'Calma, Ana. *Step by step*, uma de cada vez.', false],
+      ['forca', 0, 'Quase', 'Bora, Ana! *I believe in you!* 💪', false],
+    ];
+    return (
+      <div className="v2" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '90px 20px', padding: '90px 20px 40px' }}>
+        {casos.map(([pose, nivel, veredito, fala, certo]) => (
+          <div key={pose} className={`v2-ex__retorno--${certo ? 'certo' : 'errado'}`}>
+            <div className="v2-ex__retorno-caixa" style={{ borderRadius: 24, animation: 'none' }}>
+              <FredReacao reacao={{ pose, nivel, fala }} veredito={certo && nivel < 5 ? 'Isso!' : veredito} sequencia={certo ? Number(veredito.match(/^\d+/)?.[0] || 0) : 0} detalhe={!certo && <p className="v2-fredreage__certa">A certa era “has worked”</p>} />
+              <div className="v2-ex__explicacao">Explicação da questão aparece aqui.</div>
+              <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 54, fontSize: 17 }}>Continuar</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
   if (telaQ === 'resultado') return <div className="container mx-auto px-4"><ResultsScreen score={6} totalQuestions={10} onRetry={() => {}} onHome={() => {}} xpGained={60} frGained={1} onReviewWithFred={() => {}} reviewTopic="Present Perfect" onPracticeMore={() => {}} /></div>;
   if (telaQ === 'resultado2') return <div className="container mx-auto px-4"><ResultsScreen score={5} totalQuestions={5} onRetry={() => {}} onHome={() => {}} xpGained={90} frGained={1} journeyLabel="Season 1 · Step 2" journeyNext={{ type: 'step', season: 0, nodeIndex: 2, kind: 'grammar', label: 'Step 3' } as any} onJourneyNext={async () => true} /></div>;
   if (telaQ === 'lacuna') return <div className="container mx-auto px-4"><GapFillScreen content={{ questions: [], gapItems: [{ id: 1, sentence: 'My brother ____ in a hospital.', answer: 'works', alternatives: [], hintPT: 'Presente simples, 3ª pessoa: o verbo ganha -s.', translationPT: 'Meu irmão trabalha num hospital.' }, { id: 2, sentence: 'She ____ a teacher.', answer: 'is', alternatives: ["'s"] }] } as any} level={Level.A1} theme={Theme.Writing} topic="Jornada A1" onFinish={() => alert('fim')} onHome={() => {}} /></div>;

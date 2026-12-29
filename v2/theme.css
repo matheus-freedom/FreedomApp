@@ -477,6 +477,29 @@ body {
 .v2-ex__retorno--errado .v2-ex__veredito { color: var(--rosa); }
 .v2-ex__explicacao { max-height: 28vh; overflow-y: auto; font-size: 15px; line-height: 1.55; color: var(--texto-medio); white-space: pre-line; }
 @keyframes v2-sobe { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── Fred reage (folha de retorno do exercício) ──────────────────
+   O Fred aparece de corpo inteiro, saindo por cima da folha, e o
+   pulinho dele cresce com a empolgação (nivel 0 a 5). Um só momento
+   de movimento: quando a folha abre. */
+.v2-fredreage { position: relative; min-height: 64px; padding-left: 116px; }
+.v2-fredreage__fred { position: absolute; left: -6px; bottom: -4px; width: 112px; height: 140px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); transform-origin: 50% 100%; animation: v2-fred-pula .5s cubic-bezier(.3,1.6,.5,1) both; user-select: none; pointer-events: none; }
+.v2-fredreage--n0 .v2-fredreage__fred { animation-name: v2-fred-aparece; animation-duration: .35s; }
+.v2-fredreage--n3 .v2-fredreage__fred { width: 122px; height: 152px; left: -10px; }
+.v2-fredreage--n4 .v2-fredreage__fred { width: 130px; height: 162px; left: -14px; animation-name: v2-fred-vibra; animation-duration: .7s; }
+.v2-fredreage--n5 .v2-fredreage__fred { width: 138px; height: 172px; left: -16px; animation-name: v2-fred-vibra; animation-duration: .8s; filter: drop-shadow(0 0 14px rgba(242,193,78,.55)) drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.v2-fredreage__texto { min-width: 0; }
+.v2-fredreage__fala { margin: 4px 0 0; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--texto); }
+.v2-fred-en { color: var(--laranja); font-weight: 900; }
+.v2-fredreage__topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v2-fredreage__fogo { display: inline-flex; align-items: center; gap: 3px; height: 26px; padding: 0 10px; border-radius: 13px; background: rgba(247,147,30,.16); color: var(--laranja); font-size: 14px; font-weight: 900; }
+.v2-ex__retorno--certo .v2-fredreage--n5 .v2-ex__veredito { color: var(--dourado); }
+.v2-fredreage__certa { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--texto-suave, rgba(255,255,255,.7)); }
+@keyframes v2-fred-aparece { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes v2-fred-pula { 0% { transform: translateY(30px) scale(.7); opacity: 0; } 60% { transform: translateY(-8px) scale(1.04); opacity: 1; } 100% { transform: none; } }
+@keyframes v2-fred-vibra { 0% { transform: translateY(34px) scale(.6); opacity: 0; } 45% { transform: translateY(-14px) scale(1.08) rotate(-4deg); opacity: 1; } 65% { transform: translateY(0) rotate(3deg); } 82% { transform: translateY(-5px) rotate(-1.5deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-fredreage__fred { animation: none !important; } }
+@media (max-width: 380px) { .v2-fredreage { padding-left: 98px; } .v2-fredreage__fred { width: 96px; height: 120px; } .v2-fredreage--n3 .v2-fredreage__fred, .v2-fredreage--n4 .v2-fredreage__fred, .v2-fredreage--n5 .v2-fredreage__fred { width: 110px; height: 138px; left: -10px; } .v2-fredreage__fala { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .v2-ex__retorno-caixa { animation: none; } .v2-ex__progresso span { transition: none; } }
 @media (min-width: 1024px) {
   .v2-ex { padding-top: 24px; }
@@ -527,7 +550,11 @@ body {
 /* ── Resultado ────────────────────────────────────────────────── */
 .v2-resultado { padding-bottom: 170px; }
 .v2-resultado__topo { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 6px; }
-.v2-resultado__fred { height: 150px; margin-bottom: 6px; }
+.v2-resultado__fred { height: 150px; margin-bottom: 6px; object-fit: contain; animation: v2-fred-pula .55s cubic-bezier(.3,1.6,.5,1) both; }
+.v2-resultado__fred--n4, .v2-resultado__fred--n5 { height: 176px; animation-name: v2-fred-vibra; animation-duration: .8s; }
+.v2-resultado__fred--n5 { filter: drop-shadow(0 0 18px rgba(242,193,78,.55)); }
+.v2-resultado__frase { margin: 6px 0 0; font-size: 17px; font-weight: 700; line-height: 1.4; max-width: 34ch; margin-left: auto; margin-right: auto; }
+@media (prefers-reduced-motion: reduce) { .v2-resultado__fred { animation: none !important; } }
 .v2-resultado__placar { margin: 0; font-size: 44px; font-weight: 900; letter-spacing: -0.03em; }
 .v2-resultado__placar span { font-size: 20px; font-weight: 700; color: var(--texto-suave); letter-spacing: 0; }
 .v2-resultado__ganhos { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }

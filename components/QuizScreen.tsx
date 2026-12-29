@@ -6,7 +6,8 @@ import { pingActivity } from '../services/activity';
 import { GeneratedContent, QuizQuestion, VoiceGender, VoiceAccent, Level, Theme, GuideCharacter } from '../types';
 import { separarFalas, personagensDoDialogo } from '../services/falas';
 import { generateAudioFromText, translateWordToPortuguese } from '../services/geminiService';
-import GuideReaction, { ReactionEvent } from './GuideReaction';
+import FredReacao from '../v2/FredReacao';
+import { reacaoDoFred, ReacaoFred } from '../v2/fredReage';
 import { ArrowRight, Check, X, Home, Play, Pause, Volume2, FileText, Loader2, Languages, ChevronDown, ChevronUp, FastForward, Rewind, Image as ImageIcon, Sparkles, Gauge } from 'lucide-react';
 
 import { showToast } from './Toast';
@@ -227,7 +228,8 @@ export const InteractiveText: React.FC<{ text: string; voiceGender?: VoiceGender
 const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, theme, level, topic, guide, userName, journeyLabel, initialIndex = 0, initialScore = 0, onProgress }) => {
   // Math.min protege contra rascunho apontando para além da última questão.
   const [currentIdx, setCurrentIdx] = useState(() => Math.max(0, Math.min(initialIndex, content.questions.length - 1)));
-  const [reaction, setReaction] = useState<ReactionEvent>(null);
+  // Reação do Fred à última resposta (pose + frase), sorteada no clique.
+  const [reacao, setReacao] = useState<ReacaoFred | null>(null);
   const streaks = useRef({ correct: 0, wrong: 0, seq: 0 });
   const [selectedOptionIdx, setSelectedOptionIdx] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -384,19 +386,18 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
     playFeedbackSound(isCorrect);
     if (isCorrect) setScore(s => s + 1);
 
-    // Reação do guia: sequências de acerto viram elogio, erros viram
-    // incentivo. Contadores em ref para não disparar re-render extra.
+    // Reação do Fred: a empolgação sobe com a sequência de acertos e,
+    // no erro, ele anima em vez de lamentar (ver v2/fredReage.ts).
+    // Contadores em ref para não disparar re-render extra.
+    const seguidasAntes = streaks.current.correct, errosAntes = streaks.current.wrong;
     streaks.current.correct = isCorrect ? streaks.current.correct + 1 : 0;
     streaks.current.wrong = isCorrect ? 0 : streaks.current.wrong + 1;
     streaks.current.seq += 1;
-    if (guide) {
-      const lastQuestion = currentIdx === content.questions.length - 1;
-      setReaction({
-        seq: streaks.current.seq, correct: isCorrect,
-        correctStreak: streaks.current.correct, wrongStreak: streaks.current.wrong,
-        isLast: lastQuestion, perfect: isCorrect && score + 1 === content.questions.length,
-      });
-    }
+    setReacao(reacaoDoFred({
+      acertou: isCorrect, seguidas: streaks.current.correct, errosSeguidos: streaks.current.wrong,
+      seguidasAntes, errosAntes, indice: currentIdx, total: content.questions.length,
+      acertos: score + (isCorrect ? 1 : 0),
+    }, userName));
   };
 
   const handleNext = () => {
@@ -564,15 +565,14 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
       {isAnswered && (
         <div ref={explanationRef} className={`v2-ex__retorno ${acertou ? 'v2-ex__retorno--certo' : 'v2-ex__retorno--errado'}`} role="status">
           <div className="v2-ex__retorno-caixa">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <img src="/fred/fred-perfil-rosto.webp" alt="" className="v2-ex__fred" />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="v2-ex__veredito">{acertou ? (streaks.current.correct >= 3 ? `Isso! ${streaks.current.correct} seguidas` : 'Isso!') : 'Quase'}</div>
-                <div className="v2-suave" style={{ fontSize: 14, fontWeight: 600 }}>
-                  {acertou ? 'Fred comenta' : <>A certa era “{currentQuestion.options[currentQuestion.correctAnswerIndex]}”</>}
-                </div>
-              </div>
-            </div>
+            {reacao && (
+              <FredReacao
+                reacao={reacao}
+                veredito={!acertou ? 'Quase' : reacao.nivel === 5 ? `${score} de ${total}!` : 'Isso!'}
+                sequencia={acertou ? streaks.current.correct : 0}
+                detalhe={!acertou && <p className="v2-fredreage__certa">A certa era “{currentQuestion.options[currentQuestion.correctAnswerIndex]}”</p>}
+              />
+            )}
             {currentQuestion.explanation && <div className="v2-ex__explicacao">{currentQuestion.explanation}</div>}
             <button type="button" onClick={handleNext} className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 54, fontSize: 17 }} autoFocus>
               {isLastQuestion ? 'Ver resultado' : 'Continuar'}

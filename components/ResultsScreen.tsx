@@ -1,4 +1,6 @@
 
+import { FredImagem, FredFala } from '../v2/FredReacao';
+import { reacaoDoResultado } from '../v2/fredReage';
 import React, { useEffect, useState } from 'react';
 import { RotateCcw, Trophy, Zap, Coins, PartyPopper, Loader2, X, ChevronRight } from 'lucide-react';
 import { NextJourneyTarget } from '../journeys';
@@ -31,6 +33,8 @@ interface ResultsScreenProps {
   christmas?: { dayCompleted: boolean; dayDone: number | null; preview: boolean; onShare: () => void };
   // v2: exercício livre → volta para o Praticar no mesmo nível.
   onPracticeMore?: () => void;
+  // Nome do aluno, para o Fred chamar pelo primeiro nome.
+  userName?: string;
 }
 
 // Nota abaixo disto = o aluno provavelmente não entendeu a regra; vale
@@ -41,8 +45,10 @@ const formatFR = (value: number) => {
   return "FR$ " + (value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic, christmas, onPracticeMore }) => {
+const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic, christmas, onPracticeMore, userName }) => {
   const percentage = Math.round((score / (totalQuestions || 1)) * 100);
+  // Pose e frase do Fred pela nota (sorteadas uma vez, ao abrir a tela).
+  const [fred] = useState(() => reacaoDoResultado(percentage, userName));
   const [startingNext, setStartingNext] = useState(false);
 
   const handleNext = async () => {
@@ -54,11 +60,6 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, on
 
   // Escrita livre chega aqui como nota de 0 a 100 (score = nota, total = 100).
   const eNota = totalQuestions === 100;
-  const fred = percentage >= 70 ? 'fred-feliz' : percentage >= 50 ? 'fred-motivado' : 'fred-professor';
-  const frase = percentage >= 91 ? 'Você dominou este tópico. Continue assim!'
-    : percentage >= 70 ? 'Muito bem! Mais um pouco de prática e chega lá.'
-    : percentage >= 50 ? 'Bom esforço. Uma revisão faz toda a diferença.'
-    : 'Este tópico pede mais um treino. O Fred pode explicar.';
   const temProximo = !!(journeyNext && journeyNext.type !== 'journey_end' && onJourneyNext);
   const rotuloProximo = !journeyNext ? '' : journeyNext.type === 'exercise' ? `Próximo exercício: ${journeyNext.label}`
     : journeyNext.type === 'step' ? `Começar ${journeyNext.label}`
@@ -72,10 +73,10 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, on
       </header>
 
       <div className="v2-resultado__topo">
-        <img src={`/fred/${fred}.webp`} alt="" className="v2-resultado__fred" />
+        <FredImagem pose={fred.pose} className={`v2-resultado__fred v2-resultado__fred--n${fred.nivel}`} />
         <h1 className="v2-resultado__placar">{eNota ? <>{score}<span> de 100</span></> : <>{score} de {totalQuestions}</>}</h1>
         {journeyLabel && <p className="v2-suave" style={{ margin: '2px 0 0', fontSize: 15, fontWeight: 600 }}>{journeyLabel}</p>}
-        <p style={{ margin: '6px 0 0', fontSize: 17, fontWeight: 700 }}>{frase}</p>
+        <FredFala fala={fred.fala} className="v2-resultado__frase" />
         {(xpGained > 0 || frGained > 0) && (
           <div className="v2-resultado__ganhos">
             {xpGained > 0 && <span className="v2-pilula"><Zap size={16} color="#F5EFE8" fill="#F5EFE8" />+{xpGained.toLocaleString('pt-BR')} XP</span>}
