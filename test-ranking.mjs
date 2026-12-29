@@ -113,9 +113,22 @@ const makeDb = (seed = {}) => {
   const docApi = (name, id) => ({
     async get() { const v = col(name)[id]; return { exists: v !== undefined, id, data: () => v }; },
     async set(v, opts) { col(name)[id] = opts && opts.merge ? { ...(col(name)[id] || {}), ...v } : v; },
+    async update(campos) {
+      const atual = JSON.parse(JSON.stringify(col(name)[id] || {}));
+      for (const [k, v] of Object.entries(campos)) {
+        const partes = k.split('.'); let alvo = atual;
+        for (const p of partes.slice(0, -1)) alvo = (alvo[p] = alvo[p] || {});
+        alvo[partes[partes.length - 1]] = v;
+      }
+      col(name)[id] = atual;
+    },
   });
   return {
     _data: data,
+    // Transação simples: lê e grava em sequência (basta para os testes).
+    async runTransaction(fn) {
+      return fn({ get: (ref) => ref.get(), set: (ref, v, o) => ref.set(v, o), update: (ref, v) => ref.update(v) });
+    },
     collection(name) {
       const todos = () => Object.entries(col(name)).map(([id, v]) => ({ id, data: () => v }));
       const api = {
@@ -151,12 +164,13 @@ console.log('\n== Fechamento completo (sweepRanking) ==');
   check('gravou o pódio certo', db._data.ranking_snapshots['weekly_2026-W33'].top3[0].userId === 'u1');
   check('avisou os 3 do pódio da semana nova', r1.avisados === 3, String(r1.avisados));
   check('coroa entregue ao campeão', db._data.users.u1.gamification.weeklyBadge.position === 1);
-  check('aviso na caixa do campeão', db._data.users.u1.notifications[0].message.includes('CAMPEÃO'));
+  check('aviso na caixa (privada) do campeão', db._data.users_private.u1.notifications[0].message.includes('CAMPEÃO'));
 
   const r2 = await sweepRanking(db, { nowMs: hoje, windowDays: 60 });
   check('rodar de novo não reescreve nada', r2.criados.length === 0 && r2.corrigidos.length === 0);
   check('rodar de novo NÃO reenvia aviso', r2.avisados === 0);
-  check('não duplicou aviso na caixa', db._data.users.u1.notifications.length === 1);
+  check('não duplicou aviso na caixa', db._data.users_private.u1.notifications.length === 1);
+  check('aviso não fica no documento público', db._data.users.u1.notifications === undefined);
 }
 
 console.log('\n== Corrige snapshots antigos feitos pelos contadores ==');

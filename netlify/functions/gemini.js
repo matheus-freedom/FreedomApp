@@ -1,23 +1,29 @@
 const { GoogleGenAI, Modality } = require("@google/genai");
 const { buildTts, accentOfVoice } = require("./lib/tts-speakers");
+const {
+  buildHeaders, hasFirebaseEnv, initFirebase, FieldValue, requireUser, isAdminDoc, HttpError, todayKey,
+} = require("./lib/server-base");
 
-const ALLOWED_ORIGINS = [
-  "https://freedom.app.br",
-  "https://www.freedom.app.br",
-  "http://localhost:3000",
-  "http://localhost:5173",
-];
+// ── Segurança (dez/2026) ──────────────────────────────────────
+// Esta function usa a chave paga da escola no Gemini. Até aqui ela
+// atendia QUALQUER pessoa da internet que descobrisse o endereço, com
+// qualquer modelo. Agora: só aluno logado e liberado, só os modelos
+// que o app usa, e um teto diário de chamadas por aluno.
+const ALLOWED_MODELS = ["gemini-3.5-flash"];
+const DEFAULT_MODEL = "gemini-3.5-flash";
+const DAILY_CALLS = 400;
 
-const buildHeaders = (origin) => {
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin)
-    ? origin
-    : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowedOrigin,
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Content-Type": "application/json",
-  };
+const pickModel = (m) => (ALLOWED_MODELS.includes(m) ? m : DEFAULT_MODEL);
+
+// Conta a chamada no dia do aluno e recusa quando passa do teto.
+const countCall = async (db, uid, user) => {
+  if (isAdminDoc(user)) return;
+  const ref = db.collection("ai_usage").doc(`${uid}_${todayKey()}`);
+  const snap = await ref.get();
+  if (snap.exists && (snap.data().count || 0) >= DAILY_CALLS) {
+    throw new HttpError(429, "Você atingiu o limite de uso da IA por hoje. Volte amanhã.");
+  }
+  await ref.set({ uid, day: todayKey(), count: FieldValue.increment(1) }, { merge: true });
 };
 
 exports.handler = async (event) => {
@@ -47,13 +53,27 @@ exports.handler = async (event) => {
     return { statusCode: 400, headers, body: JSON.stringify({ error: "JSON inválido." }) };
   }
 
-  const { action, payload } = body;
+  const { action, payload = {} } = body || {};
+
+  if (!hasFirebaseEnv()) {
+    return { statusCode: 500, headers, body: JSON.stringify({ error: "Configuração de servidor incompleta." }) };
+  }
+  try {
+    const { db, auth } = initFirebase();
+    const me = await requireUser(db, auth, event);
+    await countCall(db, me.uid, me.user);
+  } catch (e) {
+    const status = e instanceof HttpError ? e.status : 500;
+    if (!(e instanceof HttpError)) console.error("gemini auth:", e);
+    return { statusCode: status, headers, body: JSON.stringify({ error: e instanceof HttpError ? e.message : "Erro ao conferir o acesso." }) };
+  }
+
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
   try {
     if (action === "generateContent") {
       const { model, contents, config } = payload;
-      const response = await ai.models.generateContent({ model, contents, config });
+      const response = await ai.models.generateContent({ model: pickModel(model), contents, config });
       return {
         statusCode: 200,
         headers,
@@ -87,7 +107,7 @@ exports.handler = async (event) => {
     if (action === "chat") {
       const { systemInstruction, history, message, model } = payload;
       const chat = ai.chats.create({
-        model: model || "gemini-3.5-flash",
+        model: pickModel(model),
         config: { systemInstruction },
         history: history || [],
       });
