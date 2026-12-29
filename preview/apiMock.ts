@@ -2,7 +2,26 @@
 import lesson from './lesson.json';
 const progress = { lessons: { 'A1_verbo-to-be-presente': { openedAt: Date.now() - 100000 }, 'A1_simple-present': { completedAt: Date.now(), bestPct: 80, openedAt: 1 } } };
 let __frEstado: any = null;
+// Ligas de exemplo (aba Games > Liga em Grupo). Usuário da prévia dos Games = 'me'.
+const __dia = 86400000;
+const __info = { me: { username: '@matheus', name: 'Matheus', photo: null }, bia: { username: '@bia.bot', name: 'Bia', photo: null }, leo: { username: '@leo.bot', name: 'Leo', photo: null }, carla: { username: '@carla.bot', name: 'Carla', photo: null } };
+let __ligas: any[] = [
+  { id: 'liga-turma-terca', name: 'Turma de terça', creatorId: 'bia', participantIds: ['bia', 'me', 'leo'], pendingInvites: ['carla'], startDate: Date.now() - 3 * __dia, endDate: Date.now() + 4 * __dia, durationDays: 7, focus: 'Gramática', rules: 'Quem perder paga o café', status: 'active', participantStats: { bia: { xpGained: 1240, activitiesDone: 14 }, me: { xpGained: 980, activitiesDone: 11 }, leo: { xpGained: 610, activitiesDone: 7 } }, info: __info },
+  { id: 'liga-ferias', name: 'Férias sem parar', creatorId: 'carla', participantIds: ['carla', 'leo'], pendingInvites: ['me'], startDate: Date.now() - __dia, endDate: Date.now() + 13 * __dia, durationDays: 14, focus: 'Geral', rules: '', status: 'active', participantStats: { carla: { xpGained: 300, activitiesDone: 3 }, leo: { xpGained: 120, activitiesDone: 1 } }, info: __info },
+  { id: 'liga-novembro', name: 'Desafio de novembro', creatorId: 'me', participantIds: ['me', 'bia', 'leo'], pendingInvites: [], startDate: Date.now() - 40 * __dia, endDate: Date.now() - 10 * __dia, durationDays: 30, focus: 'Business', rules: '', status: 'closed', participantStats: { me: { xpGained: 5200, activitiesDone: 60 }, bia: { xpGained: 6100, activitiesDone: 70 }, leo: { xpGained: 2000, activitiesDone: 20 } }, info: __info },
+];
 export const api: any = {
+  getChallenges: async () => JSON.parse(JSON.stringify(__ligas)),
+  saveChallenge: async (c: any) => {
+    await new Promise(r => setTimeout(r, 300));
+    const atual = __ligas.find(l => l.id === c.id);
+    if (!atual) {
+      __ligas.push({ ...c, participantIds: ['me'], participantStats: { me: { xpGained: 0, activitiesDone: 0 } }, info: { me: __info.me, ...Object.fromEntries((c.pendingInvites || []).map((u: string) => [u, (__info as any)[u] || { username: '@' + u, photo: null }])) } });
+      return;
+    }
+    atual.pendingInvites = (atual.pendingInvites || []).filter((u: string) => u !== 'me');
+    if ((c.participantIds || []).includes('me')) { atual.participantIds = [...atual.participantIds, 'me']; atual.participantStats.me = { xpGained: 0, activitiesDone: 0 }; }
+  },
   // Recomeço das Freedom Coins (aba Moedas e prêmios do admin)
   admin_frRecomeco: async (action: string, confirmacao?: string) => {
     await new Promise(r => setTimeout(r, 400));

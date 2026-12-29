@@ -87,7 +87,7 @@ const QuizPlay: React.FC<Props> = ({ room, uid, accept }) => {
       {/* Barra de cima */}
       <div className="flex items-center gap-3">
         <span className="gz-chip gz-num" style={{ background: GZ.cream, color: GZ.ink }}>{q.n + 1} de {q.total}</span>
-        <span className="gz-chip" style={{ background: cat.color, color: GZ.ink, display: 'inline-flex', alignItems: 'center', gap: 6 }}><FreedomIcon nome={cat.icone} tamanho={18} />{cat.label}</span>
+        <span className="gz-chip" style={{ background: cat.color, color: cat.tinta, display: 'inline-flex', alignItems: 'center', gap: 6 }}><FreedomIcon nome={cat.icone} tamanho={18} />{cat.label}</span>
         <div className="ml-auto flex items-center gap-3">
           {!presenter && me && <span className="text-lg font-semibold gz-num" aria-label="Seus pontos" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><FreedomIcon nome="estrela" tamanho={22} />{me.score.toLocaleString('pt-BR')}</span>}
           {presenter && !reveal && <span className="text-lg font-semibold gz-num">{answeredCount} de {activeCount} responderam</span>}

@@ -231,6 +231,10 @@ console.log('\n== Perfil, seguir e desafios ==');
   check('quem não foi convidado não entra', r.status === 403);
   r = await call('league', { challenge: { ...c, participantIds: [...c.participantIds, 'u2'] } }, 'u2');
   check('convidada aceita e entra com placar zerado', DB._data.challenges['desafio-12345678'].participantIds.includes('u2') && DB._data.challenges['desafio-12345678'].participantStats.u2.xpGained === 0);
+  check('liga guarda @ de quem criou e de quem foi convidado (para o convite e o ranking)', c.info?.u1?.username === DB._data.users.u1.username && c.info?.u2?.username === DB._data.users.u2.username, JSON.stringify(c.info));
+  check('perfil da liga não leva e-mail nem dados privados', !JSON.stringify(c.info).includes('@exemplo') && Object.keys(c.info.u1).sort().join() === 'name,photo,username');
+  r = await call('league', { challenge: { id: 'desafio-fantasma1', name: 'X', durationDays: 3, pendingInvites: ['nao-existe', 'u2'] } }, 'u1');
+  check('convite para conta que não existe é descartado', DB._data.challenges['desafio-fantasma1'].pendingInvites.join() === 'u2');
 }
 
 console.log(`\n=========== ${pass} passaram, ${fail} falharam ===========`);

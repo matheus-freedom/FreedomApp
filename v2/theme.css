@@ -805,3 +805,156 @@ body.v2-games-fundo, body.v2-games-fundo #root > div:first-child { background-im
 
 /* Aviso da nova fase das Freedom Coins (Início, janeiro de 2027) */
 .v2-aviso-moedas { display: flex; gap: 14px; align-items: flex-start; border: 1.5px solid rgba(242,193,78,.35); background: linear-gradient(180deg, rgba(242,193,78,.08), rgba(242,193,78,0) 70%), var(--superficie); }
+
+/* ══ Duelo da Roleta e Liga em Grupo (v2) ═════════════════════════════
+   Pranchas Duelo-Roleta e Duelo-Pergunta (aprovadas em 28/12). As telas
+   ficam dentro da aba Games, então o padrão de fundo e a barra de abas
+   continuam; o botão principal fica preso acima da barra (rodapé). */
+.v2-duelo { display: flex; flex-direction: column; gap: 16px; }
+.v2-duelo__topo { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.v2-duelo__voltar { width: 44px; height: 44px; margin-left: -8px; border: 0; border-radius: 50%; background: none; color: var(--texto); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.v2-duelo__voltar:hover { background: var(--superficie); }
+.v2-duelo__titulo { flex: 1; min-width: 0; }
+.v2-duelo__titulo h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-duelo__titulo p { margin: 2px 0 0; font-size: 13px; font-weight: 500; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-duelo__acao { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--superficie); color: var(--texto-suave); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.v2-duelo__acao:hover { color: var(--texto); }
+.v2-duelo__chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.v2-duelo__chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; }
+button.v2-duelo__chip { cursor: pointer; }
+.v2-duelo__secao { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 6px 0 -4px; }
+.v2-duelo__secao h2 { margin: 0; font-size: 17px; font-weight: 800; }
+.v2-duelo__secao span { font-size: 13px; font-weight: 700; color: var(--texto-suave); }
+.v2-duelo__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.v2-duelo__linha { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid transparent; border-radius: 16px; background: var(--superficie); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.v2-duelo__linha:hover { background: #2C251E; }
+.v2-duelo__linha--quente { border-color: rgba(247,147,30,.45); }
+.v2-duelo__linha-nome { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; min-width: 0; }
+.v2-duelo__linha-nome b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-duelo__nivel { flex-shrink: 0; height: 20px; padding: 0 7px; border-radius: 10px; background: var(--superficie-2); color: var(--texto-suave); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; }
+.v2-duelo__linha-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-duelo__cta { flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--superficie-2); color: var(--texto); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; }
+.v2-duelo__linha--quente .v2-duelo__cta { background: var(--laranja); color: var(--fundo); }
+.v2-duelo__avatar { position: relative; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; color: #fff; font-weight: 800; }
+.v2-duelo__avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.v2-duelo__avatar--vez { box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--laranja); }
+.v2-duelo__placar { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--superficie); }
+.v2-duelo__jogador { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.v2-duelo__jogador-nome { width: 78px; flex-shrink: 0; font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-duelo__jogador-pts { margin-left: auto; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--texto-suave); }
+.v2-duelo__coroas { display: flex; gap: 5px; flex-wrap: wrap; }
+.v2-duelo__coroa { border-radius: 50%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex-shrink: 0; }
+.v2-duelo__coroa--vazia { border: 2px dashed #4A4037; }
+.v2-duelo__pote { display: flex; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid var(--linha); font-size: 13px; font-weight: 700; color: var(--texto-suave); }
+.v2-duelo__medidor-topo { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; }
+.v2-duelo__medidor-topo span:last-child { color: var(--texto-suave); }
+.v2-duelo__medidor { display: flex; gap: 6px; margin-top: 8px; }
+.v2-duelo__medidor i { flex: 1; height: 10px; border-radius: 5px; background: var(--superficie-2); transition: background .4s; }
+.v2-duelo__medidor i.cheio { background: var(--laranja); }
+.v2-duelo__medidor-mini { display: inline-flex; gap: 4px; margin-left: 4px; }
+.v2-duelo__medidor-mini i { width: 18px; height: 6px; border-radius: 3px; background: var(--superficie-2); }
+.v2-duelo__medidor-mini i.cheio { background: var(--laranja); }
+.v2-duelo__dica { margin: 8px 0 0; font-size: 13px; font-weight: 500; color: var(--texto-suave); }
+.v2-duelo__roleta { position: relative; display: flex; justify-content: center; margin: 6px 0; }
+.v2-duelo__splash { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+.v2-duelo__splash > div { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 28px; border-radius: 22px; box-shadow: 0 18px 40px rgba(0,0,0,.45); font-size: 22px; font-weight: 900; animation: duelSplash .45s cubic-bezier(.2,1.4,.4,1) forwards; }
+.v2-duelo__recap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 12px; border-radius: 14px; background: var(--superficie); font-size: 13px; font-weight: 700; color: var(--texto-suave); }
+.v2-duelo__recap-item { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 4px; border-radius: 13px; font-weight: 800; }
+.v2-duelo__recap-item.certo { background: var(--verde-fundo); color: var(--verde); }
+.v2-duelo__recap-item.errado { background: var(--rosa-fundo); color: #F7A8B4; }
+.v2-duelo__rodape { position: sticky; bottom: calc(var(--barra-abas) + 10px + env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; margin-top: auto; background: linear-gradient(to bottom, transparent, var(--fundo) 28%); }
+.v2-duelo__rodape .v2-botao { height: 56px; font-size: 17px; }
+.v2-duelo__link { align-self: center; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; background: none; color: var(--texto-suave); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.v2-duelo__link:hover { color: var(--texto); }
+.v2-duelo__pergunta-topo { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.v2-duelo__cat { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.v2-duelo__tempo { flex: 1; height: 8px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
+.v2-duelo__tempo i { display: block; height: 100%; border-radius: 4px; background: var(--texto); transition: width .1s linear; }
+.v2-duelo__tempo i.acabando { background: var(--rosa); }
+.v2-duelo__segundos { width: 38px; text-align: right; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.v2-duelo__info-linha { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--texto-suave); flex-wrap: wrap; }
+.v2-duelo__texto { padding: 14px 16px; border-radius: 16px; background: var(--superficie); font-size: 15px; line-height: 1.55; white-space: pre-line; }
+.v2-duelo__audio { width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 2px solid; border-radius: 16px; background: transparent; color: var(--texto); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.v2-duelo__audio:disabled { opacity: .45; cursor: default; }
+.v2-duelo__ajudas { display: flex; gap: 8px; }
+.v2-duelo__ajuda { flex: 1; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.v2-duelo__ajuda:disabled { opacity: .4; cursor: default; }
+.v2-duelo__ajuda svg { color: var(--laranja); }
+.v2-duelo__retorno { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: var(--superficie); }
+.v2-duelo__retorno-topo { display: flex; align-items: center; gap: 12px; }
+.v2-duelo__retorno-topo img { width: 72px; height: 90px; object-fit: contain; flex-shrink: 0; margin: -18px 0 -6px; }
+.v2-duelo__retorno h2 { margin: 0; font-size: 20px; font-weight: 900; }
+.v2-duelo__retorno h2.certo { color: var(--verde); }
+.v2-duelo__retorno h2.errado { color: #F7A8B4; }
+.v2-duelo__retorno p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--texto-medio, var(--texto)); }
+.v2-duelo__motivos { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2-duelo__motivos button { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--superficie-2); color: var(--texto); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.v2-duelo__cartao-centro { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px 18px; border-radius: 20px; background: var(--superficie); }
+.v2-duelo__cartao-centro h2 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
+.v2-duelo__cartao-centro p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--texto-suave); font-weight: 500; }
+.v2-duelo__fred { width: 120px; height: 150px; object-fit: contain; }
+.v2-duelo__coroa-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 560px) { .v2-duelo__coroa-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.v2-duelo__coroa-opcao { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 10px; border: 2px solid; border-radius: 18px; font: inherit; font-size: 15px; font-weight: 800; color: var(--texto); cursor: pointer; }
+.v2-duelo__coroa-opcao:disabled { opacity: .35; cursor: default; }
+.v2-duelo__coroa-opcao small { font-size: 12px; font-weight: 700; color: var(--texto-suave); }
+.v2-duelo__premios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+@media (min-width: 560px) { .v2-duelo__premios { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.v2-duelo__premio { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 16px; background: var(--superficie-2); }
+.v2-duelo__premio strong { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.v2-duelo__premio span { font-size: 12px; font-weight: 700; color: var(--texto-suave); }
+.v2-duelo__premio--destaque { background: rgba(242,193,78,.14); }
+.v2-duelo__barras { display: flex; flex-direction: column; gap: 10px; }
+.v2-duelo__barra { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+.v2-duelo__barra-nome { width: 96px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+.v2-duelo__barra-trilho { flex: 1; height: 8px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
+.v2-duelo__barra-trilho i { display: block; height: 100%; border-radius: 4px; }
+.v2-duelo__barra-valor { width: 44px; text-align: right; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.v2-duelo__numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.v2-duelo__numero { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: var(--superficie-2); }
+.v2-duelo__numero strong { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.v2-duelo__numero span { font-size: 12px; font-weight: 700; color: var(--texto-suave); }
+.v2-duelo__grade { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1024px) {
+  .v2-duelo--largo { max-width: calc(1040px + 96px); }
+  .v2-duelo__grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 24px; }
+  .v2-duelo__rodape { bottom: 16px; }
+}
+.v2-duelo__vazio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 26px 18px; border-radius: 20px; background: var(--superficie); }
+.v2-duelo__vazio h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.v2-duelo__vazio p { margin: 0; max-width: 300px; font-size: 14px; line-height: 1.5; color: var(--texto-suave); font-weight: 500; }
+.v2-duelo__campo { width: 100%; height: 50px; padding: 0 16px; border: 2px solid var(--linha-forte); border-radius: 14px; background: var(--fundo); color: var(--texto); font: inherit; font-size: 16px; font-weight: 600; outline: none; }
+.v2-duelo__campo:focus { border-color: var(--laranja); }
+textarea.v2-duelo__campo { height: auto; min-height: 88px; padding: 12px 16px; resize: vertical; line-height: 1.45; }
+.v2-duelo__rotulo { display: block; margin: 0 0 8px; font-size: 14px; font-weight: 800; }
+.v2-duelo__escolha { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; border: 2px solid var(--superficie-2); border-radius: 16px; background: var(--superficie); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.v2-duelo__escolha[aria-checked='true'], .v2-duelo__escolha[aria-pressed='true'] { border-color: var(--texto); }
+.v2-duelo__escolha-icone { width: 40px; height: 40px; border-radius: 12px; background: var(--superficie-2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.v2-duelo__escolha-radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--linha-forte); flex-shrink: 0; margin-left: auto; box-sizing: border-box; }
+.v2-duelo__escolha[aria-checked='true'] .v2-duelo__escolha-radio { border: 7px solid var(--texto); }
+.v2-duelo__opcoes-linha { display: flex; gap: 8px; flex-wrap: wrap; }
+.v2-duelo__opcao-pilula { flex: 1 1 auto; min-width: 62px; height: 46px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--superficie-2); color: var(--texto); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.v2-duelo__opcao-pilula[aria-pressed='true'], .v2-duelo__opcao-pilula[aria-checked='true'] { background: var(--texto); color: var(--fundo); }
+.v2-duelo__opcao-pilula:disabled { opacity: .35; cursor: default; }
+.v2-duelo__folha-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.v2-duelo__folha-topo h2 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
+.v2-duelo__folha-corpo { display: flex; flex-direction: column; gap: 18px; }
+.v2-duelo__regras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.v2-duelo__regras li { display: flex; gap: 12px; }
+.v2-duelo__regras li > span { width: 28px; height: 28px; border-radius: 50%; background: var(--superficie-2); color: var(--texto); font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.v2-duelo__regras b { display: block; font-size: 15px; font-weight: 800; }
+.v2-duelo__regras p { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--texto-suave); font-weight: 500; }
+@keyframes duelSplash { 0% { transform: scale(.3) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.1) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .v2-duelo__splash > div { animation: none; } }
+/* Folha do Duelo/Liga: sobe de baixo no celular, centralizada no PC. */
+.v2-duelo-folha { position: fixed; inset: 0; z-index: 460; background: rgba(12,10,8,.62); display: flex; align-items: flex-end; justify-content: center; }
+.v2-duelo-folha__caixa { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--superficie); border-radius: 24px 24px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); color: var(--texto); box-sizing: border-box; }
+.v2-duelo-folha__caixa * { box-sizing: border-box; }
+.v2-duelo-folha__alca { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--linha-forte); margin: 0 auto 14px; }
+.v2-duelo-folha .v2-duelo__escolha { background: var(--superficie-2); border-color: var(--superficie-2); }
+.v2-duelo-folha .v2-duelo__escolha[aria-checked='true'], .v2-duelo-folha .v2-duelo__escolha[aria-pressed='true'] { border-color: var(--texto); }
+.v2-duelo-folha .v2-duelo__escolha-icone { background: #3D342B; }
+.v2-duelo-folha .v2-duelo__opcao-pilula { background: var(--superficie-2); }
+.v2-duelo-folha .v2-duelo__opcao-pilula[aria-pressed='true'], .v2-duelo-folha .v2-duelo__opcao-pilula[aria-checked='true'] { background: var(--texto); color: var(--fundo); }
+.v2-duelo-folha .v2-duelo__numero, .v2-duelo-folha .v2-duelo__regras li > span { background: var(--superficie-2); }
+@media (min-width: 640px) { .v2-duelo-folha { align-items: center; padding: 24px; } .v2-duelo-folha__caixa { border-radius: 24px; padding-bottom: 22px; } .v2-duelo-folha__alca { display: none; } }

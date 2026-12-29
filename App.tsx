@@ -20,6 +20,8 @@ import MyActivitiesScreen from './components/MyActivitiesScreen';
 import ProfileScreen from './components/ProfileScreen';
 import AdminPanel from './components/AdminPanel';
 import GamesScreen from './components/GamesScreen';
+import { CartaoConvite, responderConviteLiga } from './components/challenges/LeagueSection';
+import { Folha } from './components/challenges/ui';
 import GameInviteBanner from './components/GameInviteBanner';
 import { duelApi, duelsNeedingMe } from './services/duelApi';
 import ChatScreen from './components/ChatScreen';
@@ -39,7 +41,7 @@ import { AppState, Level, Theme, VoiceGender, VoiceAccent, StudyPlan, ActivityRe
 import { JourneyId, JourneyKind, JourneyNode, KIND_META, SEASONS, NextJourneyTarget, buildSeasonNodes, getNextJourneyTarget, seasonsSkippedByPlacement } from './journeys';
 import { generateQuizContent } from './services/geminiService';
 import { api } from './services/api';
-import { Loader2, Star, Sword, PartyPopper, Sparkles, AlertTriangle, Zap, Coins } from 'lucide-react';
+import { Loader2, Star, PartyPopper, Sparkles, AlertTriangle, Zap, Coins } from 'lucide-react';
 import { ToastHost, showToast } from './components/Toast';
 import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance } from './dailyLimit';
 import { listenForActivity, msSinceLastActivity, pingActivity } from './services/activity';
@@ -174,6 +176,7 @@ const App: React.FC = () => {
   const [showExtraModal, setShowExtraModal] = useState(false);
   const [buyingExtra, setBuyingExtra] = useState(false);
   const [pendingChallenge, setPendingChallenge] = useState<UserChallenge | null>(null);
+  const [respondendoLiga, setRespondendoLiga] = useState(false);
   // Quantos duelos esperam uma ação do aluno (convite ou "sua vez").
   // Convite de jogo aceito pelo aviso: código a entrar ao abrir Games.
   const [gameJoin, setGameJoin] = useState<string | null>(null);
@@ -731,7 +734,7 @@ const App: React.FC = () => {
       setShowExtraModal(false);
       setShowDailyLimitModal(false);
       tracker.event('extra_bought');
-      showToast('Pacote comprado! Você ganhou +8 exercícios para hoje. 🎉', 'success');
+      showToast('Pacote comprado! Você ganhou +8 exercícios para hoje.', 'success');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Não consegui concluir a compra. Tente novamente.', 'error', 7000);
     }
@@ -897,22 +900,22 @@ const App: React.FC = () => {
         </div>
       )}
       {pendingChallenge && state.user && (
-        <div className="fixed inset-0 z-[700] bg-[#222222]/95 backdrop-blur-2xl flex items-center justify-center p-6">
-          <div className="bg-[#2a2a2a] w-full max-w-lg rounded-[3rem] border border-white/10 p-10 shadow-2xl text-center animate-pop">
-            <div className="w-20 h-20 bg-[#f7931e]/10 rounded-full flex items-center justify-center mx-auto mb-6"><Sword className="w-10 h-10 text-[#f7931e]" /></div>
-            <h3 className="text-2xl font-black text-white uppercase tracking-tighter mb-4">Novo Convite de Desafio!</h3>
-            <p className="text-gray-300 mb-8 leading-relaxed">O usuário <span className="text-[#f7931e] font-black">@{pendingChallenge.creatorId}</span> está te convidando a participar do desafio <span className="font-black text-white">"{pendingChallenge.name}"</span>. Você aceita?</p>
-            <div className="bg-[#222222] p-6 rounded-3xl border border-white/5 mb-8 text-left">
-              <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Regras do Desafio</p>
-              <p className="text-sm text-gray-300 italic">"{pendingChallenge.rules}"</p>
-              <div className="mt-4 flex gap-4"><div className="flex-1"><p className="text-[8px] font-black text-gray-500 uppercase">Duração</p><p className="text-xs font-black text-white">{pendingChallenge.durationDays} dias</p></div><div className="flex-1"><p className="text-[8px] font-black text-gray-500 uppercase">Foco</p><p className="text-xs font-black text-white">{pendingChallenge.focus}</p></div></div>
-            </div>
-            <div className="grid grid-cols-1 gap-4">
-              <button onClick={async () => { const updated = { ...pendingChallenge }; updated.pendingInvites = updated.pendingInvites.filter(id => id !== state.user!.userId); updated.participantIds.push(state.user!.userId); updated.participantStats[state.user!.userId] = { xpGained: 0, activitiesDone: 0 }; await api.saveChallenge(updated); setPendingChallenge(null); showToast("Você entrou no desafio! Boa sorte! ⚔️", 'success'); }} className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-105 transition-all shadow-xl shadow-[#f7931e]/20">Quero participar ⚔️</button>
-              <button onClick={async () => { const updated = { ...pendingChallenge }; updated.pendingInvites = updated.pendingInvites.filter(id => id !== state.user!.userId); await api.saveChallenge(updated); setPendingChallenge(null); }} className="w-full py-5 bg-[#333333] text-gray-400 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:text-white transition-all">Não quero participar 💔</button>
-            </div>
-          </div>
-        </div>
+        // Convite para uma Liga em Grupo, mostrado ao entrar no app (v2).
+        // Fechar sem responder só esconde: o convite continua na tela da Liga.
+        <Folha titulo="Convite para uma liga" onClose={() => setPendingChallenge(null)}>
+          <CartaoConvite liga={pendingChallenge} eu={state.user.userId} ocupado={respondendoLiga}
+            onResponder={async (aceitar) => {
+              if (respondendoLiga) return;
+              setRespondendoLiga(true);
+              try {
+                await responderConviteLiga(pendingChallenge, state.user!.userId, aceitar);
+                showToast(aceitar ? `Você entrou na liga "${pendingChallenge.name}". Cada exercício agora conta XP para ela.` : 'Convite recusado.', aceitar ? 'success' : 'info');
+                setPendingChallenge(null);
+              } catch (e) {
+                showToast(e instanceof Error ? e.message : 'Não deu para responder o convite.', 'error');
+              } finally { setRespondendoLiga(false); }
+            }} />
+        </Folha>
       )}
       {state.status === 'loading' && (
         // Tela "Gerando" da v2: o Fred prepara o exercício (geração por IA leva alguns segundos).
@@ -1007,7 +1010,7 @@ const App: React.FC = () => {
             onLogout={handleLogout}
             onApproved={async (fresh) => {
               const user = withAccessType(fresh);
-              showToast('Seu acesso foi liberado. Bem-vindo(a) ao FreedomApp! 🎉', 'success', 6000);
+              showToast('Seu acesso foi liberado. Boas-vindas ao FreedomApp!', 'success', 6000);
               const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
               setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
             }}
