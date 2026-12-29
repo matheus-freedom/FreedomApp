@@ -1,0 +1,111 @@
+import React, { useEffect, useState } from 'react';
+import { Flame, Coins, Zap, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3 } from 'lucide-react';
+import { UserSession } from '../types';
+import { periodXpOf } from '../services/api';
+import RankingCard from './RankingCard';
+import ProfileScreen from '../components/ProfileScreen';
+
+// ════════════════════════════════════════════════════════════════
+// Perfil da v2 (telas "Perfil" e "Computador: Perfil com ranking").
+// Cabeçalho com foto e números do aluno, o ranking em pódio e os
+// atalhos que antes ficavam espalhados pela tela antiga: Minhas
+// atividades, Hall da Fama, nivelamento, editar perfil e sair.
+// Selos, loja e plano da semana entram depois de 03/01.
+// "Editar perfil" abre o formulário da v1 dentro da aba.
+// ════════════════════════════════════════════════════════════════
+
+interface ProfileHubProps {
+  user: UserSession;
+  isAdmin: boolean;
+  onUpdate: (user: UserSession) => void;
+  onOpenActivities: () => void;
+  onOpenHallOfFame: () => void;
+  onStartPlacement: () => void;
+  onOpenAdmin: () => void;
+  onLogout: () => void;
+  backOverride: React.MutableRefObject<(() => boolean) | null>;
+}
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+const Linha: React.FC<{ icon: React.ReactNode; titulo: string; sub: string; onClick: () => void; perigo?: boolean }> = ({ icon, titulo, sub, onClick, perigo }) => (
+  <button type="button" className="v2-linha-lista" onClick={onClick}>
+    <span aria-hidden="true" className="v2-habilidade__icone" style={{ width: 44, height: 44, borderRadius: 12, color: perigo ? 'var(--rosa)' : undefined }}>{icon}</span>
+    <span style={{ flex: 1, minWidth: 0 }}>
+      <span style={{ display: 'block', fontSize: 16, fontWeight: 800, color: perigo ? 'var(--rosa)' : undefined }}>{titulo}</span>
+      {sub && <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>{sub}</span>}
+    </span>
+    {!perigo && <ChevronRight size={20} color="#8F857A" />}
+  </button>
+);
+
+const ProfileHub: React.FC<ProfileHubProps> = ({
+  user, isAdmin, onUpdate, onOpenActivities, onOpenHallOfFame, onStartPlacement, onOpenAdmin, onLogout, backOverride,
+}) => {
+  const [editando, setEditando] = useState(false);
+  const [confirmarSaida, setConfirmarSaida] = useState(false);
+
+  useEffect(() => {
+    if (!editando) return;
+    backOverride.current = () => { setEditando(false); return true; };
+    return () => { backOverride.current = null; };
+  }, [editando, backOverride]);
+
+  if (editando) {
+    return <ProfileScreen user={user} onHome={() => setEditando(false)} onUpdate={(u) => { onUpdate(u); }} />;
+  }
+
+  const g = user.gamification;
+  const nome = (user.fullName || user.userName || user.username || '').trim() || user.username;
+  const xpMes = periodXpOf(user, 'Monthly').xp;
+  const mes = MESES[new Date().getMonth()];
+
+  return (
+    <main className="v2 v2-tela v2-perfil">
+      <div className="v2-perfil__grade">
+        <div className="v2-perfil__topo">
+          <header style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <span aria-hidden="true" className="v2-perfil__foto">
+              {user.profilePhoto ? <img src={user.profilePhoto} alt="" /> : nome.charAt(0).toUpperCase()}
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h1 className="v2-titulo" style={{ fontSize: 24, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nome}</h1>
+              <p className="v2-suave" style={{ margin: '2px 0 0', fontSize: 15, fontWeight: 600 }}>@{user.username}</p>
+            </div>
+          </header>
+
+          <section aria-label="Seus números" className="v2-perfil__numeros">
+            <div className="v2-perfil__numero"><Flame size={20} color="#F7931E" fill="#F7931E" /><strong>{g.streak || 0}</strong><span>{(g.streak || 0) === 1 ? 'dia de ofensiva' : 'dias de ofensiva'}</span></div>
+            <div className="v2-perfil__numero"><Zap size={20} color="#F5EFE8" fill="#F5EFE8" /><strong>{xpMes.toLocaleString('pt-BR')}</strong><span>XP em {mes}</span></div>
+            <div className="v2-perfil__numero"><Coins size={20} color="#F2C14E" /><strong>{(g.frBalance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><span>Freedom Coins</span></div>
+          </section>
+        </div>
+
+        <div className="v2-perfil__ranking">
+          <RankingCard user={user} />
+        </div>
+
+        <section className="v2-perfil__atalhos" aria-label="Atalhos">
+            <Linha icon={<History size={20} />} titulo="Minhas atividades" sub="Histórico, notas e refazer" onClick={onOpenActivities} />
+            <Linha icon={<Trophy size={20} />} titulo="Hall da Fama" sub="Campeões de cada semana e de cada mês" onClick={onOpenHallOfFame} />
+            <Linha icon={<BarChart3 size={20} />} titulo="Nivelamento" sub="Seu nível em cada habilidade" onClick={onStartPlacement} />
+            <Linha icon={<UserCog size={20} />} titulo="Editar perfil" sub="Foto, nome, usuário, e-mail e guia" onClick={() => setEditando(true)} />
+            {isAdmin && <Linha icon={<Shield size={20} />} titulo="Painel do admin" sub="Alunos, acessos e conteúdo" onClick={onOpenAdmin} />}
+            {!confirmarSaida ? (
+              <Linha icon={<LogOut size={20} />} titulo="Sair da conta" sub="" perigo onClick={() => setConfirmarSaida(true)} />
+            ) : (
+              <div className="v2-cartao" role="alertdialog" aria-label="Sair da conta" style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <span style={{ fontSize: 16, fontWeight: 800 }}>Sair da conta neste aparelho?</span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="v2-botao" style={{ flex: 1, height: 46 }} onClick={() => setConfirmarSaida(false)}>Ficar</button>
+                  <button type="button" className="v2-botao" style={{ flex: 1, height: 46, background: 'var(--rosa-fundo)', color: '#F7A8B4' }} onClick={onLogout}>Sair</button>
+                </div>
+              </div>
+            )}
+        </section>
+      </div>
+    </main>
+  );
+};
+
+export default ProfileHub;

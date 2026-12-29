@@ -412,3 +412,21 @@ body {
   .v2-seasons { max-width: 640px; }
   .v2-no--selecionado:not(.v2-no--atual) { outline: 3px solid var(--texto); outline-offset: 4px; }
 }
+
+/* ── Perfil ───────────────────────────────────────────────────── */
+.v2-perfil__grade { display: flex; flex-direction: column; gap: 22px; }
+.v2-perfil__topo { display: flex; flex-direction: column; gap: 20px; }
+.v2-perfil__foto { width: 72px; height: 72px; border-radius: 50%; background: #3D5A80; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; }
+.v2-perfil__foto img { width: 100%; height: 100%; object-fit: cover; }
+.v2-perfil__numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.v2-perfil__numero { display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-radius: 16px; background: var(--superficie); }
+.v2-perfil__numero strong { font-size: 20px; font-weight: 900; letter-spacing: -0.01em; }
+.v2-perfil__numero span { font-size: 13px; font-weight: 600; color: var(--texto-suave); line-height: 1.3; }
+.v2-perfil__atalhos { display: flex; flex-direction: column; }
+@media (min-width: 1024px) {
+  .v2-perfil__grade { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-areas: "topo ranking" "atalhos ranking"; gap: 24px 32px; align-items: start; }
+  .v2-perfil__topo { grid-area: topo; }
+  .v2-perfil__ranking { grid-area: ranking; position: sticky; top: 24px; }
+  .v2-perfil__atalhos { grid-area: atalhos; background: var(--superficie); border-radius: 18px; padding: 4px 16px; }
+  .v2-perfil__foto { width: 88px; height: 88px; font-size: 36px; }
+}

@@ -50,6 +50,7 @@ import TabBar, { V2Tab } from './v2/TabBar';
 import SideNav from './v2/SideNav';
 import PracticeScreen from './v2/PracticeScreen';
 import JourneyMap from './v2/JourneyMap';
+import ProfileHub from './v2/ProfileHub';
 import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
@@ -760,7 +761,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !(activeTab && state.status !== 'challenges') /* telas novas das abas têm o próprio topo; Games ainda usa o da v1 */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {showDailyLimitModal && (
@@ -936,7 +937,19 @@ const App: React.FC = () => {
         {state.status === 'challenges' && state.user && <GamesScreen user={state.user} onHome={handleHome} onUserUpdate={handleUserUpdate} onBadgeChange={setDuelBadge} initialJoin={gameJoin} onJoinConsumed={() => setGameJoin(null)} />}
         {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={handleHome} activeChatUserId={state.activeChatUserId} />}
         {state.status === 'admin_panel' && (state.user?.username.toLowerCase() === 'admin' || state.user?.isAdmin) && <AdminPanel onBack={handleHome} />}
-        {state.status === 'profile' && state.user && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}
+        {state.status === 'profile' && state.user && (isGuest
+          ? <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />
+          : <ProfileHub
+              user={state.user}
+              isAdmin={isAdminUser(state.user)}
+              onUpdate={handleUserUpdate}
+              onOpenActivities={() => setState(p => ({ ...p, status: 'my_activities' }))}
+              onOpenHallOfFame={() => setState(p => ({ ...p, status: 'ranking_history' }))}
+              onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
+              onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
+              onLogout={handleLogout}
+              backOverride={backOverride}
+            />)}
         {state.status === 'my_activities' && state.user && <MyActivitiesScreen user={state.user} history={state.activityHistory} onHome={handleHome} onRedoActivity={handleStart} />}
         {state.status === 'placement_hub' && state.user && (
           <PlacementHubScreen
