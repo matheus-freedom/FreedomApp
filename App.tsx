@@ -868,9 +868,46 @@ const App: React.FC = () => {
           onOpenGames={() => goTab('games')}
         />
       )}
+      {/* Telas novas das abas: ficam fora do <main> antigo (que tem container e margens da v1). */}
+      {state.status === 'selection' && state.user && !isGuest && (
+        <PracticeScreen
+          user={state.user}
+          isAdmin={isAdminUser(state.user)}
+          onStart={handleStart}
+          onOpenFredExplains={() => openFredCatalog(null)}
+          onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
+          onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
+          onBuyExtra={() => setShowExtraModal(true)}
+          backOverride={backOverride}
+          initialLevel={state.level}
+        />
+      )}
+      {state.status === 'journey' && state.user && (
+        <JourneyMap
+          user={state.user}
+          onStartExercise={handleStartJourney}
+          reloadToken={journeyReload}
+          onExplain={openFredForTopic}
+          backOverride={backOverride}
+        />
+      )}
+      {state.status === 'profile' && state.user && !isGuest && (
+        <ProfileHub
+          user={state.user}
+          isAdmin={isAdminUser(state.user)}
+          onUpdate={handleUserUpdate}
+          onOpenActivities={() => setState(p => ({ ...p, status: 'my_activities' }))}
+          onOpenHallOfFame={() => setState(p => ({ ...p, status: 'ranking_history' }))}
+          onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
+          onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
+          onOpenMessages={() => setState(p => ({ ...p, status: 'chat', activeChatUserId: null }))}
+          onLogout={handleLogout}
+          backOverride={backOverride}
+        />
+      )}
       {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
       {activeTab && state.user && <SideNav active={activeTab} onSelect={goTab} gamesBadge={duelBadge} user={state.user} />}
-      <main className="container mx-auto px-4" style={activeTab && state.status !== 'home' ? { paddingBottom: 'calc(var(--barra-abas) + 32px)' } : undefined}>
+      <main className="container mx-auto px-4" style={activeTab === 'games' ? { paddingBottom: 'calc(var(--barra-abas) + 32px)' } : undefined}>
         {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
           const user = withAccessType(rawUser);
           // Conta nova/pendente/bloqueada: vai direto para a porta de entrada.
@@ -897,19 +934,6 @@ const App: React.FC = () => {
         )}
         {CHRISTMAS_ACTIVE && state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <ChristmasStoriesBanner />
-        )}
-        {state.status === 'selection' && state.user && !isGuest && (
-          <PracticeScreen
-            user={state.user}
-            isAdmin={isAdminUser(state.user)}
-            onStart={handleStart}
-            onOpenFredExplains={() => openFredCatalog(null)}
-            onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
-            onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
-            onBuyExtra={() => setShowExtraModal(true)}
-            backOverride={backOverride}
-            initialLevel={state.level}
-          />
         )}
         {state.status === 'selection' && state.user && isGuest && (
           <SelectionScreen
@@ -938,20 +962,7 @@ const App: React.FC = () => {
         {state.status === 'challenges' && state.user && <GamesScreen user={state.user} onHome={handleHome} onUserUpdate={handleUserUpdate} onBadgeChange={setDuelBadge} initialJoin={gameJoin} onJoinConsumed={() => setGameJoin(null)} />}
         {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={handleHome} activeChatUserId={state.activeChatUserId} />}
         {state.status === 'admin_panel' && (state.user?.username.toLowerCase() === 'admin' || state.user?.isAdmin) && <AdminPanel onBack={handleHome} />}
-        {state.status === 'profile' && state.user && (isGuest
-          ? <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />
-          : <ProfileHub
-              user={state.user}
-              isAdmin={isAdminUser(state.user)}
-              onUpdate={handleUserUpdate}
-              onOpenActivities={() => setState(p => ({ ...p, status: 'my_activities' }))}
-              onOpenHallOfFame={() => setState(p => ({ ...p, status: 'ranking_history' }))}
-              onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
-              onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
-              onOpenMessages={() => setState(p => ({ ...p, status: 'chat', activeChatUserId: null }))}
-              onLogout={handleLogout}
-              backOverride={backOverride}
-            />)}
+        {state.status === 'profile' && state.user && isGuest && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}
         {state.status === 'my_activities' && state.user && <MyActivitiesScreen user={state.user} history={state.activityHistory} onHome={handleHome} onRedoActivity={handleStart} />}
         {state.status === 'placement_hub' && state.user && (
           <PlacementHubScreen
@@ -1012,15 +1023,6 @@ const App: React.FC = () => {
         )}
         {state.status === 'plan_setup' && state.user && <StudyPlanSetup user={state.user} onCancel={handleHome} onPlanGenerated={async (newPlan) => { if (state.user) await api.savePlan(state.user.userId, newPlan); setState(prevState => ({ ...prevState, studyPlan: newPlan, status: 'dashboard' })); }} />}
         {state.status === 'dashboard' && state.studyPlan && state.user && <DashboardScreen plan={state.studyPlan} user={state.user} history={state.activityHistory} onUpdatePlan={async (updatedPlan) => { if (state.user) await api.savePlan(state.user.userId, updatedPlan); setState(prevState => ({ ...prevState, studyPlan: updatedPlan })); }} onHome={handleHome} onResetPlan={async () => { await api.deletePlan(state.user!.userId); setState(p => ({ ...p, studyPlan: null, status: 'plan_setup' })); }} onStartTask={(t) => handleStart(state.studyPlan!.inputs.level, t.relatedTheme!, t.description)} />}
-        {state.status === 'journey' && state.user && (
-          <JourneyMap
-            user={state.user}
-            onStartExercise={handleStartJourney}
-            reloadToken={journeyReload}
-            onExplain={openFredForTopic}
-            backOverride={backOverride}
-          />
-        )}
         {state.status === 'christmas' && state.user && (
           <ChristmasScreen
             key={christmasTab}

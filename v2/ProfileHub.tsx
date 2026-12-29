@@ -63,7 +63,8 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
   }, [editando, backOverride]);
 
   if (editando) {
-    return <ProfileScreen user={user} onHome={() => setEditando(false)} onUpdate={(u) => { onUpdate(u); }} />;
+    // O formulário da v1 espera as margens do layout antigo.
+    return <div className="container mx-auto px-4" style={{ paddingBottom: 'calc(var(--barra-abas) + 32px)' }}><ProfileScreen user={user} onHome={() => setEditando(false)} onUpdate={(u) => { onUpdate(u); }} /></div>;
   }
 
   const g = user.gamification;
