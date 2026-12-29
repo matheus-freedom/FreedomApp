@@ -9,5 +9,6 @@ export default defineConfig({
   resolve: { alias: [
     { find: /^(.*)\/services\/api$/, replacement: path.resolve(__dirname, 'preview/apiMock.ts') },
     { find: /^(.*)\/services\/firebase$/, replacement: path.resolve(__dirname, 'preview/firebaseMock.ts') },
+    { find: /^(.*)\/services\/christmasApi$/, replacement: path.resolve(__dirname, 'preview/christmasMock.ts') },
   ] },
 });

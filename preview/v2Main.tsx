@@ -5,6 +5,8 @@ import '../v2/theme.css';
 import HomeScreen from '../v2/HomeScreen';
 import TabBar, { V2Tab } from '../v2/TabBar';
 import SideNav from '../v2/SideNav';
+import PracticeScreen from '../v2/PracticeScreen';
+import LoginScreen from '../components/LoginScreen';
 document.body.classList.add('v2-com-abas');
 
 const hoje = new Date().toISOString().slice(0, 10);
@@ -14,13 +16,17 @@ const user: any = {
 };
 
 const Preview = () => {
-  const [tab, setTab] = useState<V2Tab>('inicio');
+  if (new URLSearchParams(location.search).get('tela') === 'login') return <LoginScreen onLogin={() => {}} />;
+  const [tab, setTab] = useState<V2Tab>((new URLSearchParams(location.search).get('tab') as V2Tab) || 'inicio');
+  const back = React.useRef<(() => boolean) | null>(null);
   return (
     <div style={{ minHeight: '100vh', background: '#1B1714', fontFamily: "'Figtree', system-ui, sans-serif" }}>
-      <HomeScreen user={user} isGuest={false} duelBadge={2}
+      {tab === 'praticar' && <PracticeScreen user={user} isAdmin={false} onStart={async () => { alert('iria gerar'); return false; }}
+        onOpenFredExplains={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onBuyExtra={() => alert('modal extra')} backOverride={back} />}
+      {tab === 'inicio' && <HomeScreen user={user} isGuest={false} duelBadge={2}
         onStartJourney={async () => { alert('iria para o exercício'); return false; }}
         onOpenJourney={() => setTab('jornada')} onOpenPractice={() => setTab('praticar')}
-        onOpenFredExplains={() => {}} onOpenGames={() => setTab('games')} />
+        onOpenFredExplains={() => {}} onOpenGames={() => setTab('games')} />}
       <TabBar active={tab} onSelect={setTab} gamesBadge={2} />
       <SideNav active={tab} onSelect={setTab} gamesBadge={2} user={user} />
     </div>

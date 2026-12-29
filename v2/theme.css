@@ -253,3 +253,85 @@ body {
   .v2-inicio__games .v2-secao { font-size: 16px; }
   .v2-inicio__games > .v2-cartao { background: none; padding: 8px 0; }
 }
+
+/* ── Peças comuns das telas novas ─────────────────────────────── */
+.v2-redondo { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--superficie); color: var(--texto); display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+.v2-campo { width: 100%; height: 52px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--linha-forte); background: var(--fundo); color: var(--texto); font: inherit; font-size: 16px; font-weight: 600; outline: none; }
+.v2-campo::placeholder { color: var(--inativo); font-weight: 500; }
+.v2-campo:focus { border-color: var(--laranja); }
+.v2-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.v2-chip[aria-pressed='true'] { background: var(--texto); color: var(--fundo); font-weight: 800; }
+.v2-chip--texto { background: none; color: var(--texto-suave); font-weight: 700; }
+.v2-opcoes { display: grid; gap: 8px; }
+.v2-opcoes--2 { grid-template-columns: 1fr 1fr; }
+.v2-opcao { height: 48px; border: 0; border-radius: 999px; background: var(--superficie); color: var(--texto-suave); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.v2-opcao[aria-checked='true'] { background: var(--texto); color: var(--fundo); font-weight: 800; }
+
+/* ── Praticar ─────────────────────────────────────────────────── */
+.v2-pratica { display: flex; flex-direction: column; gap: 20px; }
+.v2-pratica__topo { display: flex; flex-direction: column; gap: 16px; }
+.v2-niveis { display: flex; gap: 8px; }
+.v2-niveis__item { flex: 1; height: 52px; border: 0; border-radius: 999px; background: var(--superficie); color: var(--texto-suave); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.v2-niveis__item[aria-checked='true'] { background: var(--texto); color: var(--fundo); }
+.v2-pratica__grade { display: flex; flex-direction: column; gap: 20px; }
+.v2-habilidades { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v2-habilidade { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 108px; padding: 14px; border: 0; border-radius: 18px; background: var(--superficie); color: var(--texto); text-align: left; font: inherit; cursor: pointer; }
+.v2-habilidade:hover { background: #2C251E; }
+.v2-habilidade__icone { width: 36px; height: 36px; border-radius: 10px; background: var(--superficie-2); color: var(--texto); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.v2-pratica__lado { display: flex; flex-direction: column; }
+.v2-pratica__assunto { display: flex; flex-direction: column; gap: 22px; }
+.v2-pratica__rodape { position: sticky; bottom: calc(var(--barra-abas) + 10px + env(safe-area-inset-bottom)); padding-top: 8px; background: linear-gradient(to bottom, transparent, var(--fundo) 30%); }
+@media (min-width: 1024px) {
+  .v2-pratica { gap: 24px; }
+  .v2-pratica__topo { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+  .v2-pratica .v2-titulo { font-size: 30px !important; font-weight: 900; }
+  .v2-niveis { padding: 4px; border-radius: 999px; background: var(--superficie); gap: 2px; }
+  .v2-niveis__item { flex: 0 0 auto; width: 54px; height: 38px; font-size: 14px; background: none; }
+  .v2-pratica__grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .v2-habilidades { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .v2-habilidade { min-height: 150px; padding: 18px; }
+  .v2-habilidade__icone { width: 44px; height: 44px; border-radius: 12px; }
+  .v2-pratica__lado { background: var(--superficie); border-radius: 18px; padding: 4px 16px; }
+  .v2-pratica__lado .v2-linha-lista:last-child { border-bottom: 0; }
+  .v2-pratica__assunto { max-width: 640px; }
+  .v2-pratica__rodape { position: static; background: none; padding-top: 0; }
+  .v2-pratica__rodape .v2-botao { width: auto; min-width: 240px; }
+}
+
+/* ── Entrar, Criar conta e Esqueci minha senha ───────────────────
+   Tela cheia por cima do layout antigo. Celular: faixa com a foto da
+   aula no topo. Computador: foto no painel esquerdo, formulário à
+   direita. */
+.v2-entrar { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: var(--fundo); color: var(--texto); display: flex; flex-direction: column; }
+.v2-entrar * { box-sizing: border-box; }
+.v2-entrar__foto { position: relative; height: 250px; flex-shrink: 0; overflow: hidden; }
+.v2-entrar__foto > img:first-child { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; filter: brightness(.62); }
+.v2-entrar__foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(27,23,20,.15) 0%, rgba(27,23,20,.35) 55%, var(--fundo) 100%); }
+.v2-entrar__logo { position: absolute; left: 20px; top: 22px; width: 150px; z-index: 1; }
+.v2-entrar__painel { flex: 1; display: flex; justify-content: center; padding: 0 20px 40px; }
+.v2-entrar__caixa { width: 100%; max-width: 420px; margin-top: 12px; }
+.v2-entrar__titulo { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; }
+.v2-entrar__sub { margin: 6px 0 0; font-size: 15px; line-height: 1.5; font-weight: 500; }
+.v2-entrar__form { display: flex; flex-direction: column; gap: 16px; margin-top: 22px; }
+.v2-rotulo { display: block; margin: 0 2px 8px; font-size: 14px; font-weight: 700; color: var(--texto-medio); }
+.v2-entrar__senha { position: relative; }
+.v2-entrar__senha .v2-campo { padding-right: 96px; }
+.v2-entrar__mostrar { position: absolute; right: 6px; top: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--texto-suave); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.v2-entrar__status { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 800; display: flex; color: var(--laranja); }
+.v2-entrar__link { display: block; margin: 10px 2px 0 auto; padding: 0; border: 0; background: none; color: var(--texto); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.v2-entrar__ou { display: flex; align-items: center; gap: 12px; color: var(--inativo); font-size: 13px; font-weight: 700; }
+.v2-entrar__ou::before, .v2-entrar__ou::after { content: ''; flex: 1; border-top: 1px solid var(--linha-forte); }
+.v2-entrar__aviso { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 12px 14px; border-radius: 14px; font-size: 14px; font-weight: 600; line-height: 1.45; }
+.v2-entrar__aviso--erro { background: var(--rosa-fundo); color: #F7A8B4; }
+.v2-entrar__aviso--ok { background: var(--verde-fundo); color: #8FE0CC; }
+.v2-entrar__foto-perfil { width: 64px; height: 64px; border-radius: 50%; border: 2px dashed var(--linha-forte); background: var(--superficie); color: var(--texto-suave); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; cursor: pointer; }
+.v2-entrar__foto-perfil img { width: 100%; height: 100%; object-fit: cover; }
+.v2-entrar select.v2-campo { appearance: none; }
+@media (min-width: 1024px) {
+  .v2-entrar { flex-direction: row; }
+  .v2-entrar__foto { flex: 0 0 48%; height: auto; min-height: 100vh; position: sticky; top: 0; }
+  .v2-entrar__foto::after { background: linear-gradient(to right, rgba(27,23,20,.1) 0%, rgba(27,23,20,.25) 70%, var(--fundo) 100%), linear-gradient(to bottom, rgba(27,23,20,.45) 0%, transparent 30%); }
+  .v2-entrar__logo { left: 48px; top: 40px; width: 170px; }
+  .v2-entrar__painel { align-items: center; padding: 48px; }
+  .v2-entrar__caixa { margin-top: 0; }
+}

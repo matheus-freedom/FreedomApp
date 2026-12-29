@@ -130,9 +130,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
           // A nova senha é criada pelo link do e-mail (página do Firebase).
           // Antes a tela abria um formulário "Nova senha" que não trocava
           // nada e ainda dizia que tinha trocado.
+          // A tela mostra a confirmação ("Link enviado") até o aluno voltar.
           setSuccessMsg(`Enviamos um link para ${email}. Abra o e-mail, crie a nova senha por lá e depois entre aqui.`);
           setResetToken(result.resetToken || '');
-          setTimeout(() => setMode('login'), 6000);
         } else {
           setError("Não encontramos uma conta vinculada a este e-mail.");
         }
@@ -152,349 +152,213 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     }
   };
 
-  const renderHeader = () => {
-    let title = 'Login do Aluno';
-    let subtitle = 'Acesse sua conta para continuar sua jornada rumo à fluência.';
-    
-    if (mode === 'signup') {
-      title = 'Novo Perfil';
-      subtitle = 'Crie seu perfil único e comece a aprender agora mesmo.';
-    } else if (mode === 'guest') {
-      title = '🎄 Christmas Challenge';
-      subtitle = 'Não é aluno da Freedom? Crie sua conta grátis e participe do desafio: 24 dias de inglês e sorteio de R$ 300 + meses de inglês. Seu acesso é liberado na hora.';
-    } else if (mode === 'forgot') {
-      title = 'Recuperar Senha';
-      subtitle = 'Informe seu e-mail para receber as instruções de recuperação.';
-    } else if (mode === 'reset') {
-      title = 'Nova Senha';
-      subtitle = 'Defina uma nova senha segura para sua conta Freedom.';
-    }
+  // ══════════════════════════════════════════════════════════════
+  // Visual da v2 (telas Entrar, Criar conta e Esqueci minha senha).
+  // No celular a foto da aula vira uma faixa no topo; no computador,
+  // o painel da esquerda. A lógica de entrar/cadastrar acima é a mesma.
+  // ══════════════════════════════════════════════════════════════
+  const [verSenha, setVerSenha] = useState(false);
+  const [passo, setPasso] = useState<1 | 2>(1);
+  const raizRef = React.useRef<HTMLDivElement>(null);
+  // Trocar de tela ou de passo volta para o topo (a tela rola por dentro).
+  useEffect(() => { raizRef.current?.scrollTo({ top: 0 }); }, [mode, passo]);
+  const irPara = (m: AuthMode) => { setMode(m); setPasso(1); setError(null); setSuccessMsg(null); setVerSenha(false); };
 
-    return (
-      <div className="text-center mb-10">
-        <h2 className="text-4xl font-black text-white mb-1 uppercase tracking-tighter flex items-center justify-center gap-1">
-          <span>FREE</span><span className="text-[#f7931e]">DOM</span>
-        </h2>
-        <p className="text-gray-500 font-bold uppercase tracking-[0.3em] text-[10px] mb-6">
-          {title}
-        </p>
-        <p className="text-gray-400 text-sm font-medium px-4">
-          {subtitle}
-        </p>
-      </div>
-    );
+  // Cadastro, passo 1 → 2: confere o que dá para conferir antes de seguir.
+  const continuarCadastro = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Confira o e-mail: ele precisa ter @ e um domínio, como nome@gmail.com.'); return; }
+    if (!username.startsWith('@') || username.length < 3) { setError('O nome de usuário precisa ter pelo menos 2 letras depois do @.'); return; }
+    if (usernameStatus === 'taken') { setError('Este nome de usuário já está em uso. Tente outro.'); return; }
+    if (usernameStatus === 'checking') { setError('Espere um instante: estamos conferindo o nome de usuário.'); return; }
+    if (password.length < 8) { setError('A senha precisa ter pelo menos 8 caracteres.'); return; }
+    setPasso(2);
   };
 
+  const cadastro = mode === 'signup' || mode === 'guest';
+  const linkEnviado = mode === 'forgot' && !!successMsg;
+  const titulo = mode === 'login' ? 'Entrar'
+    : cadastro ? (mode === 'guest' ? 'Criar conta de visitante' : 'Criar conta')
+    : 'Esqueci minha senha';
+
+  const campoSenha = (id: string, novo: boolean) => (
+    <div className="v2-entrar__senha">
+      <input id={id} className="v2-campo" type={verSenha ? 'text' : 'password'} value={password}
+        onChange={(e) => setPassword(e.target.value)} required minLength={novo ? 8 : undefined}
+        autoComplete={novo ? 'new-password' : 'current-password'} aria-describedby={novo ? `${id}-regra` : undefined} />
+      <button type="button" className="v2-entrar__mostrar" onClick={() => setVerSenha(v => !v)} aria-pressed={verSenha}>
+        {verSenha ? 'Esconder' : 'Mostrar'}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="max-w-md mx-auto pt-16 pb-24 px-4 animate-fade-in">
-      {renderHeader()}
+    <div className="v2 v2-entrar" ref={raizRef}>
+      <div className="v2-entrar__foto" aria-hidden="true">
+        <img src="/v2/entrar-aula.webp" alt="" />
+        <img src="/v2/logo-freedom.webp" alt="" className="v2-entrar__logo" />
+      </div>
 
-      {/* Christmas Challenge: porta de entrada para quem não é aluno
-          (some quando o desafio está desligado — CHRISTMAS_ACTIVE) */}
-      {CHRISTMAS_ACTIVE && mode === 'login' && (
-        <button onClick={() => { setMode('guest'); setError(null); setSuccessMsg(null); }}
-          className="w-full mb-6 flex items-center gap-3 p-4 rounded-[1.75rem] border-2 border-[#f5c542]/50 text-left hover:scale-[1.02] transition-transform shadow-xl shadow-[#d62839]/20"
-          style={{ background: 'radial-gradient(circle at 0% 0%, #d62839 0%, transparent 60%), linear-gradient(150deg, #8f1424, #0f3d2a)' }}>
-          <span className="text-4xl">🎄</span>
-          <span className="flex-1">
-            <span className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#f5c542]">Christmas Challenge · 01 a 24/12</span>
-            <span className="block text-white font-black leading-tight">Não sou aluno — quero participar!</span>
-            <span className="block text-white/75 text-[11px]">Grátis · sorteio de R$ 300 + meses de inglês</span>
-          </span>
-          <ArrowRight className="w-5 h-5 text-[#f5c542]" />
-        </button>
-      )}
-
-      <div className="bg-[#2a2a2a] rounded-[2.5rem] p-8 border border-white/5 shadow-2xl relative overflow-hidden">
-        {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex items-center gap-3 text-red-400 text-xs font-bold animate-pop">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <p>{error}</p>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="mb-6 p-4 bg-green-500/10 border border-green-500/30 rounded-2xl flex items-center gap-3 text-green-400 text-xs font-bold animate-pop">
-            <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-            <p>{successMsg}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleAuth} className="space-y-4">
-          {mode === 'login' && (
-            <>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">E-mail ou Usuário</label>
-                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input 
-                    type="text" 
-                    value={loginIdentifier}
-                    onChange={(e) => setLoginIdentifier(e.target.value)}
-                    required
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm transition-all"
-                    placeholder="ex: @voce ou email@exemplo.com"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Senha</label>
-                  <button 
-                    type="button" 
-                    onClick={() => setMode('forgot')}
-                    className="text-[9px] font-black text-[#f7931e] uppercase hover:underline"
-                  >
-                    Esqueceu a senha?
-                  </button>
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input 
-                    type="password" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm transition-all"
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-            </>
+      <div className="v2-entrar__painel">
+        <div className="v2-entrar__caixa">
+          {(mode !== 'login') && (
+            <button type="button" className="v2-redondo" style={{ marginBottom: 16 }}
+              aria-label={cadastro && passo === 2 ? 'Voltar para o passo 1' : 'Voltar para Entrar'}
+              onClick={() => (cadastro && passo === 2 ? setPasso(1) : irPara('login'))}>
+              <ArrowLeft size={20} />
+            </button>
+          )}
+          <h1 className="v2-entrar__titulo">{titulo}</h1>
+          {cadastro && <p className="v2-suave v2-entrar__sub">Passo {passo} de 2</p>}
+          {mode === 'guest' && passo === 1 && (
+            <p className="v2-suave v2-entrar__sub">Para quem ainda não é aluno da Freedom. O acesso é liberado na hora, com perfil e desafios.</p>
+          )}
+          {cadastro && passo === 1 && mode === 'signup' && (
+            <p className="v2-suave v2-entrar__sub">Seu e-mail e sua senha servem para entrar. O nome de usuário é como os colegas te encontram no ranking e nos jogos.</p>
+          )}
+          {mode === 'forgot' && !linkEnviado && (
+            <p className="v2-suave v2-entrar__sub">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
           )}
 
-          {(mode === 'signup' || mode === 'guest') && (
-            <>
-              <div className="flex flex-col items-center mb-6">
-                <div 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-24 h-24 rounded-full bg-[#222222] border-2 border-dashed border-[#333333] flex items-center justify-center cursor-pointer hover:border-[#f7931e] transition-all overflow-hidden relative group"
-                >
-                  {profilePhotoPreview ? (
-                    <img src={profilePhotoPreview} alt="Preview" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="flex flex-col items-center text-gray-500 group-hover:text-[#f7931e]">
-                      <Camera className="w-6 h-6 mb-1" />
-                      <span className="text-[8px] font-black uppercase">Foto</span>
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Sparkles className="w-4 h-4 text-white" />
-                  </div>
-                </div>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  onChange={handlePhotoUpload} 
-                  className="hidden" 
-                  accept="image/*" 
-                />
-                <p className="text-[8px] font-black text-gray-500 uppercase tracking-widest mt-2">Toque para carregar sua foto</p>
-              </div>
+          {error && (
+            <div role="alert" className="v2-entrar__aviso v2-entrar__aviso--erro"><AlertCircle size={18} style={{ flexShrink: 0 }} /><span>{error}</span></div>
+          )}
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Nome de Usuário</label>
-                <div className="relative">
-                  <AtSign className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input 
-                    type="text" 
-                    value={username}
-                    onChange={(e) => handleUsernameChange(e.target.value)}
-                    className={`w-full bg-[#222222] border ${usernameStatus === 'taken' ? 'border-red-500' : 'border-[#333333]'} text-white rounded-2xl py-4 pl-12 pr-12 focus:border-[#f7931e] focus:outline-none text-sm transition-all`}
-                    placeholder="@seunome"
-                    required
-                  />
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                    {usernameStatus === 'checking' && <Loader2 className="w-4 h-4 text-[#f7931e] animate-spin" />}
-                    {usernameStatus === 'available' && <CheckCircle2 className="w-4 h-4 text-green-500" />}
-                    {usernameStatus === 'taken' && <AlertCircle className="w-4 h-4 text-red-500" />}
-                  </div>
-                </div>
+          {/* ── Entrar ── */}
+          {mode === 'login' && (
+            <form onSubmit={handleAuth} className="v2-entrar__form">
+              <div>
+                <label htmlFor="v2-login-id" className="v2-rotulo">E-mail ou usuário</label>
+                <input id="v2-login-id" className="v2-campo" type="text" value={loginIdentifier} autoComplete="username"
+                  onChange={(e) => setLoginIdentifier(e.target.value)} required placeholder="@voce ou nome@email.com" />
               </div>
+              <div>
+                <label htmlFor="v2-login-senha" className="v2-rotulo">Senha</label>
+                {campoSenha('v2-login-senha', false)}
+                <button type="button" className="v2-entrar__link" onClick={() => irPara('forgot')}>Esqueci minha senha</button>
+              </div>
+              <button type="submit" disabled={isLoading} className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 56, fontSize: 17 }}>
+                {isLoading ? <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> : 'Entrar'}
+              </button>
+              <div className="v2-entrar__ou"><span>ou</span></div>
+              <button type="button" className="v2-botao v2-botao--largo" style={{ height: 52 }} onClick={() => irPara('signup')}>Criar conta de aluno</button>
+              {CHRISTMAS_ACTIVE && (
+                <p className="v2-suave" style={{ margin: '4px 0 0', textAlign: 'center', fontSize: 14 }}>
+                  Ainda não é aluno da Freedom?{' '}
+                  <button type="button" className="v2-entrar__link" style={{ display: 'inline', margin: 0 }} onClick={() => irPara('guest')}>Experimente o app</button>
+                </p>
+              )}
+            </form>
+          )}
 
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Nome Completo</label>
-                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input 
-                    type="text" 
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm"
-                    placeholder="Seu nome completo"
-                  />
+          {/* ── Criar conta, passo 1 ── */}
+          {cadastro && passo === 1 && (
+            <form onSubmit={continuarCadastro} className="v2-entrar__form" noValidate>
+              <div>
+                <label htmlFor="v2-cad-email" className="v2-rotulo">E-mail</label>
+                <input id="v2-cad-email" className="v2-campo" type="email" value={email} autoComplete="email"
+                  onChange={(e) => setEmail(e.target.value)} required placeholder="nome@email.com" />
+              </div>
+              <div>
+                <label htmlFor="v2-cad-user" className="v2-rotulo">Nome de usuário</label>
+                <div className="v2-entrar__senha">
+                  <input id="v2-cad-user" className="v2-campo" type="text" value={username} autoComplete="off"
+                    onChange={(e) => handleUsernameChange(e.target.value)} required placeholder="@seunome"
+                    aria-invalid={usernameStatus === 'taken'} aria-describedby="v2-cad-user-status"
+                    style={usernameStatus === 'taken' ? { borderColor: 'var(--rosa)' } : undefined} />
+                  <span id="v2-cad-user-status" className="v2-entrar__status" aria-live="polite">
+                    {usernameStatus === 'checking' && <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />}
+                    {usernameStatus === 'available' && <span style={{ color: 'var(--verde)' }}>Livre</span>}
+                    {usernameStatus === 'taken' && <span style={{ color: 'var(--rosa)' }}>Em uso</span>}
+                  </span>
                 </div>
               </div>
+              <div>
+                <label htmlFor="v2-cad-senha" className="v2-rotulo">Senha</label>
+                {campoSenha('v2-cad-senha', true)}
+                <p id="v2-cad-senha-regra" className="v2-suave" style={{ margin: '6px 2px 0', fontSize: 13 }}>Pelo menos 8 caracteres.</p>
+              </div>
+              <button type="submit" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 56, fontSize: 17 }}>Continuar</button>
+              <p className="v2-suave" style={{ margin: 0, textAlign: 'center', fontSize: 14 }}>
+                Já tem conta? <button type="button" className="v2-entrar__link" style={{ display: 'inline', margin: 0 }} onClick={() => irPara('login')}>Entrar</button>
+              </p>
+            </form>
+          )}
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Data de nascimento</label>
-                  <input 
-                    type="date" 
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    required
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 px-4 focus:border-[#f7931e] focus:outline-none text-sm"
-                  />
+          {/* ── Criar conta, passo 2 ── */}
+          {cadastro && passo === 2 && (
+            <form onSubmit={handleAuth} className="v2-entrar__form">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="v2-entrar__foto-perfil"
+                  aria-label={profilePhotoPreview ? 'Trocar a foto de perfil' : 'Escolher uma foto de perfil (opcional)'}>
+                  {profilePhotoPreview ? <img src={profilePhotoPreview} alt="" /> : <Camera size={22} />}
+                </button>
+                <span className="v2-suave" style={{ fontSize: 14, lineHeight: 1.45 }}>Foto de perfil (opcional). Os colegas veem no ranking e nos jogos.</span>
+                <input type="file" ref={fileInputRef} onChange={handlePhotoUpload} className="hidden" style={{ display: 'none' }} accept="image/*" />
+              </div>
+              <div>
+                <label htmlFor="v2-cad-nome" className="v2-rotulo">Nome completo</label>
+                <input id="v2-cad-nome" className="v2-campo" type="text" value={fullName} autoComplete="name"
+                  onChange={(e) => setFullName(e.target.value)} required placeholder="Seu nome e sobrenome" />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div>
+                  <label htmlFor="v2-cad-nasc" className="v2-rotulo">Nascimento</label>
+                  <input id="v2-cad-nasc" className="v2-campo" type="date" value={age} onChange={(e) => setAge(e.target.value)} required style={{ colorScheme: 'dark' }} />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Gênero</label>
-                  <select 
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 px-4 focus:border-[#f7931e] focus:outline-none text-sm appearance-none"
-                  >
+                <div>
+                  <label htmlFor="v2-cad-genero" className="v2-rotulo">Gênero</label>
+                  <select id="v2-cad-genero" className="v2-campo" value={gender} onChange={(e) => setGender(e.target.value)} style={{ colorScheme: 'dark' }}>
                     <option value="Masculino">Masculino</option>
                     <option value="Feminino">Feminino</option>
                     <option value="Outro">Outro</option>
                   </select>
                 </div>
               </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">E-mail</label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input 
-                    type="email" 
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm"
-                    placeholder="email@exemplo.com"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Senha</label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input 
-                    type="password" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={8}
-                    autoComplete="new-password"
-                    aria-describedby="senha-regra"
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm"
-                    placeholder="••••••••"
-                  />
-                </div>
-                <p id="senha-regra" className="text-[11px] text-gray-500 ml-1">Mínimo de 8 caracteres.</p>
-              </div>
-            </>
+              <button type="submit" disabled={isLoading} className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 56, fontSize: 17 }}>
+                {isLoading ? <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> : mode === 'guest' ? 'Criar conta e entrar' : 'Criar conta'}
+              </button>
+              {mode === 'signup' && (
+                <p className="v2-suave" style={{ margin: 0, textAlign: 'center', fontSize: 13, lineHeight: 1.5 }}>
+                  A escola confere o cadastro e libera o acesso. Você recebe o aviso aqui no app.
+                </p>
+              )}
+            </form>
           )}
 
-          {mode === 'forgot' && (
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Informe seu E-mail</label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                <input 
-                  type="email" 
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm transition-all"
-                  placeholder="email@exemplo.com"
-                />
+          {/* ── Esqueci minha senha ── */}
+          {mode === 'forgot' && !linkEnviado && (
+            <form onSubmit={handleAuth} className="v2-entrar__form">
+              <div>
+                <label htmlFor="v2-esqueci-email" className="v2-rotulo">E-mail</label>
+                <input id="v2-esqueci-email" className="v2-campo" type="email" value={email} autoComplete="email"
+                  onChange={(e) => setEmail(e.target.value)} required placeholder="nome@email.com" />
               </div>
+              <button type="submit" disabled={isLoading} className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 56, fontSize: 17 }}>
+                {isLoading ? <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> : 'Enviar link'}
+              </button>
+            </form>
+          )}
+          {linkEnviado && (
+            <div className="v2-entrar__form" role="status">
+              <div className="v2-cartao" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: 16 }}>
+                <CheckCircle2 size={22} color="#3DB39B" style={{ flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <div style={{ fontSize: 17, fontWeight: 800 }}>Link enviado</div>
+                  <p className="v2-suave" style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.5 }}>
+                    Mandamos para {email}. Abra o e-mail e toque no link. Se não aparecer em 2 minutos, olhe a caixa de spam.
+                  </p>
+                </div>
+              </div>
+              <button type="button" className="v2-botao v2-botao--largo" style={{ height: 52 }} disabled={isLoading}
+                onClick={(e) => { setSuccessMsg(null); handleAuth(e as unknown as React.FormEvent); }}>Não chegou? Enviar de novo</button>
+              <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 56, fontSize: 17 }} onClick={() => irPara('login')}>Voltar para Entrar</button>
             </div>
           )}
 
-          {mode === 'reset' && (
-            <>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">E-mail Confirmado</label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input 
-                    type="email" 
-                    value={email}
-                    disabled
-                    className="w-full bg-[#1a1a1a] border border-[#333333] text-gray-500 rounded-2xl py-4 pl-12 pr-4 text-sm cursor-not-allowed"
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Nova Senha</label>
-                <div className="relative">
-                  <Key className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input 
-                    type="password" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm transition-all"
-                    placeholder="Sua nova senha segura"
-                  />
-                </div>
-              </div>
-            </>
-          )}
-
-          <div className="pt-6">
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={`w-full py-5 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 transition-all transform active:scale-95 shadow-xl ${
-                isLoading 
-                  ? 'bg-[#444444] text-gray-500 cursor-not-allowed opacity-50' 
-                  : 'bg-[#f7931e] text-[#222222] hover:bg-[#e08215] shadow-[#f7931e]/20'
-              }`}
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  {mode === 'login' && 'Entrar Agora'}
-                  {mode === 'signup' && 'Finalizar Cadastro'}
-                  {mode === 'guest' && 'Criar conta e participar'}
-                  {mode === 'forgot' && 'Enviar Instruções'}
-                  {mode === 'reset' && 'Atualizar Senha'}
-                  <ArrowRight className="w-5 h-5" />
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-
-        <div className="mt-8 pt-8 border-t border-white/5 text-center flex flex-col gap-4">
-          {mode === 'login' ? (
-            <>
-              <div className="flex flex-col gap-2">
-                <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest">Novo por aqui?</p>
-                <button 
-                  onClick={() => { setMode('signup'); setError(null); setSuccessMsg(null); }}
-                  className="w-full py-4 rounded-2xl border-2 border-white/5 text-gray-400 font-black uppercase tracking-widest text-[11px] hover:bg-white/5 hover:text-white transition-all flex items-center justify-center gap-2"
-                >
-                  <UserPlus className="w-4 h-4" /> Criar minha conta Freedom
-                </button>
-              </div>
-              {CHRISTMAS_ACTIVE && (
-              <div className="flex flex-col gap-2">
-                <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest">Não é aluno da Freedom?</p>
-                <button
-                  onClick={() => { setMode('guest'); setError(null); setSuccessMsg(null); }}
-                  className="w-full py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] text-white flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform shadow-lg shadow-[#d62839]/20 border border-[#f5c542]/40"
-                  style={{ background: 'linear-gradient(120deg, #b51f2e, #1f7a4d)' }}
-                >
-                  🎄 Não sou aluno — quero o Christmas Challenge
-                </button>
-              </div>
-              )}
-            </>
-          ) : (
-            <button 
-              onClick={() => { setMode('login'); setError(null); setSuccessMsg(null); }}
-              className="w-full py-4 rounded-2xl text-gray-400 font-black uppercase tracking-widest text-[11px] hover:text-white transition-all flex items-center justify-center gap-2"
-            >
-              <ArrowLeft className="w-4 h-4" /> Voltar para o Login
-            </button>
+          {successMsg && mode !== 'forgot' && (
+            <div role="status" className="v2-entrar__aviso v2-entrar__aviso--ok"><CheckCircle2 size={18} style={{ flexShrink: 0 }} /><span>{successMsg}</span></div>
           )}
         </div>
       </div>

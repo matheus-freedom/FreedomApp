@@ -49,6 +49,7 @@ import { tracker } from './services/tracker';
 import HomeScreen from './v2/HomeScreen';
 import TabBar, { V2Tab } from './v2/TabBar';
 import SideNav from './v2/SideNav';
+import PracticeScreen from './v2/PracticeScreen';
 import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
@@ -723,7 +724,11 @@ const App: React.FC = () => {
   // volta. No Início, voltar sai do app, como em qualquer aplicativo.
   // Antes o app não usava o histórico do navegador, e o voltar do
   // Android fechava o app no meio de um exercício.
+  // Uma tela da v2 pode tratar o voltar por dentro (ex.: Praticar no
+  // passo do assunto volta para as habilidades sem sair da aba).
+  const backOverride = useRef<(() => boolean) | null>(null);
   const goBack = useCallback(() => {
+    if (backOverride.current?.()) return;
     const st = state.status;
     const to = (status: AppState['status']) => setState(p => ({ ...p, status }));
     switch (st) {
@@ -755,7 +760,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {showDailyLimitModal && (
@@ -891,7 +896,20 @@ const App: React.FC = () => {
         {CHRISTMAS_ACTIVE && state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <ChristmasStoriesBanner />
         )}
-        {state.status === 'selection' && state.user && (
+        {state.status === 'selection' && state.user && !isGuest && (
+          <PracticeScreen
+            user={state.user}
+            isAdmin={isAdminUser(state.user)}
+            onStart={handleStart}
+            onOpenFredExplains={() => openFredCatalog(null)}
+            onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
+            onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
+            onBuyExtra={() => setShowExtraModal(true)}
+            backOverride={backOverride}
+            initialLevel={state.level}
+          />
+        )}
+        {state.status === 'selection' && state.user && isGuest && (
           <SelectionScreen
             user={state.user}
             onStart={handleStart}
