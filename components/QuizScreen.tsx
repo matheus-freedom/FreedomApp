@@ -410,208 +410,170 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
   };
 
   const isLastQuestion = currentIdx === content.questions.length - 1;
-
   const showAudioControls = isListening || isBusiness;
+  const total = content.questions.length;
+  const acertou = isAnswered && selectedOptionIdx === currentQuestion.correctAnswerIndex;
+  const temApoio = isReading || isListening;
+  const nomeTema = theme === Theme.Reading ? 'Leitura' : theme;
+  const rotulo = `${journeyLabel ? `${journeyLabel}, ` : ''}${nomeTema}, nível ${level}`;
+  const vozTexto = `Voz ${voiceGender === 'Male' ? 'masculina' : 'feminina'}, sotaque ${({ American: 'americano', British: 'britânico', Australian: 'australiano', Indian: 'indiano' } as Record<string, string>)[voiceAccent] || 'americano'}`;
 
-  return (
-    <div className="w-full max-w-4xl mx-auto p-4 md:p-6 pb-40 flex flex-col items-center">
-      {guide && <GuideReaction guide={guide} userName={userName || ''} event={reaction} />}
-      <div className="w-full flex justify-between items-start mb-8">
-        <div className="flex flex-col gap-1">
-          {journeyLabel && (
-            <div className="inline-flex items-center gap-1.5 text-[9px] md:text-[10px] font-black uppercase tracking-widest bg-[#f7931e]/10 border border-[#f7931e]/30 text-[#f7931e] px-3 py-1 rounded-lg w-fit">
-              🧭 {journeyLabel}
-            </div>
-          )}
-          <div className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-gray-500 uppercase tracking-widest bg-[#2a2a2a] px-3 py-1 rounded-lg border border-white/5">
-             <span className="text-[#f7931e]">{level}</span>
-             <span className="opacity-30">•</span>
-             <span>{theme}</span>
-             <span className="opacity-30">•</span>
-             <span className="truncate max-w-[120px] md:max-w-[200px]">{topic}</span>
-          </div>
-          <button onClick={onHome} className="text-gray-400 hover:text-white flex items-center gap-1 text-xs mt-1 transition-colors"><Home className="w-3.5 h-3.5" /> Sair</button>
-        </div>
-        <div className="text-[#f7931e] font-black uppercase tracking-widest text-xs pt-1">Questão {currentIdx + 1} de {content.questions.length}</div>
-      </div>
+  // ── Atalhos no computador: 1 a 4 escolhem, Enter continua ────
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return;
+      if (!isAnswered && /^[1-9]$/.test(e.key)) {
+        const i = Number(e.key) - 1;
+        if (i < currentQuestion.options.length) { e.preventDefault(); handleOptionClick(i); }
+      } else if (isAnswered && e.key === 'Enter' && alvo?.tagName !== 'BUTTON') {
+        // Com o foco num botão, o próprio Enter já clica nele: sem isto avançava duas questões.
+        e.preventDefault(); handleNext();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-      <div className={`w-full grid ${((isReading || isListening) && !currentQuestion.questionImage) ? 'md:grid-cols-2' : 'grid-cols-1 max-w-2xl mx-auto'} gap-8 items-start`}>
-        {(isReading || isListening) && (
-          <div className="space-y-6 w-full">
-            <div className="bg-[#333333] p-6 rounded-2xl border border-[#444444] shadow-lg w-full">
-              <h3 className="text-[#f7931e] font-bold mb-4 flex items-center gap-2 uppercase text-[10px] tracking-widest">
-                {isReading ? "Conteúdo de Interpretação" : "Controle de Áudio"}
-              </h3>
-              
-              {isReading && (
-                <div className={`max-h-[55vh] overflow-y-auto pr-2 custom-scrollbar ${showAudioControls && isBusiness ? 'mb-6 border-b border-white/5 pb-6' : ''}`}>
-                  <InteractiveText text={content.readingText || ""} voiceGender={voiceGender as VoiceGender} voiceAccent={voiceAccent as VoiceAccent} />
-                </div>
-              )}
-              
-              {showAudioControls && (
-                <div className="space-y-6">
-                  {isBusiness && (
-                    <div className="text-[9px] font-black text-gray-500 uppercase tracking-[0.2em] mb-2 flex items-center gap-2">
-                      <Sparkles className="w-3 h-3 text-[#f7931e]" /> Business Audio Enabled
-                    </div>
-                  )}
-                  {!localAudioData ? (
-                    <div className="flex justify-center p-8 bg-[#222222] rounded-xl border border-dashed border-[#444444]">
-                      <button 
-                        onClick={handleGenerateAudio} 
-                        disabled={isGeneratingAudio} 
-                        className="px-8 py-4 rounded-xl font-black bg-[#f7931e] text-[#222222] flex items-center gap-3 hover:scale-105 transition-transform disabled:opacity-50"
-                      >
-                        {isGeneratingAudio ? <Loader2 className="w-6 h-6 animate-spin"/> : <Volume2 className="w-6 h-6" />} 
-                        {isGeneratingAudio ? "Carregando..." : "Liberar Áudio"}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="bg-[#222222] p-6 rounded-xl border border-[#444444] space-y-6">
-                      <div className="flex flex-col md:flex-row items-center gap-6">
-                        <button 
-                          onClick={toggleAudio} 
-                          className="w-14 h-14 rounded-full bg-[#f7931e] text-[#222222] flex items-center justify-center shadow-lg hover:scale-105 transition-transform shrink-0"
-                        >
-                          {isPlaying ? <Pause className="w-7 h-7 fill-current"/> : <Play className="w-7 h-7 fill-current ml-1" />}
-                        </button>
+  const leitor = (
+    <div className="v2-ex__texto">
+      <InteractiveText text={content.readingText || ''} voiceGender={voiceGender as VoiceGender} voiceAccent={voiceAccent as VoiceAccent} />
+    </div>
+  );
 
-                        <div className="flex-1 w-full space-y-2">
-                          <div className="flex justify-between text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                            <span>{formatTime(currentTime)}</span>
-                            <span>{formatTime(duration)}</span>
-                          </div>
-                          <input 
-                            type="range" 
-                            min="0" 
-                            max={duration || 0} 
-                            step="0.1"
-                            value={currentTime} 
-                            onChange={handleSeek}
-                            className="w-full accent-[#f7931e] h-1.5 bg-[#444444] rounded-lg appearance-none cursor-pointer"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-white/5 space-y-3">
-                         <div className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest">
-                           <Gauge className="w-3 h-3 text-[#f7931e]" /> Velocidade de Reprodução
-                         </div>
-                         <div className="grid grid-cols-5 gap-1.5">
-                            {audioRates.map(rate => (
-                              <button 
-                                key={rate} 
-                                onClick={() => handleRateChange(rate)}
-                                className={`py-2 rounded-lg text-[9px] md:text-[10px] font-black transition-all border ${playbackRate === rate ? 'bg-[#f7931e] border-[#f7931e] text-[#222222]' : 'bg-[#333333] border-white/10 text-gray-500 hover:border-gray-400'}`}
-                              >
-                                {rate === 1 ? '1.0x' : `${rate}x`}
-                              </button>
-                            ))}
-                         </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {isListening && (
-                    <>
-                      <button onClick={() => setShowTranscript(!showTranscript)} className="flex items-center gap-2 text-xs text-[#f7931e] font-bold uppercase hover:underline">
-                        <FileText className="w-4 h-4" /> {showTranscript ? "Ocultar Transcrição" : "Ver Transcrição"}
-                      </button>
-
-                      {showTranscript && (
-                        <div className="mt-4 p-4 bg-[#222222] rounded-lg border border-[#444444] text-sm text-gray-300 italic animate-fade-in max-h-40 overflow-y-auto custom-scrollbar">
-                          <InteractiveText text={content.listeningScript || ""} voiceGender={voiceGender as VoiceGender} voiceAccent={voiceAccent as VoiceAccent} />
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-6 w-full">
-          <div className="space-y-4">
-            <h2 className="text-xl md:text-2xl font-black text-white leading-tight">{currentQuestion.question}</h2>
-            <button 
-              onClick={() => setShowQuestionTranslation(!showQuestionTranslation)} 
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold border border-[#444444] text-gray-400 hover:text-white transition-all"
-            >
-              <Languages className="w-3 h-3" /> Traduzir enunciado
+  const player = (
+    <div className="v2-cartao v2-ex__audio">
+      {!localAudioData ? (
+        <button type="button" onClick={handleGenerateAudio} disabled={isGeneratingAudio} className="v2-ex__ouvir">
+          <span className="v2-ex__play" aria-hidden="true">{isGeneratingAudio ? <Loader2 className="w-6 h-6 animate-spin" /> : <Play className="w-6 h-6" fill="currentColor" />}</span>
+          <span style={{ textAlign: 'left' }}>
+            <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>{isGeneratingAudio ? 'Preparando o áudio…' : 'Ouvir o áudio'}</span>
+            <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 600 }}>{vozTexto}</span>
+          </span>
+        </button>
+      ) : (
+        <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button type="button" onClick={toggleAudio} className="v2-ex__play" aria-label={isPlaying ? 'Pausar o áudio' : 'Tocar o áudio'}>
+              {isPlaying ? <Pause className="w-6 h-6" fill="currentColor" /> : <Play className="w-6 h-6" fill="currentColor" style={{ marginLeft: 2 }} />}
             </button>
-
-            {showQuestionTranslation && (
-              <div className="p-3 bg-[#222222] rounded-xl border border-[#f7931e]/20 animate-pop text-[#f7931e]/80 text-xs italic">
-                {currentQuestion.questionPT || "Tradução não disponível."}
-              </div>
-            )}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>{isBusiness ? 'Áudio da situação' : 'Áudio'}</span>
+              <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 600 }}>{vozTexto}</span>
+            </span>
+            <button type="button" className="v2-redondo" aria-label="Voltar ao começo do áudio"
+              onClick={() => { if (audioRef.current) { audioRef.current.currentTime = 0; setCurrentTime(0); } }}>
+              <Rewind className="w-5 h-5" />
+            </button>
           </div>
-
-          <div className="grid grid-cols-1 gap-3">
-            {currentQuestion.options.map((opt, i) => (
-              <button 
-                key={i} 
-                onClick={() => handleOptionClick(i)} 
-                disabled={isAnswered} 
-                className={`w-full p-5 rounded-2xl border-2 text-left transition-all font-bold text-sm ${
-                  !isAnswered 
-                    ? 'border-[#333333] bg-[#2a2a2a] hover:border-[#f7931e] text-gray-300' 
-                    : i === currentQuestion.correctAnswerIndex 
-                      ? 'border-green-500 bg-green-500/10 text-green-400' 
-                      : i === selectedOptionIdx 
-                        ? 'border-red-500 bg-red-500/10 text-red-400' 
-                        : 'border-[#333333] opacity-50'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span>{opt}</span>
-                  {isAnswered && i === currentQuestion.correctAnswerIndex && <Check className="w-4 h-4 text-green-500" />}
-                  {isAnswered && i === selectedOptionIdx && i !== currentQuestion.correctAnswerIndex && <X className="w-4 h-4 text-red-500" />}
-                </div>
-              </button>
+          <input type="range" min="0" max={duration || 0} step="0.1" value={currentTime} onChange={handleSeek}
+            aria-label="Posição do áudio" className="v2-ex__linha-tempo" style={{ ['--p' as any]: `${duration ? (currentTime / duration) * 100 : 0}%` }} />
+          <div className="v2-suave" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700 }}>
+            <span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span>
+          </div>
+          <div role="radiogroup" aria-label="Velocidade do áudio" className="v2-ex__velocidades">
+            {audioRates.map(rate => (
+              <button key={rate} type="button" role="radio" aria-checked={playbackRate === rate} className="v2-opcao" onClick={() => handleRateChange(rate)}>{rate}x</button>
             ))}
           </div>
-          {isAnswered && (
-            <div ref={explanationRef} className={`p-5 rounded-2xl bg-[#222222] border border-[#f7931e]/10 text-sm animate-pop text-gray-400 shadow-inner overflow-hidden flex flex-col`}>
-              <strong className="block mb-1 text-[10px] uppercase font-black text-[#f7931e] tracking-widest shrink-0">Explicação:</strong> 
-              <div className="max-h-60 overflow-y-auto pr-2 custom-scrollbar leading-relaxed">
-                {currentQuestion.explanation}
-              </div>
-            </div>
-          )}
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <div className={`v2 v2-ex${temApoio ? ' v2-ex--duplo' : ''}`}>
+      <header className="v2-ex__topo">
+        <button type="button" className="v2-redondo" aria-label="Sair do exercício" onClick={onHome}><X className="w-5 h-5" /></button>
+        <div className="v2-ex__progresso" role="progressbar" aria-label="Progresso do exercício" aria-valuemin={0} aria-valuemax={total} aria-valuenow={currentIdx + (isAnswered ? 1 : 0)}>
+          <span style={{ width: `${((currentIdx + (isAnswered ? 1 : 0)) / total) * 100}%` }} />
         </div>
+        <span className="v2-ex__conta">{currentIdx + 1}/{total}</span>
+      </header>
+
+      <p className="v2-ex__rotulo">{rotulo}</p>
+
+      <div className="v2-ex__grade">
+        {temApoio && (
+          <section className="v2-ex__apoio" aria-label={isReading ? 'Texto' : 'Áudio'}>
+            {showAudioControls && player}
+            {isReading && (
+              <>
+                <div className="v2-cartao v2-ex__caixa-texto">{leitor}</div>
+                <p className="v2-suave" style={{ margin: '8px 2px 0', fontSize: 13, fontWeight: 600 }}>Toque numa palavra para ver a tradução e ouvir.</p>
+              </>
+            )}
+            {isListening && (
+              isAnswered ? (
+                <div>
+                  <button type="button" className="v2-chip" onClick={() => setShowTranscript(!showTranscript)} aria-expanded={showTranscript}>
+                    <FileText className="w-4 h-4" /> {showTranscript ? 'Esconder a transcrição' : 'Ver a transcrição'}
+                  </button>
+                  {showTranscript && (
+                    <div className="v2-cartao v2-ex__caixa-texto" style={{ marginTop: 10 }}>
+                      <div className="v2-ex__texto"><InteractiveText text={content.listeningScript || ''} voiceGender={voiceGender as VoiceGender} voiceAccent={voiceAccent as VoiceAccent} /></div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="v2-suave" style={{ margin: '2px 2px 0', fontSize: 13, fontWeight: 600, display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <FileText className="w-4 h-4" /> A transcrição aparece depois que você responder.
+                </p>
+              )
+            )}
+          </section>
+        )}
+
+        <section className="v2-ex__pergunta" aria-live="polite">
+          <h1 className="v2-ex__enunciado">{currentQuestion.question}</h1>
+          <div>
+            <button type="button" className="v2-chip" onClick={() => setShowQuestionTranslation(!showQuestionTranslation)} aria-expanded={showQuestionTranslation}>
+              <Languages className="w-4 h-4" /> {showQuestionTranslation ? 'Esconder tradução' : 'Traduzir pergunta'}
+            </button>
+            {showQuestionTranslation && <p className="v2-ex__traducao">{currentQuestion.questionPT || 'Tradução não disponível.'}</p>}
+          </div>
+          <ul className="v2-ex__opcoes">
+            {currentQuestion.options.map((opt, i) => {
+              const certa = i === currentQuestion.correctAnswerIndex;
+              const marcada = i === selectedOptionIdx;
+              const estado = !isAnswered ? '' : certa ? ' v2-ex__opcao--certa' : marcada ? ' v2-ex__opcao--errada' : ' v2-ex__opcao--apagada';
+              return (
+                <li key={i}>
+                  <button type="button" onClick={() => handleOptionClick(i)} disabled={isAnswered} className={`v2-ex__opcao${estado}`}
+                    aria-label={`${i + 1}. ${opt}${isAnswered && certa ? ', resposta certa' : isAnswered && marcada ? ', sua resposta, errada' : ''}`}>
+                    <span className="v2-ex__radio" aria-hidden="true">
+                      {isAnswered && certa ? <Check className="w-4 h-4" strokeWidth={3.5} /> : isAnswered && marcada ? <X className="w-4 h-4" strokeWidth={3.5} /> : null}
+                    </span>
+                    <span style={{ flex: 1 }}>{opt}</span>
+                    <kbd className="v2-ex__tecla" aria-hidden="true">{i + 1}</kbd>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {isAnswered && <div aria-hidden="true" className="v2-ex__respiro" />}
+        </section>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-[#1a1a1a]/90 border-t border-[#333333] flex justify-center backdrop-blur z-[100]">
-        <button 
-          onClick={handleNext} 
-          disabled={!isAnswered} 
-          className={`px-12 py-4 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center gap-3 transition-all transform active:scale-95 ${
-            isAnswered 
-              ? 'bg-[#f7931e] text-[#222222] shadow-xl shadow-[#f7931e]/20' 
-              : 'bg-[#333333] text-gray-600 cursor-not-allowed'
-          }`}
-        >
-          {isLastQuestion ? 'Finalizar Atividade' : 'Próxima Questão'}
-          {!isLastQuestion && <ArrowRight className="w-4 h-4" />}
-          {isLastQuestion && <Sparkles className="w-4 h-4" />}
-        </button>
-      </div>
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: rgba(255, 255, 255, 0.05);
-          border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #f7931e;
-          border-radius: 10px;
-        }
-      `}</style>
+      {isAnswered && (
+        <div ref={explanationRef} className={`v2-ex__retorno ${acertou ? 'v2-ex__retorno--certo' : 'v2-ex__retorno--errado'}`} role="status">
+          <div className="v2-ex__retorno-caixa">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <img src="/fred/fred-perfil-rosto.webp" alt="" className="v2-ex__fred" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="v2-ex__veredito">{acertou ? (streaks.current.correct >= 3 ? `Isso! ${streaks.current.correct} seguidas` : 'Isso!') : 'Quase'}</div>
+                <div className="v2-suave" style={{ fontSize: 14, fontWeight: 600 }}>
+                  {acertou ? 'Fred comenta' : <>A certa era “{currentQuestion.options[currentQuestion.correctAnswerIndex]}”</>}
+                </div>
+              </div>
+            </div>
+            {currentQuestion.explanation && <div className="v2-ex__explicacao">{currentQuestion.explanation}</div>}
+            <button type="button" onClick={handleNext} className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 54, fontSize: 17 }} autoFocus>
+              {isLastQuestion ? 'Ver resultado' : 'Continuar'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

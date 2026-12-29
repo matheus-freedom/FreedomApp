@@ -70,9 +70,9 @@ const GapFillScreen: React.FC<GapFillScreenProps> = ({ content, level, topic, on
 
   if (!item) {
     return (
-      <div className="max-w-lg mx-auto mt-20 p-8 bg-[#2a2a2a] rounded-3xl border border-white/10 text-center">
-        <p className="text-gray-300 mb-6">Este exercício de escrita não pôde ser carregado.</p>
-        <button onClick={onHome} className="px-8 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest">Voltar</button>
+      <div className="v2 v2-ex" style={{ textAlign: 'center', paddingTop: 80 }}>
+        <p style={{ fontSize: 17, fontWeight: 600 }}>Este exercício de escrita não pôde ser carregado.</p>
+        <button type="button" onClick={onHome} className="v2-botao v2-botao--principal" style={{ marginTop: 16, height: 52 }}>Voltar</button>
       </div>
     );
   }
@@ -104,113 +104,74 @@ const GapFillScreen: React.FC<GapFillScreenProps> = ({ content, level, topic, on
   // Divide a frase na lacuna para desenhar o campo de digitação no
   // lugar exato do "____", em vez de jogar o input embaixo do texto.
   const [before, after] = item.sentence.split(/_{2,}/);
+  const total = items.length;
+  const largura = Math.max(4, (item.answer || '').length + 2, typed.length + 1);
 
   return (
-    <div className="w-full max-w-3xl mx-auto p-4 md:p-6 pb-40 animate-fade-in">
-      {guide && <GuideReaction guide={guide} userName={userName || ''} event={reaction} />}
-
-      <div className="flex justify-between items-start mb-8">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-gray-500 uppercase tracking-widest bg-[#2a2a2a] px-3 py-1 rounded-lg border border-white/5">
-            <span className="text-[#f7931e]">{level}</span>
-            <span className="opacity-30">•</span>
-            <span>Escrita</span>
-            <span className="opacity-30">•</span>
-            <span className="truncate max-w-[120px] md:max-w-[220px]">{topic}</span>
-          </div>
-          <button onClick={onHome} className="text-gray-400 hover:text-white flex items-center gap-1 text-xs mt-1 transition-colors"><Home className="w-3.5 h-3.5" /> Sair</button>
+    <div className="v2 v2-ex">
+      <header className="v2-ex__topo">
+        <button type="button" className="v2-redondo" aria-label="Sair do exercício" onClick={onHome}><X className="w-5 h-5" /></button>
+        <div className="v2-ex__progresso" role="progressbar" aria-label="Progresso do exercício" aria-valuemin={0} aria-valuemax={total} aria-valuenow={idx + (checked ? 1 : 0)}>
+          <span style={{ width: `${((idx + (checked ? 1 : 0)) / total) * 100}%` }} />
         </div>
-        <div className="text-[#f7931e] font-black uppercase tracking-widest text-xs pt-1">{idx + 1} de {items.length}</div>
-      </div>
+        <span className="v2-ex__conta">{idx + 1}/{total}</span>
+      </header>
 
-      {/* Barra de progresso do exercício */}
-      <div className="h-2 w-full bg-[#333333] rounded-full overflow-hidden border border-white/5 mb-8">
-        <div className="h-full bg-[#f7931e] transition-all duration-500" style={{ width: `${((idx + (checked ? 1 : 0)) / items.length) * 100}%` }} />
-      </div>
+      <p className="v2-ex__rotulo">Escrita, {topic ? `${topic}, ` : ''}nível {level}</p>
 
-      <div className="bg-[#2a2a2a] rounded-[2.5rem] border border-white/5 p-6 md:p-10 shadow-xl">
-        <p className="text-[10px] font-black text-[#f7931e] uppercase tracking-widest mb-6 flex items-center gap-2">
-          <PenLine className="w-3.5 h-3.5" /> Complete a frase
-        </p>
-
-        <div className="text-xl md:text-2xl font-bold text-white leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-4">
-          <span>{before}</span>
-          <input
-            ref={inputRef}
-            autoFocus
-            value={typed}
-            disabled={checked}
+      <section className="v2-ex__pergunta">
+        <h1 className="v2-ex__enunciado v2-lacuna">
+          {before}
+          <label htmlFor="v2-lacuna" className="v2-visualmente-oculto">Palavra que falta</label>
+          <input id="v2-lacuna" ref={inputRef} autoFocus value={typed} disabled={checked}
             onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { checked ? handleNext() : handleCheck(); } }}
-            placeholder="..."
-            className={`min-w-[7rem] max-w-full px-4 py-2 rounded-xl bg-[#222222] border-2 text-center font-black outline-none transition-all ${
-              !checked ? 'border-[#f7931e]/50 focus:border-[#f7931e] text-white'
-                : wasCorrect ? 'border-green-500 text-green-400 bg-green-500/10'
-                : 'border-red-500 text-red-400 bg-red-500/10'
-            }`}
-            style={{ width: `${Math.max(7, typed.length + 3)}ch` }}
-          />
-          <span>{after}</span>
-        </div>
-
-        {/* Ajudas: dica em PT (antes) e tradução (depois de responder) */}
-        <div className="flex flex-wrap gap-2 mt-8">
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checked ? handleNext() : handleCheck(); } }}
+            autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+            className={`v2-lacuna__campo${checked ? (wasCorrect ? ' v2-lacuna__campo--certo' : ' v2-lacuna__campo--errado') : ''}`}
+            style={{ width: `${largura}ch` }} />
+          {after}
+        </h1>
+        <p className="v2-suave" style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Digite a palavra que falta.</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {!checked && item.hintPT && (
-            <button onClick={() => setShowHint(h => !h)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#444444] text-gray-400 hover:text-white transition-all">
-              <Lightbulb className="w-3.5 h-3.5" /> {showHint ? 'Ocultar dica' : 'Ver dica'}
-            </button>
+            <button type="button" className="v2-chip" aria-expanded={showHint} onClick={() => setShowHint(v => !v)}><Lightbulb className="w-4 h-4" /> {showHint ? 'Esconder dica' : 'Ver dica'}</button>
           )}
           {item.translationPT && (
-            <button onClick={() => setShowTranslation(t => !t)} className="flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#444444] text-gray-400 hover:text-white transition-all">
-              <Languages className="w-3.5 h-3.5" /> Tradução
-            </button>
+            <button type="button" className="v2-chip" aria-expanded={showTranslation} onClick={() => setShowTranslation(v => !v)}><Languages className="w-4 h-4" /> {showTranslation ? 'Esconder tradução' : 'Traduzir frase'}</button>
           )}
         </div>
-
-        {showHint && !checked && (
-          <div className="mt-4 p-4 bg-[#222222] rounded-2xl border border-[#f7931e]/20 text-[#f7931e]/90 text-sm italic animate-pop">{item.hintPT}</div>
+        {showHint && !checked && <p className="v2-ex__traducao" style={{ marginTop: 0 }}>{item.hintPT}</p>}
+        {showTranslation && <p className="v2-ex__traducao" style={{ marginTop: 0 }}>{item.translationPT}</p>}
+        {!checked && (
+          <button type="button" className="v2-botao v2-botao--principal v2-botao--largo v2-lacuna__conferir" style={{ height: 54, fontSize: 17 }} disabled={!typed.trim()} onClick={handleCheck}>
+            Conferir
+          </button>
         )}
-        {showTranslation && (
-          <div className="mt-4 p-4 bg-[#222222] rounded-2xl border border-white/10 text-gray-300 text-sm italic animate-pop">{item.translationPT}</div>
-        )}
+        {checked && <div aria-hidden="true" className="v2-ex__respiro" />}
+      </section>
 
-        {checked && (
-          <div className={`mt-6 p-5 rounded-2xl border-2 animate-pop ${wasCorrect ? 'bg-green-500/10 border-green-500/40' : 'bg-red-500/10 border-red-500/40'}`}>
-            <div className="flex items-center gap-3 mb-2">
-              {wasCorrect ? <Check className="w-5 h-5 text-green-400" /> : <X className="w-5 h-5 text-red-400" />}
-              <span className={`font-black uppercase tracking-widest text-xs ${wasCorrect ? 'text-green-400' : 'text-red-400'}`}>
-                {wasCorrect ? 'Correto!' : 'Quase lá'}
-              </span>
+      {checked && (
+        <div className={`v2-ex__retorno ${wasCorrect ? 'v2-ex__retorno--certo' : 'v2-ex__retorno--errado'}`} role="status">
+          <div className="v2-ex__retorno-caixa">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <img src="/fred/fred-perfil-rosto.webp" alt="" className="v2-ex__fred" />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="v2-ex__veredito">{wasCorrect ? (streaks.current.correct >= 3 ? `Isso! ${streaks.current.correct} seguidas` : 'Isso!') : 'Quase'}</div>
+                <div className="v2-suave" style={{ fontSize: 14, fontWeight: 600 }}>
+                  {wasCorrect ? (item.alternatives?.length ? `Também vale: ${item.alternatives.join(', ')}` : 'Resposta certa') : <>A certa era “{item.answer}”</>}
+                </div>
+              </div>
             </div>
-            {!wasCorrect && (
-              <p className="text-sm text-gray-300 leading-relaxed">
-                A resposta é <span className="font-black text-white bg-white/10 px-2 py-0.5 rounded">{item.answer}</span>
-                {item.alternatives && item.alternatives.length > 0 && (
-                  <span className="text-gray-400"> (também vale: {item.alternatives.join(', ')})</span>
-                )}
-              </p>
+            {!wasCorrect && item.alternatives && item.alternatives.length > 0 && (
+              <div className="v2-ex__explicacao">Também vale: {item.alternatives.join(', ')}.</div>
             )}
-            {wasCorrect && item.alternatives && item.alternatives.length > 0 && (
-              <p className="text-xs text-gray-400">Outra forma correta: {item.alternatives.join(', ')}</p>
-            )}
+            {!wasCorrect && item.hintPT && <div className="v2-ex__explicacao">{item.hintPT}</div>}
+            <button type="button" onClick={handleNext} className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 54, fontSize: 17 }} autoFocus>
+              {isLast ? 'Ver resultado' : 'Continuar'}
+            </button>
           </div>
-        )}
-      </div>
-
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-[#1a1a1a]/90 border-t border-[#333333] flex justify-center backdrop-blur z-[100]">
-        {!checked ? (
-          <button onClick={handleCheck} disabled={!typed.trim()}
-            className={`px-12 py-4 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center gap-3 transition-all active:scale-95 ${typed.trim() ? 'bg-[#f7931e] text-[#222222] shadow-xl shadow-[#f7931e]/20' : 'bg-[#333333] text-gray-600 cursor-not-allowed'}`}>
-            <Check className="w-4 h-4" /> Conferir
-          </button>
-        ) : (
-          <button onClick={handleNext}
-            className="px-12 py-4 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center gap-3 bg-[#f7931e] text-[#222222] shadow-xl shadow-[#f7931e]/20 transition-all active:scale-95">
-            {isLast ? 'Finalizar Atividade' : 'Próxima Frase'}
-            {isLast ? <Sparkles className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

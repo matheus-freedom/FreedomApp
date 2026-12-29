@@ -762,7 +762,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !(activeTab && state.status !== 'challenges') /* telas novas das abas têm o próprio topo; Games ainda usa o da v1 */ && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results'].includes(state.status) && !(activeTab && state.status !== 'challenges') /* telas novas das abas têm o próprio topo; Games ainda usa o da v1 */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {showDailyLimitModal && (
@@ -844,7 +844,18 @@ const App: React.FC = () => {
         </div>
       )}
       {state.status === 'loading' && (
-        <div className="fixed inset-0 z-[150] bg-[#222222]/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center"><Loader2 className="w-20 h-20 text-[#f7931e] animate-spin mb-6" /><h3 className="text-2xl font-black text-[#f7931e] mb-2 uppercase tracking-tighter">Loading...</h3><p className="text-gray-400 max-w-xs text-sm font-medium">Please wait a moment.</p></div>
+        // Tela "Gerando" da v2: o Fred prepara o exercício (geração por IA leva alguns segundos).
+        <div className="v2 v2-gerando" role="status" aria-live="polite">
+          <img src="/fred/fred-professor.webp" alt="" className="v2-gerando__fred" />
+          {/* 'loading' serve para três momentos: abrir o app, gerar um exercício e salvar o resultado. */}
+          <h3 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>
+            {state.content ? 'Salvando seu resultado' : state.theme ? 'O Fred está preparando seu exercício' : 'Carregando'}
+          </h3>
+          <p className="v2-suave" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.5, maxWidth: 300 }}>
+            {!state.content && state.theme ? `${state.theme === Theme.Reading ? 'Leitura' : state.theme}${state.level ? `, nível ${state.level}` : ''}. Leva alguns segundos.` : 'Só um instante.'}
+          </p>
+          <span className="v2-gerando__barra" aria-hidden="true"><span /></span>
+        </div>
       )}
       {state.status === 'error' && (
         <div className="max-w-md mx-auto mt-20 p-8 bg-[#333333] border-2 border-red-500/30 rounded-3xl text-center animate-pop"><AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" /><p className="text-gray-400 mb-6">{state.errorMessage}</p>
@@ -1092,6 +1103,11 @@ const App: React.FC = () => {
               setState(p => ({ ...p, status: screen, resumeProgress: null }));
             }}
             onHome={handleExitActivity}
+            onPracticeMore={() => {
+              isStartingRef.current = false;
+              if (state.user) clearDraft(state.user.userId);
+              setState(prev => ({ ...prev, status: 'selection', content: null, newTierReached: null, resumeProgress: null }));
+            }}
             xpGained={state.lastXpGained}
             frGained={state.lastFrGained}
             wasRepeat={state.lastWasRepeat}
