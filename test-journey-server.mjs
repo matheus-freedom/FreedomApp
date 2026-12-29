@@ -179,5 +179,21 @@ check('Jornadas diferentes não roubam XP uma da outra',
 check('Prática livre ignora maiúsculas e espaços no tópico',
   freeSig === aw.signatureOf({ type: 'quiz', level: 'A1', theme: 'Gramática', topic: '  VERBO TO BE  ' }));
 
+// ── Contextos variados (29/12) ───────────────────────────────
+const ctxLib = require('./netlify/functions/lib/contextos.js');
+const trab = new Set(ctxLib.BANCO.publicos.adultos.trabalho);
+const bizReq = jc.buildRequest({ journeyId: 'business', seasonIndex: 1, node: jc.buildSeasonNodes('business', 1)[2], kind: 'reading' });
+check('Business usa só situações de trabalho', [...trab].some(t => bizReq.system.includes(t)));
+const youngReq = jc.buildRequest({ journeyId: 'young', seasonIndex: 0, node: jc.buildSeasonNodes('young', 0)[1], kind: 'listening' });
+check('Young fala com crianças ou adolescentes', /Audience: (children|teenagers)/.test(youngReq.system));
+const sitDe = (r) => (r.system.match(/Situation for this activity: ([^.]+)/) || [])[1];
+const n0 = jc.buildSeasonNodes('freedom', 1);
+check('Mesma posição gera sempre o mesmo contexto',
+  sitDe(jc.buildRequest({ journeyId: 'freedom', seasonIndex: 1, node: n0[4], kind: 'reading' })) === sitDe(jc.buildRequest({ journeyId: 'freedom', seasonIndex: 1, node: n0[4], kind: 'reading' })));
+const sits = new Set(n0.filter(n => n.kinds.includes('reading')).slice(0, 12).map(n => sitDe(jc.buildRequest({ journeyId: 'freedom', seasonIndex: 1, node: n, kind: 'reading' }))));
+check('Steps vizinhos variam o contexto (12 Steps, 9+ situações)', sits.size >= 9, `(${sits.size})`);
+check('Prompt manda evitar coworking e Buenos Aires', /AVOID these overused contexts: .*coworking.*Buenos Aires/.test(bizReq.system));
+check('Nenhum prompt sugere os cenários antigos', !/Cenário sugerido/.test(bizReq.system + youngReq.system));
+
 console.log(`\n${fail === 0 ? '✅' : '❌'} ${pass} passaram, ${fail} falharam\n`);
 process.exit(fail === 0 ? 0 : 1);

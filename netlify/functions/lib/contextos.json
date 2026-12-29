@@ -1,0 +1,159 @@
+{
+  "_sobre": "Banco de contextos para variar as histórias dos exercícios (pedido de 29/12: a Freedom atende todos os públicos, não só Business, e os alunos cansaram de coworking, Buenos Aires, Montevidéu e ônibus noturno). Usado pelo front (Praticar) e pelas functions (Jornada e nivelamento). Para acrescentar contextos, basta pôr frases novas nas listas.",
+  "versao": 1,
+  "evitar": [
+    "coworking spaces", "digital nomads", "night buses", "Buenos Aires", "Montevideo", "food trucks",
+    "startups", "rooftop gardens", "beach kiosks", "family bakeries", "hostels in Cusco", "working from home"
+  ],
+  "formatos": [
+    "a dialogue between two people", "a short story told in the past", "a text message conversation",
+    "an email", "a blog post", "a short news article", "a diary entry", "a product or place review",
+    "a podcast or radio segment", "a set of instructions", "an interview", "a social media post with comments",
+    "a voice message", "a short announcement", "a letter"
+  ],
+  "lugares": [
+    "Belo Horizonte", "Salvador", "Manaus", "Curitiba", "Recife", "Goiânia", "Natal", "Belém",
+    "Toronto", "Vancouver", "Dublin", "Edinburgh", "Manchester", "Sydney", "Auckland", "Cape Town",
+    "Chicago", "New Orleans", "San Francisco", "Miami", "Boston", "Orlando", "Lisbon", "Porto",
+    "Tokyo", "Seoul", "Singapore", "Mexico City", "Lima", "Santiago", "Barcelona", "Berlin",
+    "Amsterdam", "Prague", "Nairobi", "Marrakech", "Reykjavik", "Montreal", "Melbourne", "Galway",
+    "a small town in the countryside", "a beach town", "a big city", "a village in the mountains", "an island"
+  ],
+  "publicos": {
+    "criancas": {
+      "_idade": "7 a 12 anos",
+      "escola": [
+        "a class trip to a science museum", "the first day at a new school", "a group project about planets",
+        "a spelling contest at school", "a lost lunchbox at school", "a school play rehearsal",
+        "choosing a book at the school library", "a rainy day during break time", "a class pet that escaped",
+        "a sports day at school", "making a poster for the school fair", "a substitute teacher's first day"
+      ],
+      "familia_casa": [
+        "helping grandpa in the garden", "a family movie night", "cleaning a messy bedroom",
+        "a new baby brother or sister", "cooking pancakes with mom or dad", "a family game night",
+        "a power cut at home in the evening", "a visit to cousins on the weekend", "building a blanket fort"
+      ],
+      "animais": [
+        "convincing parents to adopt a puppy", "a visit to a farm", "a lost cat in the neighborhood",
+        "feeding ducks at the park", "a trip to the aquarium", "taking care of a friend's hamster",
+        "a dog that learns a new trick", "a bird nest outside the window", "a day at a wildlife sanctuary"
+      ],
+      "brincadeiras": [
+        "a treasure hunt in the backyard", "learning to ride a bike", "a kite flying afternoon",
+        "a sleepover with friends", "building a sandcastle", "a hide-and-seek game that goes wrong",
+        "a lemonade stand", "a board game tournament with friends", "a magic show for the family"
+      ],
+      "festas_datas": [
+        "planning a birthday party", "a costume party", "the last day before summer holidays",
+        "a surprise for a teacher", "a neighborhood picnic", "a holiday trip to the grandparents"
+      ],
+      "imaginacao": [
+        "a robot that helps with homework", "a talking tree in the park", "a trip to the moon in a dream",
+        "a dragon who is afraid of the dark", "a map found in an old book", "a toy that comes to life at night"
+      ]
+    },
+    "adolescentes": {
+      "_idade": "13 a 17 anos",
+      "escola": [
+        "studying for a hard exam", "a group project where one person does nothing", "a debate club competition",
+        "choosing subjects for next year", "a school trip abroad", "a science fair project that fails at the last minute",
+        "a new student who doesn't speak the language", "organizing the school's charity event"
+      ],
+      "amigos": [
+        "planning a weekend with friends", "a misunderstanding in a group chat", "making a new friend at a summer course",
+        "a friend who moved to another country", "deciding what movie to watch together", "a surprise birthday for a best friend"
+      ],
+      "games_internet": [
+        "a gaming tournament online", "starting a YouTube channel", "a viral video in the school",
+        "learning to code a simple game", "too much screen time and a deal with parents", "a fake news story shared by a friend",
+        "a podcast about favorite series"
+      ],
+      "esportes": [
+        "trying out for the school team", "a skateboard competition", "a volleyball match that goes to the last point",
+        "training for a 5K run", "a surf lesson for beginners", "a football final between two schools"
+      ],
+      "musica_arte": [
+        "a talent show at school", "forming a band with friends", "a first concert", "a street art project",
+        "learning guitar with online videos", "a photography contest"
+      ],
+      "intercambio": [
+        "the first week with a host family in Canada", "a summer English course in Ireland",
+        "trying strange food at a host family's dinner", "getting lost on the first day of an exchange program",
+        "a video call with parents during an exchange"
+      ],
+      "primeiras_responsabilidades": [
+        "a first part-time job at an ice cream shop", "saving money for new sneakers", "babysitting a neighbor's kids",
+        "volunteering at an animal shelter", "learning to cook dinner for the family", "planning a trip alone for the first time"
+      ]
+    },
+    "adultos": {
+      "_idade": "adultos",
+      "dia_a_dia": [
+        "a problem with the internet provider", "a busy morning before work", "returning a product to a store",
+        "a misunderstanding with a delivery", "neighbors organizing a street party", "renovating a small kitchen",
+        "a car that won't start", "a long line at the bank", "choosing a new phone plan", "a noisy neighbor",
+        "moving to a new apartment", "a day without electricity", "joining a gym", "a lost wallet"
+      ],
+      "familia_amigos": [
+        "planning a wedding anniversary", "a family reunion after many years", "teaching a parent to use video calls",
+        "a friend's surprise party", "raising a teenager", "a weekend visit from in-laws", "adopting a rescue dog",
+        "an old friend who calls after ten years"
+      ],
+      "saude_bem_estar": [
+        "a first appointment with a new doctor", "starting to run after a long break", "trying to sleep better",
+        "a yoga class for beginners", "a cooking class for healthy meals", "a dentist appointment", "a sprained ankle"
+      ],
+      "lazer_cultura": [
+        "a book club meeting", "a concert that got canceled", "learning to paint", "a pottery workshop",
+        "a film festival", "a cooking competition on TV", "a museum night", "a weekend camping trip",
+        "a photography walk in the city", "a stand-up comedy night", "a board game café"
+      ],
+      "comida": [
+        "a dinner party where the food burns", "a cooking class abroad", "a new restaurant with bad reviews",
+        "a family recipe passed down", "a picnic in the park", "a street food tour", "baking bread for the first time"
+      ],
+      "esportes": [
+        "a marathon training plan", "a five-a-side football league", "learning to swim as an adult",
+        "a cycling trip", "a tennis match between friends", "a climbing gym"
+      ],
+      "tecnologia": [
+        "a phone that breaks before a trip", "a smart home that misunderstands commands", "a scam message",
+        "learning to use an AI assistant", "a video call that keeps freezing", "backing up old family photos"
+      ],
+      "cidade_natureza": [
+        "a community garden", "a beach cleanup", "a storm that closes the roads", "a new bike lane in the city",
+        "recycling rules in a new neighborhood", "a hiking trail with a wrong turn", "a heat wave"
+      ],
+      "viagem": [
+        "a lost suitcase at the airport", "a missed connecting flight", "checking into a hotel with a problem",
+        "renting a car in another country", "asking for directions in a city", "a road trip with friends",
+        "a cruise that changes its route", "a museum tour with a funny guide", "booking a tour that is not what it looked like",
+        "getting sick during a trip", "a train strike during a vacation", "a ferry ride to an island"
+      ],
+      "estudar_fora": [
+        "applying to a university abroad", "the first class at a foreign university", "a scholarship interview",
+        "sharing a student flat with roommates", "an English course in Malta", "a group presentation in English",
+        "a student visa appointment", "a part-time job while studying abroad"
+      ],
+      "morar_fora": [
+        "opening a bank account in a new country", "renting an apartment abroad", "a job interview in another country",
+        "making friends after moving abroad", "the first winter in a cold country", "registering kids in a new school abroad",
+        "learning the rules of a new neighborhood", "explaining Brazilian food to new friends", "visiting the doctor in a new country"
+      ],
+      "trabalho": [
+        "a team meeting about a delayed project", "a client who changes the order at the last minute",
+        "a job interview", "onboarding a new colleague", "a presentation that goes wrong", "asking for a raise",
+        "a misunderstanding in a work email", "planning a company event", "a supplier who misses a deadline",
+        "a performance review", "a business trip to another country", "a negotiation with a new partner",
+        "launching a new product", "a customer complaint", "a remote team in three time zones"
+      ]
+    }
+  },
+  "jornadas": {
+    "freedom": ["adultos.dia_a_dia", "adultos.familia_amigos", "adultos.saude_bem_estar", "adultos.lazer_cultura", "adultos.comida", "adultos.esportes", "adultos.tecnologia", "adultos.cidade_natureza", "adultos.viagem", "adultos.estudar_fora", "adultos.morar_fora", "adultos.trabalho"],
+    "business": ["adultos.trabalho"],
+    "young": ["adolescentes.escola", "adolescentes.amigos", "adolescentes.games_internet", "adolescentes.esportes", "adolescentes.musica_arte", "adolescentes.intercambio", "adolescentes.primeiras_responsabilidades", "criancas.escola", "criancas.animais", "criancas.familia_casa"],
+    "traveler": ["adultos.viagem", "adultos.estudar_fora", "adultos.morar_fora", "adultos.comida", "adultos.lazer_cultura"],
+    "nivelamento": ["adultos.dia_a_dia", "adultos.lazer_cultura", "adultos.comida", "adultos.esportes", "adultos.cidade_natureza", "adultos.viagem", "adolescentes.escola", "adolescentes.esportes", "criancas.animais"]
+  }
+}

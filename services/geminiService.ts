@@ -3,6 +3,7 @@ import {
   WritingFeedback, StudyPlanInput, StudyPlan, StudyWeek,
   StudyDay, StudyTask, GuideCharacter, ChatMessage
 } from '../types';
+import { blocoContextoPratica } from './contextos';
 import { db, auth } from './firebase';
 import { deepFixEscapedText } from '../textFix';
 import { deepShuffleQuestions } from '../shuffleOptions';
@@ -75,16 +76,6 @@ const NAME_POOL = [
   'Rocío', 'Facundo', 'Gabriela', 'Ignacio', 'Antonella', 'Tomás', 'Selena', 'Hugo',
 ];
 
-// Cenários, para o contexto não cair sempre em "Londres / biblioteca".
-const SETTING_POOL = [
-  'a coworking space in São Paulo', 'a night bus in Buenos Aires', 'a food truck festival in Austin',
-  'a rooftop garden in Bogotá', 'a hardware store in Chicago', 'a beach kiosk in Recife',
-  'a mountain hostel in Cusco', 'a recording studio in Los Angeles', 'a farmers market in Guadalajara',
-  'a startup office in Florianópolis', 'a train station in Seattle', 'a family bakery in Montevideo',
-  'a dive shop in Fortaleza', 'a university lab in Boston', 'a car repair shop in Medellín',
-  'a community radio in Porto Alegre', 'a ski lodge in Denver', 'a bookshop in Santiago',
-];
-
 const pickRandom = <T,>(arr: T[], n: number): T[] => {
   const copy = [...arr];
   const out: T[] = [];
@@ -95,13 +86,14 @@ const pickRandom = <T,>(arr: T[], n: number): T[] => {
 };
 
 // Bloco de instrução com o elenco sorteado desta geração.
-const buildVarietyInstruction = (): string => {
+// O contexto vem de services/contextos.ts (banco compartilhado com as
+// functions, com situações por idade e sem repetir as últimas vistas).
+const buildVarietyInstruction = (theme?: Theme): string => {
   const names = pickRandom(NAME_POOL, 6);
-  const setting = pickRandom(SETTING_POOL, 1)[0];
   return `VARIEDADE OBRIGATÓRIA DE PERSONAGENS E CENÁRIO:
 - Se o conteúdo tiver personagens, use SOMENTE nomes desta lista: ${names.join(', ')}.
 - É PROIBIDO usar os nomes Sarah, Mark, Leo, John, Mary, Anna, Emily, Michael, Tom e David — já aparecem demais na plataforma.
-- Ambiente sugerido para o contexto: ${setting}. Adapte ao tópico quando fizer sentido.
+${blocoContextoPratica(theme)}
 - Misture naturalmente personagens de origens diferentes (americana, brasileira, latina).`;
 };
 
@@ -232,7 +224,7 @@ export const generateQuizContent = async (
       config: {
         systemInstruction: `Professor Freedom. Gere atividade de ${theme} sobre ${subTopic} para nível ${level}. Explicações em PT-BR.
 
-${buildVarietyInstruction()}`,
+${buildVarietyInstruction(theme)}`,
         responseMimeType: "application/json",
         responseSchema: QUIZ_SCHEMA,
       },

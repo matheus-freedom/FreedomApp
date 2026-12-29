@@ -34,6 +34,7 @@ const { resolvePosition, canAccess, buildSeasonNodes, LEVELS } = require("./lib/
 const { signBankId } = require("./lib/journey-sign");
 const { AUDIO_VERSION } = require("./lib/tts-speakers");
 const { shuffleQuestion } = require("./lib/shuffle");
+const { escolherContexto, blocoContexto, chavesDaJornada } = require("./lib/contextos");
 
 const MODEL = "gemini-3.5-flash";
 const QUESTIONS_PER_QUIZ = 10;
@@ -84,18 +85,15 @@ const NAME_POOL = [
   "Santiago", "Valentina", "Mateo", "Lucía", "Joaquín", "Camilo", "Ximena", "Emiliano", "Daniela", "Nicolás", "Paloma",
   "Esteban", "Mariana", "Andrés", "Rocío", "Facundo", "Gabriela", "Ignacio", "Antonella", "Tomás", "Selena", "Hugo",
 ];
-const SETTING_POOL = {
-  freedom: ["a coworking space in São Paulo", "a night bus in Buenos Aires", "a food truck festival in Austin", "a rooftop garden in Bogotá", "a beach kiosk in Recife", "a farmers market in Guadalajara", "a train station in Seattle", "a family bakery in Montevideo", "a university lab in Boston", "a community radio in Porto Alegre"],
-  business: ["a startup office in Florianópolis", "a logistics company in Rotterdam", "a marketing agency in Chicago", "a bank branch in Lisbon", "a factory in Monterrey", "a consulting firm in Toronto", "a hotel chain headquarters in Miami", "a software company in Dublin", "a trade fair in Frankfurt", "a call center in Manila"],
-  young: ["a school in Curitiba", "a skate park in Los Angeles", "a summer camp in Canada", "a gaming tournament in Seoul", "a science fair in Belo Horizonte", "a football academy in Madrid", "a music club at school in Dublin", "a zoo in San Diego", "a library in Toronto", "a birthday party in Rio"],
-  traveler: ["an airport in Lisbon", "a hostel in Cusco", "a night train to Vienna", "a beach resort in Cancún", "a street market in Bangkok", "a ski lodge in Denver", "a ferry in Greece", "a tourist office in Dublin", "a car rental desk in Sydney", "a mountain trail in Patagonia"],
-};
 const pick = (arr, n) => { const c = [...arr], o = []; while (o.length < n && c.length) o.push(c.splice(Math.floor(Math.random() * c.length), 1)[0]); return o; };
 
-const varietyBlock = (journeyId) => `VARIEDADE OBRIGATÓRIA:
+// Contexto: vem de lib/contextos.json (centenas de situações por público).
+// A semente é a posição do exercício, então Steps vizinhos caem em
+// situações diferentes e a mesma posição gera sempre o mesmo contexto.
+const varietyBlock = (journeyId, semente, kind) => `VARIEDADE OBRIGATÓRIA:
 - Se houver personagens, use SOMENTE nomes desta lista: ${pick(NAME_POOL, 6).join(", ")}.
 - PROIBIDO usar: Sarah, Mark, Leo, John, Mary, Anna, Emily, Michael, Tom, David.
-- Cenário sugerido: ${pick(SETTING_POOL[journeyId] || SETTING_POOL.freedom, 1)[0]}. Adapte ao tópico quando fizer sentido.`;
+${blocoContexto(escolherContexto({ chaves: chavesDaJornada(journeyId), semente, formato: kind === "reading" || kind === "listening" }))}`;
 
 // ── Schemas de resposta (JSON estruturado) ────────────────────
 const QUESTION_SCHEMA = {
@@ -148,7 +146,7 @@ const buildRequest = ({ journeyId, seasonIndex, node, kind }) => {
   const sys = `Você é o professor-autor da Freedom, escola brasileira de inglês. Está escrevendo a trilha "Journey to Fluency".
 JORNADA: ${style}
 ${COMMON_RULES(level)}
-${varietyBlock(journeyId)}`;
+${varietyBlock(journeyId, `${journeyId}_s${seasonIndex}_n${node.index}_${kind}`, kind)}`;
 
   if (kind === "grammar") {
     const isReview = node.type === "review";

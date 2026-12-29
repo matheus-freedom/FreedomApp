@@ -47,6 +47,7 @@ import { saveDraft, loadDraft, updateDraftProgress, clearDraft, DraftScreen } fr
 import { tracker } from './services/tracker';
 import HomeScreen from './v2/HomeScreen';
 import TabBar, { V2Tab } from './v2/TabBar';
+import { definirAlunoContexto } from './services/contextos';
 import SideNav from './v2/SideNav';
 import PracticeScreen from './v2/PracticeScreen';
 import JourneyMap from './v2/JourneyMap';
@@ -725,6 +726,12 @@ const App: React.FC = () => {
   // volta. No Início, voltar sai do app, como em qualquer aplicativo.
   // Antes o app não usava o histórico do navegador, e o voltar do
   // Android fechava o app no meio de um exercício.
+  // Idade do aluno → público dos contextos dos exercícios (criança,
+  // adolescente ou adulto). Ver services/contextos.ts.
+  useEffect(() => {
+    definirAlunoContexto(state.user?.userId || null, (state.user as any)?.age || null);
+  }, [state.user?.userId, (state.user as any)?.age]);
+
   // Uma tela da v2 pode tratar o voltar por dentro (ex.: Praticar no
   // passo do assunto volta para as habilidades sem sair da aba).
   const backOverride = useRef<(() => boolean) | null>(null);
