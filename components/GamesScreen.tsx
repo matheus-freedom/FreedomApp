@@ -66,8 +66,6 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
 
   useEffect(() => { refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Ao sair da aba, a música para.
-  useEffect(() => () => { gameAudio.play(null); }, []);
-  useEffect(() => { if (view.kind === 'hub' || view.kind === 'duel' || view.kind === 'league') gameAudio.play('lobby'); }, [view.kind]);
 
   const openRoom = (r: GameRoom) => setView({ kind: 'room', id: r.id, seed: r });
   const backToHub = () => { setView({ kind: 'hub' }); refresh(); };

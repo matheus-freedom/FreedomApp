@@ -46,7 +46,7 @@ const QuizPlay: React.FC<Props> = ({ room, uid, accept }) => {
     const until = Math.max(0, startsAt - Date.now());
     [3, 2, 1].forEach((s) => { const at = until - s * 1000; if (at > 0) ts.push(window.setTimeout(() => gameAudio.fx('countdown'), at)); });
     ts.push(window.setTimeout(() => { gameAudio.fx('go'); if (q.cat === 'listening' && q.audio && !presenterMuteTts) speak(q.audio); }, until));
-    return () => { ts.forEach(clearTimeout); window.speechSynthesis?.cancel(); gameAudio.duck(false); };
+    return () => { ts.forEach(clearTimeout); window.speechSynthesis?.cancel(); };
   }, [q.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const secs = Math.ceil(leftMs / 1000);
@@ -212,8 +212,6 @@ const speak = (text: string) => {
   if (v) u.voice = v;
   u.lang = 'en-US';
   u.rate = 0.9;
-  u.onstart = () => gameAudio.duck(true);
-  u.onend = () => gameAudio.duck(false);
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);
 };

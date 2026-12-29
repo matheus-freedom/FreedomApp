@@ -19,13 +19,6 @@ interface Props { roomId: string; seed?: GameRoom | null; uid: string; onExit: (
 const GameRoomScreen: React.FC<Props> = ({ roomId, seed, uid, onExit, onOpenRoom }) => {
   const { room, missing, accept } = useRoom(roomId, uid, seed);
 
-  // Trilha: saguão animado; quiz acelerado; desenho tranquilo.
-  useEffect(() => {
-    if (!room) return;
-    if (room.status === 'lobby') gameAudio.play('lobby');
-    else if (room.status === 'playing') gameAudio.play(room.game === 'quiz' ? 'quiz' : 'draw');
-  }, [room?.status, room?.game]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Removido pelo host ou sala encerrada.
   const kicked = !!room?.kicked?.includes(uid);
   useEffect(() => {

@@ -20,7 +20,6 @@ const Podium: React.FC<Props> = ({ room, uid, onExit, onOpenRoom }) => {
   const won = !solo && reward?.place === 1;
 
   useEffect(() => {
-    gameAudio.play(null);
     gameAudio.fx(solo || (mine && mine.place <= 3) ? 'fanfare' : 'reveal');
     if (reward && reward.fr > 0) setTimeout(() => gameAudio.fx('coin'), 1300);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

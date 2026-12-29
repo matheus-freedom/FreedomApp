@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Music, Music2, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { gameAudio } from '../../services/gameAudio';
 
 // ════════════════════════════════════════════════════════════════
@@ -116,20 +116,16 @@ export const GameStyles: React.FC = () => {
 export const useAudioPrefs = () => {
   const snap = useSyncExternalStore(
     (cb) => gameAudio.subscribe(cb),
-    () => `${gameAudio.music}|${gameAudio.sfx}`,
+    () => `${gameAudio.sfx}`,
   );
-  const [music, sfx] = snap.split('|').map((v) => v === 'true');
-  return { music, sfx };
+  return { sfx: snap === 'true' };
 };
 
 export const SoundToggles: React.FC<{ compact?: boolean }> = ({ compact }) => {
-  const { music, sfx } = useAudioPrefs();
+  // Só efeitos: a trilha de fundo foi retirada (ver services/gameAudio.ts).
+  const { sfx } = useAudioPrefs();
   return (
     <div className="flex items-center gap-2">
-      <button className="gz-btn gz-btn-ghost gz-btn-sm" onClick={() => gameAudio.setMusic(!music)}
-        aria-label={music ? 'Desligar música' : 'Ligar música'} title={music ? 'Desligar música' : 'Ligar música'}>
-        {music ? <Music className="w-4 h-4" /> : <Music2 className="w-4 h-4 opacity-50" />}{!compact && <span>{music ? 'Música' : 'Sem música'}</span>}
-      </button>
       <button className="gz-btn gz-btn-ghost gz-btn-sm" onClick={() => { gameAudio.setSfx(!sfx); if (!sfx) setTimeout(() => gameAudio.fx('pop'), 30); }}
         aria-label={sfx ? 'Desligar efeitos sonoros' : 'Ligar efeitos sonoros'} title={sfx ? 'Desligar efeitos' : 'Ligar efeitos'}>
         {sfx ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-50" />}{!compact && <span>{sfx ? 'Efeitos' : 'Mudo'}</span>}
