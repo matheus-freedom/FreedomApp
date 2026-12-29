@@ -88,7 +88,7 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
           </header>
 
           <section aria-label="Seus números" className="v2-perfil__numeros">
-            <div className="v2-perfil__numero"><FreedomIcon nome="chama" tamanho={26} /><strong>{g.streak || 0}</strong><span>{(g.streak || 0) === 1 ? 'dia de ofensiva' : 'dias de ofensiva'}</span></div>
+            <div className="v2-perfil__numero"><FreedomIcon nome="tocha" tamanho={28} /><strong>{g.streak || 0}</strong><span>{(g.streak || 0) === 1 ? 'dia de ofensiva' : 'dias de ofensiva'}</span></div>
             <div className="v2-perfil__numero"><FreedomIcon nome="raio" tamanho={26} /><strong>{xpMes.toLocaleString('pt-BR')}</strong><span>XP em {mes}</span></div>
             <div className="v2-perfil__numero"><FreedomIcon nome="moeda" tamanho={26} /><strong>{(g.frBalance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><span>Freedom Coins</span></div>
           </section>

@@ -32,7 +32,7 @@ interface PracticeScreenProps {
 const NIVEIS: Level[] = [Level.A1, Level.A2, Level.B1, Level.B2, Level.C1];
 
 const HABILIDADES: { theme: Theme; nome: string; sub: string; icon: React.ReactNode; pergunta: string; ajuda: string }[] = [
-  { theme: Theme.Grammar, nome: 'Gramática', sub: 'Regras com exemplos', icon: <FreedomIcon nome="quebra-cabeca" tamanho={30} />,
+  { theme: Theme.Grammar, nome: 'Gramática', sub: 'Regras com exemplos', icon: <FreedomIcon nome="gramatica" tamanho={30} />,
     pergunta: 'Qual ponto de gramática você quer treinar?', ajuda: 'O Fred monta as questões e explica cada resposta.' },
   { theme: Theme.Vocabulary, nome: 'Vocabulário', sub: 'Palavras por tema', icon: <FreedomIcon nome="flashcards" tamanho={30} />,
     pergunta: 'Que vocabulário você quer aprender?', ajuda: 'O Fred escolhe as palavras do tema no seu nível.' },

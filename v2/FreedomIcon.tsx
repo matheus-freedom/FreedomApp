@@ -10,10 +10,12 @@ import React from 'react';
  * do lucide, que ficam mais nítidos em tamanho pequeno.
  */
 export type IconeFreedom =
-  | 'quebra-cabeca' | 'flashcards' | 'livro' | 'fone' | 'lapis' | 'maleta'
+  | 'gramatica' | 'flashcards' | 'livro' | 'fone' | 'lapis' | 'maleta'
   | 'aviao' | 'balao' | 'microfone'
-  | 'chama' | 'coroa' | 'trofeu' | 'medalha-ouro' | 'medalha-prata' | 'medalha-bronze'
-  | 'estrela' | 'moeda' | 'raio' | 'espadas' | 'presente';
+  | 'tocha' | 'chama' | 'coroa' | 'trofeu' | 'medalha-ouro' | 'medalha-prata' | 'medalha-bronze'
+  | 'estrela' | 'moeda' | 'raio' | 'espadas' | 'presente'
+  // reserva: primeira versão da Gramática, trocada a pedido do Matheus
+  | 'quebra-cabeca';
 
 interface Props {
   nome: IconeFreedom;

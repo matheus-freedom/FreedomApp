@@ -261,7 +261,7 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
           <ChevronDown size={18} color="#A89D91" />
         </button>
         <span style={{ flex: 1 }} />
-        <span className="v2-pilula" aria-label={`Ofensiva de ${user.gamification.streak || 0} dias`}><FreedomIcon nome="chama" tamanho={20} />{user.gamification.streak || 0}</span>
+        <span className="v2-pilula" aria-label={`Ofensiva de ${user.gamification.streak || 0} dias`}><FreedomIcon nome="tocha" tamanho={26} style={{ margin: "-3px -2px" }} />{user.gamification.streak || 0}</span>
       </header>
 
       <ol className="v2-seasons" aria-label="Seasons">

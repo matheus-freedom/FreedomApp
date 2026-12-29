@@ -114,7 +114,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
         <h1 className="v2-titulo" style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {saudacao()}, {primeiroNome(user)}
         </h1>
-        <span className="v2-pilula" aria-label={`Ofensiva de ${g.streak || 0} dias`}><FreedomIcon nome="chama" tamanho={20} />{g.streak || 0}</span>
+        <span className="v2-pilula" aria-label={`Ofensiva de ${g.streak || 0} dias`}><FreedomIcon nome="tocha" tamanho={26} style={{ margin: "-3px -2px" }} />{g.streak || 0}</span>
         <span className="v2-pilula" aria-label={`${(g.frBalance || 0).toFixed(2)} Freedom Coins`}><FreedomIcon nome="moeda" tamanho={20} />{Math.floor(g.frBalance || 0)}</span>
       </header>
 

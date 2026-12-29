@@ -35,7 +35,7 @@ export const LEAGUES = [
 // `icone` é o ícone voxel exclusivo da Freedom (public/icones). O emoji fica
 // só como reserva para telas antigas que ainda não usam o FreedomIcon.
 export const CAT_META: Record<WheelSlot, { label: string; short: string; color: string; emoji: string; icone: IconeFreedom }> = {
-  grammar: { label: 'Gramática', short: 'Grammar', color: '#3b82f6', emoji: '🧩', icone: 'quebra-cabeca' },
+  grammar: { label: 'Gramática', short: 'Grammar', color: '#3b82f6', emoji: '🧩', icone: 'gramatica' },
   vocabulary: { label: 'Vocabulário', short: 'Vocab', color: '#22c55e', emoji: '📚', icone: 'flashcards' },
   reading: { label: 'Leitura', short: 'Reading', color: '#a855f7', emoji: '📖', icone: 'livro' },
   listening: { label: 'Listening', short: 'Listening', color: '#ec4899', emoji: '🎧', icone: 'fone' },
