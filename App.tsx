@@ -31,7 +31,7 @@ import FredLessonScreen from './components/FredLessonScreen';
 import ChristmasScreen from './components/christmas/ChristmasScreen';
 import ChristmasShareScreen from './components/christmas/ChristmasShareScreen';
 import ChristmasStoriesBanner from './components/christmas/ChristmasStoriesBanner';
-import { christmasApi, ChristmasContext, XmasKind, XmasTheme, XMAS_KIND_META } from './services/christmasApi';
+import { christmasApi, ChristmasContext, XmasKind, XmasTheme, XMAS_KIND_META, CHRISTMAS_ACTIVE } from './services/christmasApi';
 import { CatalogEntry, FredOrigin, findCatalogEntry, matchCatalogEntry } from './fredExplains';
 import { deepShuffleQuestions } from './shuffleOptions';
 import { loadFredDraft, leaveFredDraft } from './services/fredDraft';
@@ -817,7 +817,7 @@ const App: React.FC = () => {
         {state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <AccessRequestsBanner onOpenPanel={() => setState(p => ({ ...p, status: 'admin_panel' }))} />
         )}
-        {state.status === 'selection' && state.user && isAdminUser(state.user) && (
+        {CHRISTMAS_ACTIVE && state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <ChristmasStoriesBanner />
         )}
         {state.status === 'selection' && state.user && (
