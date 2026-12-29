@@ -5,7 +5,8 @@ import { api, periodXpOf, LeaderboardFilter } from '../services/api';
 
 // ════════════════════════════════════════════════════════════════
 // Ranking do Início da v2 (pódio aprovado em 29/12).
-// • Pódio com 2º, 1º e 3º lado a lado; abre no mês, com Semana e Ano.
+// • Pódio com 2º, 1º e 3º lado a lado; abre no mês, com Semana, Ano e
+//   Sempre (XP acumulado).
 // • Embaixo, a linha do aluno: posição, XP e quanto falta para o pódio.
 //   Se ele já está no pódio, a linha diz isso; se ainda não pontuou no
 //   período, convida a fazer um exercício.
@@ -27,6 +28,7 @@ const PERIODOS: { id: LeaderboardFilter; label: string }[] = [
   { id: 'Weekly', label: 'Semana' },
   { id: 'Monthly', label: 'Mês' },
   { id: 'Annual', label: 'Ano' },
+  { id: 'AllTime', label: 'Sempre' },
 ];
 
 const MEDALHA = ['#F2C14E', '#C9D1DA', '#D0905C'];
@@ -111,6 +113,7 @@ const RankingCard: React.FC<RankingCardProps> = ({ user }) => {
       const fim = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + (7 - dia));
       return { texto: `A semana fecha no domingo. ${faltam(diasAte(fim, agora))}`, dourado: false };
     }
+    if (periodo === 'AllTime') return { texto: 'Todo o XP acumulado desde o primeiro exercício.', dourado: false };
     return { texto: `Ranking de ${agora.getFullYear()}.`, dourado: false };
   })();
 
@@ -118,7 +121,7 @@ const RankingCard: React.FC<RankingCardProps> = ({ user }) => {
   const minhaPos = lista ? lista.findIndex(e => e.user.userId === user.userId) : -1;
   const meuXp = minhaPos >= 0 && lista ? lista[minhaPos].periodXp : 0;
   const participa = !!dados?.some(e => e.user.userId === user.userId); // admin e visitantes ficam fora
-  const nomePeriodo = periodo === 'Weekly' ? 'da semana' : periodo === 'Monthly' ? 'do mês' : 'do ano';
+  const nomePeriodo = periodo === 'Weekly' ? 'da semana' : periodo === 'Monthly' ? 'do mês' : periodo === 'Annual' ? 'do ano' : 'de todos os tempos';
 
   // Dois iguais no pódio (dois "Ana") ganham a inicial do sobrenome.
   const rotulo = (u: UserSession) => {
@@ -131,7 +134,7 @@ const RankingCard: React.FC<RankingCardProps> = ({ user }) => {
   const linhaVoce = () => {
     if (!participa || !lista) return null;
     let sub: string;
-    if (minhaPos < 0) sub = `Faça um exercício para entrar no ranking ${nomePeriodo}.`;
+    if (minhaPos < 0) sub = periodo === 'AllTime' ? 'Faça um exercício para entrar no ranking.' : `Faça um exercício para entrar no ranking ${nomePeriodo}.`;
     else if (minhaPos < 3) sub = periodo === 'Monthly' && PREMIO_DO_MES ? 'Você está no pódio. Segure a posição!' : 'Você está no pódio.';
     else {
       const terceiro = lista[2]?.periodXp || 0;
@@ -222,7 +225,7 @@ const RankingCard: React.FC<RankingCardProps> = ({ user }) => {
               </ol>
             )}
             {aberto && lista.length <= 3 && (
-              <p className="v2-suave" style={{ margin: '10px 2px 0', fontSize: 14 }}>Por enquanto, só o pódio pontuou {nomePeriodo === 'da semana' ? 'nesta semana' : nomePeriodo === 'do mês' ? 'neste mês' : 'neste ano'}.</p>
+              <p className="v2-suave" style={{ margin: '10px 2px 0', fontSize: 14 }}>{periodo === 'AllTime' ? 'Por enquanto, só o pódio tem XP.' : `Por enquanto, só o pódio pontuou ${periodo === 'Weekly' ? 'nesta semana' : periodo === 'Monthly' ? 'neste mês' : 'neste ano'}.`}</p>
             )}
 
             <button type="button" className="v2-ranking__expandir" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>

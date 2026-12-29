@@ -117,7 +117,8 @@ const getYearKey = (date: Date = new Date()): string =>
 // no meio do ano e o app foi lançado em 2026. A partir de 2027 usa o
 // yearlyXp do ano corrente; antes, o filtro "ano" mostraria o XP de
 // todos os tempos com o nome de ranking do ano.
-export type LeaderboardFilter = 'Weekly' | 'Monthly' | 'Annual';
+// 'AllTime' = "Sempre": o XP acumulado desde o primeiro exercício (pedido de 29/12).
+export type LeaderboardFilter = 'Weekly' | 'Monthly' | 'Annual' | 'AllTime';
 export const periodXpOf = (u: UserSession, filter: LeaderboardFilter, now: Date = new Date()): { xp: number; activities: number } => {
   const g = u.gamification || ({} as UserSession['gamification']);
   if (filter === 'Weekly') {
@@ -126,6 +127,7 @@ export const periodXpOf = (u: UserSession, filter: LeaderboardFilter, now: Date 
   if (filter === 'Monthly') {
     return g.lastMonthKey === getMonthKey(now) ? { xp: g.monthlyXp || 0, activities: g.monthlyActivities || 0 } : { xp: 0, activities: 0 };
   }
+  if (filter === 'AllTime') return { xp: g.xp || 0, activities: g.totalActivities || 0 };
   const year = getYearKey(now);
   if (year === '2026') return { xp: g.xp || 0, activities: g.totalActivities || 0 };
   return g.lastYearKey === year ? { xp: g.yearlyXp || 0, activities: 0 } : { xp: 0, activities: 0 };
