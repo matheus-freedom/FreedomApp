@@ -4,10 +4,12 @@ import ReactDOM from 'react-dom/client';
 import '../v2/theme.css';
 import HomeScreen from '../v2/HomeScreen';
 import TabBar, { V2Tab } from '../v2/TabBar';
+import SideNav from '../v2/SideNav';
+document.body.classList.add('v2-com-abas');
 
 const hoje = new Date().toISOString().slice(0, 10);
 const user: any = {
-  userId: 'u1', username: '@ana.souza', userName: 'Ana', fullName: 'Ana Souza', guide: 'Fred',
+  userId: 'u1', username: 'ana.souza', userName: 'Ana', fullName: 'Ana Souza', guide: 'Fred',
   gamification: { xp: 2340, frBalance: 74.3, streak: 12, dailyActivitiesCount: new URLSearchParams(location.search).get('meta') ? 1 : 0, lastActivityDate: hoje, placementResults: {}, isPro: false },
 };
 
@@ -20,6 +22,7 @@ const Preview = () => {
         onOpenJourney={() => setTab('jornada')} onOpenPractice={() => setTab('praticar')}
         onOpenFredExplains={() => {}} onOpenGames={() => setTab('games')} />
       <TabBar active={tab} onSelect={setTab} gamesBadge={2} />
+      <SideNav active={tab} onSelect={setTab} gamesBadge={2} user={user} />
     </div>
   );
 };

@@ -28,6 +28,7 @@
   --dourado: #F2C14E;
   --raio: 18px;
   --barra-abas: 72px;
+  --lateral: 232px;
 }
 
 html, body { background: var(--fundo); }
@@ -111,7 +112,144 @@ body {
 /* Com a barra de abas na tela, o que flutua no rodapé sobe para cima
    dela: o botão do Fred, o "Reportar erro" e o aviso de convite de jogo
    (telas da v1 que ainda usam classes do Tailwind). */
-body.v2-com-abas .fixed.bottom-6 { bottom: calc(var(--barra-abas) + 16px + env(safe-area-inset-bottom)) !important; }
-body.v2-com-abas .fixed.bottom-5 { bottom: calc(var(--barra-abas) + 12px + env(safe-area-inset-bottom)) !important; }
+@media (max-width: 1023px) {
+  body.v2-com-abas .fixed.bottom-6 { bottom: calc(var(--barra-abas) + 16px + env(safe-area-inset-bottom)) !important; }
+  body.v2-com-abas .fixed.bottom-5 { bottom: calc(var(--barra-abas) + 12px + env(safe-area-inset-bottom)) !important; }
+}
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ════════════════════════════════════════════════════════════════
+   Computador (a partir de 1024 px): menu lateral no lugar da barra
+   de abas, conteúdo com até 1040 px ao lado dele.
+   ════════════════════════════════════════════════════════════════ */
+.v2-lateral { display: none; }
+@media (min-width: 1024px) {
+  .v2-abas { display: none; }
+  body.v2-com-abas #root { padding-left: var(--lateral); }
+  .v2-lateral {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 400; width: var(--lateral);
+    box-sizing: border-box; padding: 28px 16px 20px; border-right: 1px solid var(--linha);
+    background: var(--fundo); display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+  }
+  .v2-tela { max-width: calc(1040px + 96px); padding: 32px 48px 48px; }
+}
+.v2-lateral__logo { width: 150px; margin: 0 0 28px 12px; }
+.v2-lateral__item {
+  display: flex; align-items: center; gap: 14px; width: 100%; height: 48px; padding: 0 14px;
+  border: 0; border-radius: 14px; background: transparent; color: var(--texto-suave);
+  font: inherit; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer;
+}
+.v2-lateral__item:hover { background: var(--superficie); color: var(--texto); }
+.v2-lateral__item[aria-current='page'] { background: #2B2116; color: var(--laranja); font-weight: 800; }
+.v2-lateral__selo {
+  margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px;
+  background: var(--rosa); color: var(--texto); font-size: 12px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+.v2-lateral__aluno {
+  margin-top: auto; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px;
+  border: 0; border-radius: 16px; background: var(--superficie); color: var(--texto);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.v2-lateral__foto {
+  width: 40px; height: 40px; border-radius: 50%; background: #3D5A80; flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800;
+}
+.v2-lateral__foto img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── Início ─────────────────────────────────────────────────────
+   No celular é uma coluna só, na ordem: continuar, meta, jornadas,
+   Games, ranking. No computador vira duas colunas: à esquerda o
+   continuar e as jornadas; à direita meta, Games e ranking. As duas
+   colunas usam display: contents no celular para a ordem funcionar. */
+.v2-inicio { display: flex; flex-direction: column; gap: 20px; }
+.v2-inicio__grade { display: flex; flex-direction: column; gap: 20px; }
+.v2-inicio__col { display: contents; }
+.v2-inicio__hero { order: 1; }
+.v2-inicio__meta { order: 2; }
+.v2-inicio__jornadas { order: 3; }
+.v2-inicio__games { order: 4; }
+.v2-inicio__ranking { order: 5; }
+.v2-inicio__foto-topo { display: flex; }
+@media (min-width: 1024px) {
+  .v2-inicio { gap: 24px; }
+  .v2-inicio .v2-titulo { font-size: 30px; font-weight: 900; }
+  .v2-inicio__foto-topo { display: none; }
+  .v2-inicio__grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+  .v2-inicio__col { display: flex; flex-direction: column; gap: 28px; }
+  .v2-inicio__col--lado { gap: 14px; }
+  .v2-inicio__col > * { order: 0; }
+}
+
+/* Cartão laranja "Continue de onde parou". */
+.v2-hero { position: relative; background: var(--laranja); border-radius: 22px; padding: 20px; overflow: hidden; color: var(--fundo); min-height: 176px; }
+.v2-hero__fred { position: absolute; right: -26px; bottom: -14px; height: 196px; pointer-events: none; }
+.v2-hero__texto { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 214px; }
+.v2-hero__titulo { margin: 0; font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.v2-hero__linha { margin: 0; font-size: 14px; font-weight: 600; color: #3B2410; }
+.v2-hero__play { width: 54px; height: 54px; }
+.v2-hero__barra { flex: 1; }
+@media (min-width: 1024px) {
+  .v2-hero { border-radius: 24px; padding: 30px 32px; min-height: 236px; }
+  .v2-hero__fred { right: 10px; bottom: -30px; height: 290px; }
+  .v2-hero__texto { gap: 8px; max-width: 400px; }
+  .v2-hero__titulo { font-size: 34px; line-height: 1.08; font-weight: 900; }
+  .v2-hero__linha { font-size: 15px; }
+  .v2-hero__play { width: 60px; height: 60px; }
+  .v2-hero__barra { flex: 0 0 240px; }
+}
+
+/* Cartões das jornadas: no celular, fileira que rola de lado com capas
+   quadradas; no computador, 4 colunas com a foto mais larga. */
+.v2-jornadas { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; margin-right: -20px; padding-right: 20px; }
+.v2-jornada { flex: 0 0 128px; scroll-snap-align: start; border: 0; padding: 0; background: none; color: var(--texto); text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.v2-jornada__foto { position: relative; display: block; width: 128px; height: 128px; border-radius: 12px; background: var(--superficie); overflow: hidden; }
+.v2-jornada__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.v2-jornada__nome { display: block; font-size: 15px; font-weight: 700; }
+.v2-jornada__sub { display: block; font-size: 13px; }
+@media (min-width: 1024px) {
+  .v2-jornadas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; overflow: visible; margin-right: 0; padding-right: 0; }
+  .v2-jornada { gap: 10px; }
+  .v2-jornada__foto { width: 100%; height: 150px; border-radius: 16px; }
+  .v2-jornada__nome { font-size: 16px; font-weight: 800; }
+  .v2-jornada__sub { font-size: 14px; }
+  .v2-jornada:hover .v2-jornada__foto img { transform: scale(1.03); }
+  .v2-jornada__foto img { transition: transform .25s ease; }
+}
+
+/* Seletor pequeno (Semana · Mês · Ano). */
+.v2-seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--superficie); }
+.v2-seg__item { height: 30px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--texto-suave); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.v2-seg__item[aria-checked='true'] { background: var(--texto); color: var(--fundo); font-weight: 800; }
+
+/* Ranking em pódio. No celular o título fica fora do cartão, como as
+   outras seções; no computador, dentro do cartão da coluna direita. */
+.v2-ranking { display: flex; flex-direction: column; gap: 12px; }
+.v2-ranking__topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.v2-ranking__cartao { background: var(--superficie); border-radius: 16px; padding: 14px 14px 8px; }
+.v2-podio { list-style: none; margin: 12px 0 0; padding: 0 2px; display: flex; align-items: flex-end; gap: 8px; border-bottom: 1px solid var(--linha-forte); }
+.v2-podio__coluna { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.v2-podio__degrau { align-self: stretch; margin-top: 4px; border-radius: 10px 10px 0 0; background: var(--superficie-2); display: flex; justify-content: center; padding-top: 6px; box-sizing: border-box; font-size: 16px; font-weight: 900; }
+.v2-ranking__voce { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; background: #2A2318; box-shadow: inset 0 0 0 1.5px #5A4724; border-radius: 12px; }
+.v2-ranking__lista { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.v2-ranking__linha { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-bottom: 1px solid var(--linha); }
+.v2-ranking__linha:last-child { border-bottom: 0; }
+.v2-ranking__expandir { margin-top: 4px; width: 100%; height: 44px; border: 0; border-radius: 999px; background: none; color: var(--texto); font: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+@media (min-width: 1024px) {
+  .v2-ranking { gap: 0; background: var(--superficie); border-radius: 18px; padding: 14px 14px 10px; }
+  .v2-ranking__topo { padding: 0 2px; }
+  .v2-ranking__titulo { font-size: 16px; }
+  .v2-ranking .v2-seg { background: #1F1A16; }
+  .v2-ranking .v2-seg__item { height: 28px; padding: 0 10px; }
+  .v2-ranking__cartao { background: none; padding: 6px 0 0; border-radius: 0; }
+  .v2-ranking__expandir { height: 36px; margin-top: 6px; font-size: 14px; }
+}
+
+/* No computador, o bloco Games vira um cartão com o título dentro,
+   como meta e ranking na mesma coluna. */
+@media (min-width: 1024px) {
+  .v2-inicio__games { gap: 4px !important; background: var(--superficie); border-radius: 18px; padding: 14px 16px 6px; }
+  .v2-inicio__games .v2-secao { font-size: 16px; }
+  .v2-inicio__games > .v2-cartao { background: none; padding: 8px 0; }
+}

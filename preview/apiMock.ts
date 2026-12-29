@@ -25,6 +25,14 @@ export const api: any = {
   sendFredFeedback: async () => {},
   listFredLessons: async () => [],
   // Christmas preview: tela inicial e login
-  getLeaderboardData: async () => [],
+  getLeaderboardData: async (f: string) => {
+    await new Promise(r => setTimeout(r, 250));
+    const nomes = [['Júlia Martins', 3960], ['Pedro Alves', 3120], ['Marina Costa', 2750], ['Rafael Lima', 2690], ['Beatriz Rocha', 2610], ['Lucas Prado', 2480], ['Ana Souza', 2340], ['Caio Nunes', 1980], ['Lia Duarte', 1500], ['Rita Gomes', 0]];
+    const fator = f === 'Weekly' ? 0.22 : f === 'Annual' ? 6.5 : 1;
+    return nomes.map(([n, xp], i) => ({ user: { userId: n === 'Ana Souza' ? 'u1' : 'x' + i, username: 'x' + i, userName: (n as string).split(' ')[0], fullName: n, gamification: {} }, periodXp: Math.round((xp as number) * fator), periodActivities: 10 - i }));
+  },
   isUsernameTaken: async () => false,
 };
+
+// v2: XP do aluno no período (versão simples para a prévia)
+export const periodXpOf = (u: any, f: string) => ({ xp: f === 'Weekly' ? Math.round(2340 * 0.22) : f === 'Annual' ? Math.round(2340 * 6.5) : 2340, activities: 4 });

@@ -109,6 +109,28 @@ const getMonthKey = (date: Date = new Date()): string =>
 const getYearKey = (date: Date = new Date()): string =>
   `${date.getFullYear()}`;
 
+// ── XP de um aluno no período do ranking ─────────────────────
+// Usado pelo ranking da v1 (Praticar) e pelo pódio do Início da v2.
+// Semana e mês só contam se o aluno pontuou no período atual (os
+// contadores zeram na primeira atividade do período seguinte).
+// Ano: em 2026 usa o XP total, porque o yearlyXp só passou a existir
+// no meio do ano e o app foi lançado em 2026. A partir de 2027 usa o
+// yearlyXp do ano corrente; antes, o filtro "ano" mostraria o XP de
+// todos os tempos com o nome de ranking do ano.
+export type LeaderboardFilter = 'Weekly' | 'Monthly' | 'Annual';
+export const periodXpOf = (u: UserSession, filter: LeaderboardFilter, now: Date = new Date()): { xp: number; activities: number } => {
+  const g = u.gamification || ({} as UserSession['gamification']);
+  if (filter === 'Weekly') {
+    return g.lastWeekKey === getWeekKey(now) ? { xp: g.weeklyXp || 0, activities: g.weeklyActivities || 0 } : { xp: 0, activities: 0 };
+  }
+  if (filter === 'Monthly') {
+    return g.lastMonthKey === getMonthKey(now) ? { xp: g.monthlyXp || 0, activities: g.monthlyActivities || 0 } : { xp: 0, activities: 0 };
+  }
+  const year = getYearKey(now);
+  if (year === '2026') return { xp: g.xp || 0, activities: g.totalActivities || 0 };
+  return g.lastYearKey === year ? { xp: g.yearlyXp || 0, activities: 0 } : { xp: 0, activities: 0 };
+};
+
 // Label legível da semana: "Semana 18 • 2026"
 const getWeekLabel = (weekKey: string): string => {
   const [year, week] = weekKey.split('-W');
@@ -556,7 +578,7 @@ export const api = {
   },
 
   // ── Leaderboard com XP real por período ──────────────────────
-  getLeaderboardData: async (filter: 'Weekly' | 'Monthly' | 'Annual'): Promise<{user: UserSession, periodXp: number, periodActivities: number}[]> => {
+  getLeaderboardData: async (filter: LeaderboardFilter): Promise<{user: UserSession, periodXp: number, periodActivities: number}[]> => {
     const users = await api.admin_getAllUsers();
     
     return users
@@ -564,32 +586,8 @@ export const api = {
       // pendente, recusado ou bloqueado).
       .filter(u => u.username.toLowerCase() !== 'admin' && (u.accessStatus ?? 'approved') === 'approved' && u.accessType !== AccessType.CHALLENGE_ONLY)
       .map(u => {
-        let periodXp = 0;
-        let periodActivities = 0;
-
-        if (filter === 'Weekly') {
-          // Usa XP semanal real — só conta se ainda estamos na mesma semana
-          const currentWeekKey = getWeekKey();
-          if (u.gamification.lastWeekKey === currentWeekKey) {
-            periodXp = u.gamification.weeklyXp || 0;
-            periodActivities = u.gamification.weeklyActivities || 0;
-          }
-        } else if (filter === 'Monthly') {
-          const currentMonthKey = getMonthKey();
-          if (u.gamification.lastMonthKey === currentMonthKey) {
-            periodXp = u.gamification.monthlyXp || 0;
-            periodActivities = u.gamification.monthlyActivities || 0;
-          }
-        } else {
-          // Annual — usa sempre o XP total do usuário.
-          // O yearlyXp só existe desde a atualização do sistema de períodos,
-          // então usuários com XP anterior ficariam com números errados.
-          // Como o app foi lançado em 2026, XP total = XP do ano.
-          periodXp = u.gamification.xp || 0;
-          periodActivities = u.gamification.totalActivities || 0;
-        }
-
-        return { user: u, periodXp, periodActivities };
+        const { xp, activities } = periodXpOf(u, filter);
+        return { user: u, periodXp: xp, periodActivities: activities };
       })
       .sort((a, b) => b.periodXp - a.periodXp || b.periodActivities - a.periodActivities);
   },

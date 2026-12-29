@@ -48,6 +48,7 @@ import { saveDraft, loadDraft, updateDraftProgress, clearDraft, DraftScreen } fr
 import { tracker } from './services/tracker';
 import HomeScreen from './v2/HomeScreen';
 import TabBar, { V2Tab } from './v2/TabBar';
+import SideNav from './v2/SideNav';
 import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
@@ -861,6 +862,7 @@ const App: React.FC = () => {
         />
       )}
       {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
+      {activeTab && state.user && <SideNav active={activeTab} onSelect={goTab} gamesBadge={duelBadge} user={state.user} />}
       <main className="container mx-auto px-4" style={activeTab && state.status !== 'home' ? { paddingBottom: 'calc(var(--barra-abas) + 32px)' } : undefined}>
         {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
           const user = withAccessType(rawUser);
