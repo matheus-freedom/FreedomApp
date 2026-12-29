@@ -37,7 +37,9 @@ export const falar = (texto: string) => {
 /** Figura da palavra, ou um cartão desenhado pelo app (cor, número, dia). */
 export const Figura: React.FC<{ p: Palavra; tamanho?: number }> = ({ p, tamanho = 168 }) => {
   const src = figura(p.img);
-  if (src) return <img src={src} alt="" className="v2-vocab__fig" style={{ width: tamanho, height: tamanho }} />;
+  const [falhou, setFalhou] = useState(false);
+  useEffect(() => setFalhou(false), [src]);
+  if (src && !falhou) return <img src={src} alt="" className="v2-vocab__fig" style={{ width: tamanho, height: tamanho }} onError={() => setFalhou(true)} />;
   if (p.cor) return <span className="v2-vocab__cor" style={{ width: tamanho * 0.7, height: tamanho * 0.7, background: p.cor }} aria-hidden="true" />;
   if (p.rotulo) return <span className="v2-vocab__rotulo" style={{ fontSize: p.rotulo.length > 2 ? tamanho * 0.26 : tamanho * 0.4 }} aria-hidden="true">{p.rotulo}</span>;
   return <FreedomIcon nome="balao" tamanho={tamanho * 0.6} />;
@@ -207,7 +209,7 @@ export const CatalogoVocab: React.FC<{ temas: TemaVocab[]; nivel: string; onAbri
           <li key={t.id}>
             <button type="button" className="v2-vocab-cat__item" onClick={() => onAbrir(t)}>
               <span className="v2-vocab-cat__mosaico" aria-hidden="true">
-                {figs.map((p, j) => <img key={j} src={figura(p.img)!} alt="" />)}
+                {figs.map((p, j) => <img key={j} src={figura(p.img)!} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />)}
               </span>
               <span className="v2-vocab-cat__texto">
                 <strong lang="en">{t.nome}</strong>
