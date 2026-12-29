@@ -8,6 +8,7 @@ import { saveFredDraft, loadFredDraft, clearFredDraft } from '../services/fredDr
 import { pingActivity } from '../services/activity';
 import { generateAudioFromText } from '../services/geminiService';
 import { decode, createWavBlob } from './QuizScreen';
+import { sons } from '../services/sons';
 import { FredImagem, FredFala } from '../v2/FredReacao';
 import { FredPose, reacaoDoCheckpoint } from '../v2/fredReage';
 
@@ -107,7 +108,7 @@ const Questao: React.FC<{ quiz: LessonQuiz; escolhida: number | null; onEscolher
           const estado = !respondida ? '' : certa ? ' v2-ex__opcao--certa' : marcada ? ' v2-ex__opcao--errada' : ' v2-ex__opcao--apagada';
           return (
             <li key={i}>
-              <button type="button" disabled={respondida} onClick={() => onEscolher(i)} className={`v2-ex__opcao${estado}`}
+              <button type="button" disabled={respondida} onClick={() => { if (i === quiz.correctIndex) sons.acerto(1); else sons.erro(); onEscolher(i); }} className={`v2-ex__opcao${estado}`}
                 aria-label={`${opt}${respondida && certa ? ', resposta certa' : respondida && marcada ? ', sua resposta, errada' : ''}`}>
                 <span className="v2-ex__radio" aria-hidden="true">
                   {respondida && certa ? <Check className="w-4 h-4" strokeWidth={3.5} /> : respondida && marcada ? <X className="w-4 h-4" strokeWidth={3.5} /> : null}
@@ -318,6 +319,7 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
       const answers = lesson.finalQuiz.map((_, i) => finalAnswers[i] ?? -1);
       const r = await api.completeFredLesson(entry.id, answers);
       setFinalResult({ score: r.score, total: r.total, pct: r.pct, passed: r.passed, xpGained: r.xpGained, alreadyCompleted: r.alreadyCompleted });
+      sons.fim(r.pct);
       clearFredDraft(user.userId);
       setProgress(r.progress);
       if (r.xpGained > 0 && r.totalXp !== null) {

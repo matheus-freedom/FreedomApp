@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Coins, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle } from 'lucide-react';
+import { Coins, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle, Volume2, VolumeX } from 'lucide-react';
+import { sons } from '../services/sons';
+import { gameAudio } from '../services/gameAudio';
 import { UserSession } from '../types';
 import { api, periodXpOf } from '../services/api';
 import RankingCard from './RankingCard';
@@ -40,6 +42,26 @@ const Linha: React.FC<{ icon: React.ReactNode; titulo: string; sub: string; onCl
     {!perigo && <ChevronRight size={20} color="#8F857A" />}
   </button>
 );
+
+// Liga/desliga todos os sons do app (exercícios e Games), neste aparelho.
+const LinhaSons: React.FC = () => {
+  const [ligado, setLigado] = useState(sons.ligado);
+  const alternar = () => {
+    const v = !ligado;
+    sons.setLigado(v); gameAudio.setSfx(v); setLigado(v);
+    if (v) sons.acerto(1); // amostra: o aluno ouve que voltou
+  };
+  return (
+    <button type="button" role="switch" aria-checked={ligado} className="v2-linha-lista" onClick={alternar}>
+      <span aria-hidden="true" className="v2-habilidade__icone" style={{ width: 44, height: 44, borderRadius: 12 }}>{ligado ? <Volume2 size={20} /> : <VolumeX size={20} />}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>Sons do app</span>
+        <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>{ligado ? 'Acertos, erros e conquistas' : 'Desligados neste aparelho'}</span>
+      </span>
+      <span aria-hidden="true" className={`v2-chave${ligado ? ' v2-chave--ligada' : ''}`} />
+    </button>
+  );
+};
 
 const ProfileHub: React.FC<ProfileHubProps> = ({
   user, isAdmin, onUpdate, onOpenActivities, onOpenHallOfFame, onStartPlacement, onOpenAdmin, onOpenMessages, onLogout, backOverride,
@@ -103,6 +125,7 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
             <Linha icon={<History size={20} />} titulo="Minhas atividades" sub="Histórico, notas e refazer" onClick={onOpenActivities} />
             <Linha icon={<Trophy size={20} />} titulo="Hall da Fama" sub="Campeões de cada semana e de cada mês" onClick={onOpenHallOfFame} />
             <Linha icon={<BarChart3 size={20} />} titulo="Nivelamento" sub="Seu nível em cada habilidade" onClick={onStartPlacement} />
+            <LinhaSons />
             <Linha icon={<UserCog size={20} />} titulo="Editar perfil" sub="Foto, nome, usuário, e-mail e guia" onClick={() => setEditando(true)} />
             {isAdmin && <Linha icon={<Shield size={20} />} titulo="Painel do admin" sub="Alunos, acessos e conteúdo" onClick={onOpenAdmin} />}
             {!confirmarSaida ? (

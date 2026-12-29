@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { sons } from '../services/sons';
 // Áudio tocando é sinal de vida: sem isto, ouvir um listening longo
 // sem tocar na tela contava como inatividade e derrubava a sessão.
 import { pingActivity } from '../services/activity';
@@ -32,46 +33,7 @@ interface QuizScreenProps {
   onProgress?: (index: number, score: number) => void;
 }
 
-// Singleton AudioContext para evitar overhead de criação
-let sharedAudioCtx: AudioContext | null = null;
-
-const playFeedbackSound = (isCorrect: boolean) => {
-  try {
-    if (!sharedAudioCtx) {
-      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-      sharedAudioCtx = new AudioContext();
-    }
-    const ctx = sharedAudioCtx;
-    if (ctx.state === 'suspended') ctx.resume();
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    
-    const now = ctx.currentTime;
-    
-    if (isCorrect) {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
-      gain.gain.setValueAtTime(0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-    } else {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.linearRampToValueAtTime(110, now + 0.2);
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.linearRampToValueAtTime(0, now + 0.3);
-    }
-    
-    osc.start(now);
-    osc.stop(now + 0.3);
-  } catch (e) {
-    console.warn("Audio feedback failed", e);
-  }
-};
+// Sons de acerto e erro: services/sons.ts (marimba, escolhida pelo Matheus).
 
 export function decode(base64: string) {
   try {
@@ -383,7 +345,8 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
     setSelectedOptionIdx(idx);
     setIsAnswered(true);
     const isCorrect = idx === currentQuestion.correctAnswerIndex;
-    playFeedbackSound(isCorrect);
+    // O tom do acerto sobe a cada resposta certa seguida (acompanha o Fred).
+    if (isCorrect) sons.acerto(streaks.current.correct + 1); else sons.erro();
     if (isCorrect) setScore(s => s + 1);
 
     // Reação do Fred: a empolgação sobe com a sequência de acertos e,

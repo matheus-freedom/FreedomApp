@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { sons } from '../services/sons';
 import { GeneratedContent, GapItem, Level, Theme, GuideCharacter } from '../types';
 import FredReacao from '../v2/FredReacao';
 import { reacaoDoFred, ReacaoFred } from '../v2/fredReage';
@@ -83,6 +84,7 @@ const GapFillScreen: React.FC<GapFillScreenProps> = ({ content, level, topic, on
     if (checked || !typed.trim()) return;
     const correct = isCorrectAnswer(typed, item);
     setChecked(true);
+    if (correct) sons.acerto(streaks.current.correct + 1); else sons.erro();
     if (correct) setScore(s => s + 1);
     const seguidasAntes = streaks.current.correct, errosAntes = streaks.current.wrong;
     streaks.current.correct = correct ? streaks.current.correct + 1 : 0;

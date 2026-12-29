@@ -1,7 +1,8 @@
 
 import { FredImagem, FredFala } from '../v2/FredReacao';
 import { reacaoDoResultado } from '../v2/fredReage';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { sons } from '../services/sons';
 import { RotateCcw, Trophy, Zap, Coins, PartyPopper, Loader2, X, ChevronRight } from 'lucide-react';
 import { NextJourneyTarget } from '../journeys';
 
@@ -50,6 +51,33 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, on
   // Pose e frase do Fred pela nota (sorteadas uma vez, ao abrir a tela).
   const [fred] = useState(() => reacaoDoResultado(percentage, userName));
   const [startingNext, setStartingNext] = useState(false);
+
+  // ── Sons (marimba): um de cada vez, para não se atropelarem ──
+  // 1) fim do exercício pela nota (100% tem som próprio);
+  // 2) meta do dia, no primeiro exercício terminado hoje (uma vez por dia);
+  // 3) step concluído, quando o App descobre (journeyNext chega depois de salvar).
+  // Tudo com setTimeout + limpeza: o StrictMode monta duas vezes em
+  // desenvolvimento, e a limpeza garante que cada som toque uma vez só.
+  const durFim = percentage >= 100 ? 2100 : 1300;
+  const vaiTocarMeta = useRef(!sons.metaJaTocouHoje());
+  useEffect(() => {
+    const t1 = setTimeout(() => sons.fim(percentage), 150);
+    const t2 = vaiTocarMeta.current ? setTimeout(() => sons.metaDoDia(), 150 + durFim) : undefined;
+    return () => { clearTimeout(t1); if (t2) clearTimeout(t2); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const abriuEm = useRef(Date.now());
+  const tocouStep = useRef(false);
+  const fechouStep = journeyNext?.type === 'step' || journeyNext?.type === 'season' || journeyNext?.type === 'journey_end';
+  useEffect(() => {
+    if (!fechouStep || tocouStep.current) return;
+    // Espera o fim (e a meta, se tocar) terminarem, contando o que já passou.
+    const fila = 150 + durFim + (vaiTocarMeta.current ? 2300 : 0);
+    const espera = Math.max(200, fila - (Date.now() - abriuEm.current));
+    const t = setTimeout(() => { tocouStep.current = true; sons.step(); }, espera);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fechouStep]);
 
   const handleNext = async () => {
     if (!onJourneyNext || startingNext) return;

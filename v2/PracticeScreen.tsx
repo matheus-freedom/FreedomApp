@@ -229,7 +229,7 @@ const PracticeScreen: React.FC<PracticeScreenProps> = ({
           <div className="v2-habilidades">
             {HABILIDADES.map(h => (
               <button key={h.theme} type="button" className="v2-habilidade" onClick={() => setTema(h.theme)}>
-                <span aria-hidden="true" className="v2-habilidade__icone">{h.icon}</span>
+                <span aria-hidden="true" className="v2-habilidade__voxel">{h.icon}</span>
                 <span>
                   <span style={{ display: 'block', fontSize: 17, fontWeight: 800 }}>{h.nome}</span>
                   <span className="v2-suave" style={{ display: 'block', fontSize: 14, fontWeight: 500, marginTop: 2 }}>{h.sub}</span>

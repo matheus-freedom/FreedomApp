@@ -6,20 +6,28 @@
 // navegador (Web Audio API): nada de arquivo para baixar, sem direito
 // autoral de terceiros, e o som sai no milissegundo do clique.
 //
-// Três "kits" com a mesma lista de eventos, para o Matheus escolher:
-//   • marimba — madeira, quente (o padrão);
+// Três "kits" com a mesma lista de eventos. O Matheus ouviu os três na
+// página "Sons da Freedom" e escolheu a MARIMBA (29/12) — é o que o app
+// usa. Vidro e arcade ficam no código só para comparação futura; o app
+// nunca chama setKit.
+//   • marimba — madeira, quente (o escolhido);
 //   • vidro   — sinos de vidro, mais "mágico";
-//   • arcade  — 8 bits suave, combina com os Games.
+//   • arcade  — 8 bits suave.
 // O acerto sobe de tom a cada resposta certa seguida (acompanha a
 // empolgação do Fred); o erro é grave e curto, sem buzina.
 // Um compressor no fim evita estouro quando dois sons se encostam, e
 // um pouco de reverberação (gerada por código) dá acabamento.
 // ════════════════════════════════════════════════════════════════
 
+import { todayKey } from '../dailyLimit';
+
 export type KitSom = 'marimba' | 'vidro' | 'arcade';
 export type EventoSom = 'acerto' | 'erro' | 'fim' | 'perfeito' | 'meta' | 'step' | 'selo';
 
 const PREFS = 'freedom_sons_v1';
+// Dia (mesma data da cota diária, dailyLimit.todayKey) em que o som da
+// meta do dia já tocou neste aparelho. A meta é "1 exercício por dia".
+const META_DIA = 'freedom_sons_meta_dia';
 const lerPrefs = (): { ligado: boolean; kit: KitSom } => {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
@@ -214,6 +222,17 @@ class Sons {
     [96, 91, 93, 88, 91, 84].forEach((m, k) => this.nota(m, t + 0.35 + k * 0.07, 0.1, 0.8));
     this.acorde([67, 71, 74, 79], t + 0.4, 2.0, 0.045);
     this.nota(79, t + 0.85, 0.24, 1.4);
+  }
+
+  /** O som da meta do dia já tocou hoje neste aparelho? (só consulta) */
+  metaJaTocouHoje(): boolean {
+    try { return localStorage.getItem(META_DIA) === todayKey(); } catch { return true; }
+  }
+  /** Toca a meta do dia uma vez por dia. Marca só quando toca de verdade. */
+  metaDoDia() {
+    if (this.metaJaTocouHoje()) return;
+    try { localStorage.setItem(META_DIA, todayKey()); } catch { /* aba anônima */ }
+    this.meta();
   }
 
   /** Atalho por nome (usado na página de escuta). */
