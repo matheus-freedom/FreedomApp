@@ -1,0 +1,109 @@
+/* ════════════════════════════════════════════════════════════════
+   FreedomApp 2.0 — tokens e base do estilo "Palco"
+   ────────────────────────────────────────────────────────────────
+   Os nomes seguem o design system aprovado em 17/12 (fundo,
+   superficie, laranja…). Tudo da v2 usa estas variáveis; as telas
+   antigas que ainda não foram redesenhadas continuam com as classes
+   do Tailwind e só herdam o fundo novo.
+   Regra do design system: laranja só na ação principal de cada tela.
+   ════════════════════════════════════════════════════════════════ */
+:root {
+  --fundo: #1B1714;
+  --superficie: #262019;
+  --superficie-2: #322A22;
+  --linha: #2E2721;
+  --linha-forte: #3A3129;
+  --texto: #F5EFE8;
+  --texto-suave: #A89D91;
+  --texto-medio: #D9CFC4;
+  --inativo: #8F857A;
+  --laranja: #F7931E;
+  --laranja-sombra: #B8650A;
+  --verde: #3DB39B;
+  --verde-sombra: #23826F;
+  --verde-fundo: #1F3530;
+  --verde-tinta: #12322B;
+  --rosa: #E5566B;
+  --rosa-fundo: #3A1F24;
+  --dourado: #F2C14E;
+  --raio: 18px;
+  --barra-abas: 72px;
+}
+
+html, body { background: var(--fundo); }
+body {
+  color: var(--texto);
+  font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Foco visível em tudo que é tocável (teclado e leitores de tela). */
+.v2 :focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .v2 *, .v2 *::before, .v2 *::after { animation: none !important; transition: none !important; }
+}
+
+/* Coluna das telas novas: no celular ocupa tudo; no computador fica
+   centralizada e com largura de leitura (a versão para computador
+   completa vem depois). */
+.v2-tela {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 22px 20px calc(var(--barra-abas) + 28px);
+  box-sizing: border-box;
+  color: var(--texto);
+}
+.v2-tela * { box-sizing: border-box; }
+
+.v2-titulo { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.v2-secao { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.v2-suave { color: var(--texto-suave); }
+
+.v2-cartao {
+  background: var(--superficie);
+  border-radius: var(--raio);
+  padding: 14px 16px;
+}
+
+.v2-botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 52px; padding: 0 22px; border: 0; border-radius: 999px;
+  font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+  background: var(--superficie-2); color: var(--texto);
+}
+.v2-botao--principal { background: var(--laranja); color: var(--fundo); box-shadow: 0 4px 0 var(--laranja-sombra); }
+.v2-botao--principal:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--laranja-sombra); }
+.v2-botao--largo { width: 100%; }
+.v2-botao:disabled { opacity: .45; cursor: not-allowed; }
+
+.v2-pilula {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
+  border-radius: 999px; background: var(--superficie); font-size: 15px; font-weight: 800; color: var(--texto);
+}
+
+.v2-linha-lista {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0;
+  border: 0; border-bottom: 1px solid var(--linha); background: none; color: var(--texto);
+  text-align: left; font: inherit; cursor: pointer;
+}
+
+/* Barra de abas fixa embaixo. */
+.v2-abas {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 400;
+  background: var(--fundo); border-top: 1px solid var(--linha);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.v2-abas__lista { max-width: 560px; margin: 0 auto; display: flex; height: var(--barra-abas); }
+.v2-abas__item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 0; background: none; color: var(--inativo); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  position: relative;
+}
+.v2-abas__item[aria-current='page'] { color: var(--laranja); }
+.v2-abas__selo {
+  position: absolute; top: 8px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--rosa); color: #fff; font-size: 11px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
