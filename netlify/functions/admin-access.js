@@ -26,7 +26,7 @@
 // ============================================================
 
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 
 const ALLOWED_ORIGINS = [
@@ -54,6 +54,13 @@ const initFirebase = () => {
     });
   }
   return { db: getFirestore(), auth: getAuth() };
+};
+
+// E-mail do aluno: documento privado (contas novas e migradas) ou o
+// público, enquanto a migração não roda.
+const emailDe = async (db, uid, u) => {
+  const p = await db.collection("users_private").doc(uid).get();
+  return (p.exists && p.data().email) || (u && u.email) || "";
 };
 
 const isAdminDoc = (u) => !!u && (u.isAdmin === true || String(u.username || "").toLowerCase() === "admin");
@@ -96,6 +103,40 @@ exports.handler = async (event) => {
   let body;
   try { body = JSON.parse(event.body); } catch { return reply(400, { error: "JSON inválido." }); }
   const { action, userId } = body || {};
+
+  // ── migratePrivate: separa os dados pessoais (uma vez só) ────
+  // E-mail, idade, gênero, avisos e motivo de bloqueio saem do
+  // documento público (users/{uid}), que os colegas conseguem ler
+  // para montar ranking e perfis, e vão para users_private/{uid},
+  // que só o dono e o admin leem. Pode rodar mais de uma vez: quem
+  // já foi migrado não muda. Em lotes, para caber no tempo da function.
+  if (action === "migratePrivate") {
+    try {
+      const PRIV = ["email", "age", "gender", "notifications", "blockReason"];
+      const all = await db.collection("users").get();
+      let migrados = 0;
+      let batch = db.batch();
+      let ops = 0;
+      for (const d of all.docs) {
+        const u = d.data();
+        const priv = {};
+        for (const f of PRIV) if (u[f] !== undefined) priv[f] = u[f];
+        if (!Object.keys(priv).length) continue;
+        batch.set(db.collection("users_private").doc(d.id), { ...priv, updatedAt: Date.now() }, { merge: true });
+        batch.update(d.ref, Object.fromEntries(Object.keys(priv).map((f) => [f, FieldValue.delete()])));
+        if (u.username) batch.set(db.collection("usernames").doc(String(u.username).toLowerCase()), { uid: d.id, at: Date.now() }, { merge: true });
+        migrados++;
+        ops += 3;
+        if (ops >= 450) { await batch.commit(); batch = db.batch(); ops = 0; }
+      }
+      if (ops) await batch.commit();
+      return reply(200, { ok: true, migrados, total: all.size });
+    } catch (e) {
+      console.error("migratePrivate:", e);
+      return reply(500, { error: "A migração parou no meio. Rode de novo: quem já foi migrado não muda." });
+    }
+  }
+
   if (typeof userId !== "string" || !userId) return reply(400, { error: "Aluno não informado." });
 
   const userRef = db.collection("users").doc(userId);
@@ -113,8 +154,11 @@ exports.handler = async (event) => {
       const now = Date.now();
       const update = { accessStatus: newStatus, accessDecidedAt: now, accessDecidedBy: callerUid };
       if (body.decision === "approve" && ["full", "challenge_only"].includes(body.accessType)) update.accessType = body.accessType;
-      if (body.decision === "block") update.blockReason = String(body.reason || "").slice(0, 300);
-      await userRef.update(update);
+      // O motivo do bloqueio é pessoal: fica no documento privado.
+      const blockReason = body.decision === "block" ? String(body.reason || "").slice(0, 300) : "";
+      await userRef.update({ ...update, blockReason: FieldValue.delete() });
+      await db.collection("users_private").doc(userId).set(
+        { blockReason: body.decision === "block" ? blockReason : FieldValue.delete(), updatedAt: now }, { merge: true });
 
       // Bloqueio/desbloqueio de verdade, no Firebase Authentication.
       // Num try próprio: se a conta de Auth não existir mais, o status
@@ -130,8 +174,8 @@ exports.handler = async (event) => {
       } catch (e) { authSynced = false; console.error("auth sync:", e); }
 
       await db.collection("access_log").add({
-        userId, fullName: target.fullName || "", username: target.username || "", email: target.email || "",
-        decision: body.decision, status: newStatus, reason: update.blockReason || "",
+        userId, fullName: target.fullName || "", username: target.username || "", email: await emailDe(db, userId, target),
+        decision: body.decision, status: newStatus, reason: blockReason,
         by: callerUid, byName: caller.fullName || caller.username || "", at: now,
       });
       return reply(200, { ok: true, accessStatus: newStatus, authSynced });
@@ -140,7 +184,7 @@ exports.handler = async (event) => {
     // ── setPassword: senha provisória ──────────────────────────
     if (action === "setPassword") {
       const password = String(body.password || "");
-      if (password.length < 6) return reply(400, { error: "A senha precisa ter pelo menos 6 caracteres." });
+      if (password.length < 8) return reply(400, { error: "A senha precisa ter pelo menos 8 caracteres." });
       if (isAdminDoc(target) && userId !== callerUid) return reply(400, { error: "Não é possível trocar a senha de outro administrador." });
       await auth.updateUser(userId, { password });
       return reply(200, { ok: true });

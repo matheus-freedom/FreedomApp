@@ -1,0 +1,32 @@
+// ════════════════════════════════════════════════════════════════
+// FREEDOMAPP — Regras do Storage (arquivos), dez/2026
+// ────────────────────────────────────────────────────────────────
+// COMO USAR: Console do Firebase → Storage → Regras → colar → Publicar.
+//
+// O app só envia uma coisa pelo navegador: a foto de perfil, no
+// caminho profile_photos/{uid}_{data}. Os áudios dos exercícios são
+// gravados pelo servidor (Admin SDK, que ignora estas regras) e
+// servidos por link público do Google Cloud, que também não passa
+// por aqui. Por isso:
+//   • foto de perfil: só o próprio aluno envia, só imagem, até 5 MB;
+//   • qualquer outro caminho: o navegador não grava nada.
+// ════════════════════════════════════════════════════════════════
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /profile_photos/{file} {
+      // Ler pelo SDK (getDownloadURL) exige login; o link gerado com
+      // token continua abrindo a foto para quem vê o perfil.
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && file.matches(request.auth.uid + '_[0-9]+')
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
+    match /{allPaths=**} {
+      allow write: if false;
+    }
+  }
+}

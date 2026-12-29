@@ -274,7 +274,7 @@ const StudentDetail: React.FC<Props> = ({ user, row, onBack, onChanged }) => {
             <p className="text-[11px] text-gray-400 mb-5 leading-relaxed">
               {{
                 message: <>O aviso aparece para <b className="text-white">{user.fullName}</b> dentro do app.</>,
-                password: <>Define uma nova senha para <b className="text-white">{user.email}</b>. Passe a senha ao aluno e peça para ele trocar depois. Mínimo de 6 caracteres.</>,
+                password: <>Define uma nova senha para <b className="text-white">{user.email}</b>. Passe a senha ao aluno e peça para ele trocar depois. Mínimo de 8 caracteres.</>,
                 balance: <>Use valores negativos para remover. O saldo nunca fica abaixo de zero.</>,
                 block: <><b className="text-white">{user.fullName}</b> sai do app na hora e não consegue mais entrar até você desbloquear. O progresso dele fica guardado.</>,
               }[modal]}
@@ -292,7 +292,7 @@ const StudentDetail: React.FC<Props> = ({ user, row, onBack, onChanged }) => {
               </div>
             )}
 
-            <button disabled={busy || (modal === 'message' && !text.trim()) || (modal === 'password' && text.length < 6) || (modal === 'balance' && !xpDelta && !frDelta)}
+            <button disabled={busy || (modal === 'message' && !text.trim()) || (modal === 'password' && text.length < 8) || (modal === 'balance' && !xpDelta && !frDelta)}
               onClick={() => {
                 if (modal === 'message') run(() => api.admin_sendNotification(user.userId, text.trim()), 'Mensagem enviada para o aluno!');
                 if (modal === 'password') run(() => api.admin_resetUserPassword(user.userId, text), `Senha de ${user.email} alterada.`);

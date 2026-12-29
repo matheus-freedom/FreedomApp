@@ -80,6 +80,13 @@ const triggerPregen = async (days, allCombos) => {
 
 exports._internals = { isAdminDoc, publicStory };
 
+// E-mail do aluno: documento privado (contas novas e migradas) ou o
+// público, enquanto a migração não roda.
+const emailDe = async (db, uid, u) => {
+  const p = await db.collection("users_private").doc(uid).get().catch(() => null);
+  return (p && p.exists && p.data().email) || (u && u.email) || "";
+};
+
 exports.handler = async (event) => {
   const headers = buildHeaders(event.headers.origin || "");
   const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
@@ -124,7 +131,7 @@ exports.handler = async (event) => {
       const update = { accessStatus: "approved", accessType: "challenge_only", guestSignup: true, accessDecidedAt: now, accessDecidedBy: "christmas-signup" };
       await userRef.update(update);
       await db.collection("access_log").add({
-        userId: uid, fullName: user.fullName || "", username: user.username || "", email: user.email || "",
+        userId: uid, fullName: user.fullName || "", username: user.username || "", email: await emailDe(db, uid, user),
         decision: "approve", status: "approved", reason: "Christmas Challenge — cadastro 'Não sou aluno'", by: "sistema", byName: "Christmas Challenge", at: now,
       }).catch(() => {});
       return reply(200, { ok: true, accessStatus: "approved", accessType: "challenge_only" });
@@ -151,12 +158,13 @@ exports.handler = async (event) => {
       if (!core.isValidLevel(level) || !core.isValidTheme(theme)) return reply(400, { error: "Escolha um nível e uma vertente." });
       if (now >= core.graceEnd(core.TOTAL_DAYS)) return reply(400, { error: "O Christmas Challenge 2026 já terminou." });
       if (action === "join") {
+        const email = await emailDe(db, uid, user);
         await db.runTransaction(async (tx) => {
           const s = await tx.get(pRef);
           if (s.exists) { tx.update(pRef, { level, theme, updatedAt: now }); return; }
           tx.set(pRef, {
             uid, level, theme, joinedAt: now, updatedAt: now,
-            name: user.userName || "", fullName: user.fullName || "", username: user.username || "", email: user.email || "",
+            name: user.userName || "", fullName: user.fullName || "", username: user.username || "", email,
             isGuest: user.accessType === "challenge_only",
             days: {}, storiesApproved: 0, storiesPending: 0,
           });

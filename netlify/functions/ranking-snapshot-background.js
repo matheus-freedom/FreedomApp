@@ -19,6 +19,7 @@
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { sweepRanking } = require("./lib/ranking-sweep");
+const { verifyScoped } = require("./lib/journey-sign");
 
 const LOCK_ID = "ranking_sweep";
 const LOCK_STALE_MS = 10 * 60 * 1000; // execução travada há 10 min = abandonada
@@ -75,13 +76,17 @@ exports.handler = async (event) => {
     return { statusCode: 500, body: "config" };
   }
 
+  // Só o próprio servidor dispara a apuração (dez/2026): o pedido vem
+  // assinado com o minuto em que foi feito (vale o minuto atual e o anterior).
   let windowDays = 400;
   try {
     const body = event.body ? JSON.parse(event.body) : {};
-    if (Number.isFinite(Number(body.windowDays))) {
-      windowDays = Math.min(800, Math.max(40, Number(body.windowDays)));
-    }
-  } catch { /* corpo opcional */ }
+    const wd = Number(body.windowDays);
+    const minuto = Math.floor(Date.now() / 60000);
+    const ok = [minuto, minuto - 1].some((m) => verifyScoped("ranking", `${body.windowDays}:${m}`, body.signature));
+    if (!ok) { console.error("ranking-snapshot: pedido sem assinatura válida"); return { statusCode: 403, body: "" }; }
+    if (Number.isFinite(wd)) windowDays = Math.min(800, Math.max(40, wd));
+  } catch { return { statusCode: 400, body: "" }; }
 
   const db = initFirebase();
 

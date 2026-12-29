@@ -19,6 +19,7 @@ const { GoogleGenAI, Modality } = require("@google/genai");
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
+const { getAuth } = require("firebase-admin/auth");
 
 // ── Constantes do nivelamento (espelham as da fundação types.ts) ──
 // Repetidas aqui porque a função roda em Node puro e não importa o
@@ -360,6 +361,17 @@ exports.handler = async (event) => {
   } catch (e) {
     return; // Sem Firebase não há onde carimbar; a função morre e o polling expira.
   }
+
+  // Só aluno logado dispara geração (dez/2026): antes qualquer pessoa
+  // com o endereço podia acionar a IA da escola por aqui.
+  try {
+    const token = String(event.headers.authorization || event.headers.Authorization || "").replace(/^Bearer\s+/i, "").trim();
+    if (!token) return;
+    await getAuth().verifyIdToken(token);
+  } catch {
+    return;
+  }
+  if (!/^[a-zA-Z0-9_-]{6,80}$/.test(String(jobId)) || !["grammar", "reading", "listening", "writing"].includes(skill)) return;
 
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const bankId = `${skill}_${quarterKey}_v${variation}`;

@@ -50,9 +50,11 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
     const timer = setTimeout(async () => {
       setUsernameStatus('checking');
       const cleanUsername = username.startsWith('@') ? username : `@${username}`;
-      const taken = await api.isUsernameTaken(cleanUsername);
-      setUsernameStatus(taken ? 'taken' : 'available');
-      if (taken) {
+      const r = await api.checkUsername(cleanUsername);
+      setUsernameStatus(r.available ? 'available' : 'taken');
+      if (r.invalid) {
+        setError("Use só letras sem acento, números, ponto, hífen ou sublinhado no nome de usuário.");
+      } else if (!r.available) {
         setError("Este nome de usuário já está em utilização.");
       } else {
         setError(null);
@@ -98,6 +100,8 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
           setError("Este nome de usuário já está em utilização.");
         } else if (!username.startsWith('@') || username.length < 3) {
           setError("O nome de usuário deve começar com @ e ter pelo menos 2 caracteres.");
+        } else if (password.length < 8) {
+          setError("A senha precisa ter pelo menos 8 caracteres.");
         } else {
           // 💡 MUDANÇA: Passando o Arquivo Real para a API
           const newUser = await api.register({ 
@@ -123,9 +127,12 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
       } else if (mode === 'forgot') {
         const result = await api.requestPasswordReset(email);
         if (result.success) {
-          setSuccessMsg(`Um link de recuperação foi enviado para ${email}.`);
+          // A nova senha é criada pelo link do e-mail (página do Firebase).
+          // Antes a tela abria um formulário "Nova senha" que não trocava
+          // nada e ainda dizia que tinha trocado.
+          setSuccessMsg(`Enviamos um link para ${email}. Abra o e-mail, crie a nova senha por lá e depois entre aqui.`);
           setResetToken(result.resetToken || '');
-          setTimeout(() => setMode('reset'), 3000);
+          setTimeout(() => setMode('login'), 6000);
         } else {
           setError("Não encontramos uma conta vinculada a este e-mail.");
         }
@@ -370,10 +377,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    minLength={8}
+                    autoComplete="new-password"
+                    aria-describedby="senha-regra"
                     className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] focus:outline-none text-sm"
                     placeholder="••••••••"
                   />
                 </div>
+                <p id="senha-regra" className="text-[11px] text-gray-500 ml-1">Mínimo de 8 caracteres.</p>
               </div>
             </>
           )}

@@ -14,6 +14,8 @@
 // terminar em milissegundos.
 // ============================================================
 
+const { signScoped } = require("./lib/journey-sign");
+
 const alvo = () => {
   const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
   return base ? `${base}/.netlify/functions/ranking-snapshot-background` : null;
@@ -29,7 +31,7 @@ exports.handler = async () => {
     await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ windowDays: 400 }),
+      body: JSON.stringify({ windowDays: 400, signature: signScoped("ranking", `400:${Math.floor(Date.now() / 60000)}`) }),
     });
     console.log("ranking-snapshot: apuração diária disparada");
   } catch (e) {
