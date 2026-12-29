@@ -21,6 +21,15 @@ import { FRED_CATALOG } from '../fredExplains';
 import { FredPose } from '../v2/fredReage';
 import { Theme, Level } from '../types';
 import CoinsTab from '../components/admin/CoinsTab';
+import PlacementHubScreen from '../components/PlacementHubScreen';
+import PlacementSkillTestScreen from '../components/PlacementSkillTestScreen';
+import PlacementResultScreen from '../components/PlacementResultScreen';
+import MyActivitiesScreen from '../components/MyActivitiesScreen';
+import RankingHistoryScreen from '../components/RankingHistoryScreen';
+import ProfileScreen from '../components/ProfileScreen';
+import ChatScreen from '../components/ChatScreen';
+import AccessGateScreen from '../components/AccessGateScreen';
+import AdminPanel from '../components/AdminPanel';
 document.body.classList.add('v2-com-abas');
 
 const hoje = new Date().toISOString().slice(0, 10);
@@ -41,6 +50,25 @@ const QUIZ_MOCK: any = {
 };
 const Preview = () => {
   const telaQ = new URLSearchParams(location.search).get('tela');
+  const qp = new URLSearchParams(location.search);
+  const comAbas = (aba: V2Tab, el: React.ReactNode) => <div style={{ minHeight: '100vh', background: '#1B1714' }}>{el}<TabBar active={aba} onSelect={() => {}} gamesBadge={2} /><SideNav active={aba} onSelect={() => {}} gamesBadge={2} user={user} /></div>;
+  if (telaQ === 'nivelamento') {
+    const u = qp.get('feito') ? { ...user, gamification: { ...user.gamification, placementResults: { grammar: { skill: 'grammar', level: 'B1', score: 60, completedAt: Date.now() - 5 * 864e5 }, reading: { skill: 'reading', level: 'A2', score: 70, completedAt: Date.now() - 40 * 864e5 } } } } : user;
+    return comAbas('praticar', <PlacementHubScreen user={u} onHome={() => alert('voltar')} onStartSkill={(s) => alert('prova ' + s)} />);
+  }
+  if (telaQ === 'prova') return <div className="container mx-auto px-4"><PlacementSkillTestScreen user={user} skill={(qp.get('skill') || 'grammar') as any} onHome={() => alert('sair')} onComplete={(r) => alert(JSON.stringify(r))} /></div>;
+  if (telaQ === 'nivel-resultado') return <div className="container mx-auto px-4"><PlacementResultScreen skill={(qp.get('skill') || 'grammar') as any} level={(qp.get('nivel') || 'B1') as any} score={60} onBackToHub={() => alert('central')} /></div>;
+  if (telaQ === 'atividades' || telaQ === 'atividades-vazio') {
+    const temas = [Theme.Grammar, Theme.Vocabulary, Theme.Reading, Theme.Listening, Theme.Writing, Theme.Business];
+    const assuntos = ['Present perfect', 'Food & cooking', 'Working from home', 'At the airport', 'An email to a friend', 'Answering the phone', 'Past simple', 'Daily routine'];
+    const hist: any[] = telaQ === 'atividades-vazio' ? [] : Array.from({ length: 42 }, (_, i) => ({ id: 'h' + i, level: i % 3 ? 'B1' : 'A2', theme: temas[i % 6], topic: assuntos[i % 8], score: [9, 7, 5, 10, 6, 8, 4][i % 7], total: 10, xpGained: 60 + (i % 4) * 10, frGained: 1, date: Date.now() - i * 0.7 * 864e5 - 3600e3 }));
+    return comAbas('perfil', <MyActivitiesScreen user={user} history={hist} onHome={() => alert('voltar')} onRedoActivity={(l, t, tp) => alert(`refazer ${l} ${t} ${tp}`)} />);
+  }
+  if (telaQ === 'hall') return comAbas('perfil', <RankingHistoryScreen onHome={() => alert('voltar')} />);
+  if (telaQ === 'editar') return comAbas('perfil', <ProfileScreen user={{ ...user, username: '@ana.souza', email: 'ana.souza@gmail.com', age: '1994-05-12', gender: 'Feminino', gamification: { ...user.gamification, followRequests: qp.get('pedidos') ? ['u3'] : [] } }} onHome={() => alert('voltar')} onUpdate={() => {}} />);
+  if (telaQ === 'mensagens') return comAbas('perfil', <ChatScreen user={user} onHome={() => alert('voltar')} activeChatUserId={qp.get('com')} />);
+  if (telaQ === 'porta') return <AccessGateScreen user={{ ...user, username: '@ana.souza', email: 'ana.souza@gmail.com', accessStatus: (qp.get('st') || 'new') as any }} onApproved={() => {}} onLogout={() => alert('sair')} />;
+  if (telaQ === 'admin') return <AdminPanel onBack={() => alert('voltar')} />;
   if (telaQ === 'admin-moedas') return <div style={{ background: '#222222', minHeight: '100vh', padding: 16 }}><CoinsTab /></div>;
   if (telaQ === 'sair') return <div className="container mx-auto px-4"><QuizScreen content={QUIZ_MOCK} onFinish={() => {}} onHome={() => {}} level={Level.B1} theme={Theme.Grammar} topic="Work" userName="Ana" /><SairExercicio detalhe="Você está na pergunta 4 de 10. O progresso fica salvo até amanhã." onFicar={() => alert('ficar')} onSair={() => alert('sair')} /></div>;
   if (telaQ === 'retomar') return <><HomeScreen user={user} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} retomada={{ titulo: 'Gramática, nível B1', detalhe: 'Pergunta 4 de 10' }} onRetomar={() => alert('retomar')} /></>;

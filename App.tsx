@@ -769,6 +769,8 @@ const App: React.FC = () => {
   // por dentro do visual novo.
   const TAB_OF: Partial<Record<AppState['status'], V2Tab>> = {
     home: 'inicio', selection: 'praticar', journey: 'jornada', challenges: 'games', profile: 'perfil',
+    // Telas internas das abas: a barra continua na tela, marcando a aba de origem.
+    placement_hub: 'praticar', my_activities: 'perfil', ranking_history: 'perfil', chat: 'perfil',
   };
   const activeTab: V2Tab | undefined = state.user && !isGuest ? TAB_OF[state.status] : undefined;
   const goTab = useCallback((tab: V2Tab) => {
@@ -816,6 +818,8 @@ const App: React.FC = () => {
       default: handleHome();
     }
   }, [state.status, state.fredOrigin, state.fredLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome, confirmarSaida, pedirSaida]);
+  // Voltar das telas internas: aluno volta para a aba de origem; visitante, para o início dele.
+  const voltarInterno = isGuest ? handleHome : goBack;
   useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
 
   // Com a barra de abas na tela, os botões flutuantes (Fred, reportar
@@ -832,7 +836,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'placement_test', 'placement_result', 'access_gate'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
@@ -932,13 +936,20 @@ const App: React.FC = () => {
         </div>
       )}
       {state.status === 'error' && (
-        <div className="max-w-md mx-auto mt-20 p-8 bg-[#333333] border-2 border-red-500/30 rounded-3xl text-center animate-pop"><AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" /><p className="text-gray-400 mb-6">{state.errorMessage}</p>
-          {state.errorAction === 'retry_finish' && pendingFinishRef.current && (
-            <button onClick={() => { const p = pendingFinishRef.current; if (p) handleFinish(p.score, p.total); }} className="w-full py-4 mb-3 bg-[#f7931e] text-[#222222] font-black rounded-2xl">Tentar registrar de novo</button>
-          )}
-          {state.errorAction === 'reload'
-            ? <button onClick={() => window.location.reload()} className="w-full py-4 bg-[#f7931e] text-[#222222] font-black rounded-2xl">Tentar de novo</button>
-            : <button onClick={handleHome} className={`w-full py-4 font-black rounded-2xl ${state.errorAction === 'retry_finish' ? 'bg-[#444444] text-white' : 'bg-[#f7931e] text-[#222222]'}`}>Voltar ao Início</button>}
+        <div className="v2 v2-ex" role="alert" style={{ padding: '14px 20px 40px' }}>
+          <div className="v2-nivel-res">
+            <img src="/fred/fred-ops.webp" alt="" className="v2-nivel-res__fred" />
+            <h1 className="v2-nivel-res__titulo">Algo deu errado</h1>
+            <p className="v2-nivel-res__desc">{state.errorMessage}</p>
+            <div className="v2-nivel-res__acoes">
+              {state.errorAction === 'retry_finish' && pendingFinishRef.current && (
+                <button type="button" onClick={() => { const p = pendingFinishRef.current; if (p) handleFinish(p.score, p.total); }} className="v2-botao v2-botao--principal v2-botao--largo">Tentar registrar de novo</button>
+              )}
+              {state.errorAction === 'reload'
+                ? <button type="button" onClick={() => window.location.reload()} className="v2-botao v2-botao--principal v2-botao--largo">Tentar de novo</button>
+                : <button type="button" onClick={handleHome} className={`v2-botao v2-botao--largo${state.errorAction === 'retry_finish' ? '' : ' v2-botao--principal'}`}>Voltar ao Início</button>}
+            </div>
+          </div>
         </div>
       )}
       {state.status === 'home' && state.user && (
@@ -993,18 +1004,8 @@ const App: React.FC = () => {
           backOverride={backOverride}
         />
       )}
-      {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
-      {activeTab && state.user && <SideNav active={activeTab} onSelect={goTab} gamesBadge={duelBadge} user={state.user} />}
-      <main className="container mx-auto px-4">
-        {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
-          const user = withAccessType(rawUser);
-          // Conta nova/pendente/bloqueada: vai direto para a porta de entrada.
-          if (!isApproved(user)) { setState(p => ({ ...p, user, status: 'access_gate' })); return; }
-          setState(p => ({ ...p, status: 'loading' }));
-          const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
-          setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
-        }} />}
-        {state.status === 'access_gate' && state.user && (
+      {/* Telas internas redesenhadas (29/12): também fora do <main> antigo. */}
+      {state.status === 'access_gate' && state.user && (
           <AccessGateScreen
             user={state.user}
             onLogout={handleLogout}
@@ -1016,6 +1017,29 @@ const App: React.FC = () => {
             }}
           />
         )}
+      {state.status === 'placement_hub' && state.user && (
+          <PlacementHubScreen
+            user={state.user}
+            onHome={voltarInterno}
+            onStartSkill={(skill) => setState(p => ({ ...p, status: 'placement_test', activePlacementSkill: skill }))}
+            onUserUpdate={handleUserUpdate}
+          />
+        )}
+      {state.status === 'my_activities' && state.user && <MyActivitiesScreen user={state.user} history={state.activityHistory} onHome={voltarInterno} onRedoActivity={handleStart} />}
+      {state.status === 'ranking_history' && <RankingHistoryScreen onHome={voltarInterno} />}
+      {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={voltarInterno} activeChatUserId={state.activeChatUserId} />}
+      {state.status === 'profile' && state.user && isGuest && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}
+      {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
+      {activeTab && state.user && <SideNav active={activeTab} onSelect={goTab} gamesBadge={duelBadge} user={state.user} />}
+      <main className="container mx-auto px-4">
+        {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
+          const user = withAccessType(rawUser);
+          // Conta nova/pendente/bloqueada: vai direto para a porta de entrada.
+          if (!isApproved(user)) { setState(p => ({ ...p, user, status: 'access_gate' })); return; }
+          setState(p => ({ ...p, status: 'loading' }));
+          const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
+          setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
+        }} />}
         {state.status === 'guide_selection' && <GuideSelectionScreen onHome={handleHome} userName={state.user?.userName || ""} onSelect={async (g) => { if (state.user) { await api.updateGuide(state.user.userId, g); const updated = { ...state.user, guide: g }; setState(p => ({ ...p, user: updated, ...landingState(updated) })); } }} />}
         {(state.status === 'home' || state.status === 'selection') && state.user && isAdminUser(state.user) && (
           <AccessRequestsBanner onOpenPanel={() => setState(p => ({ ...p, status: 'admin_panel' }))} />
@@ -1046,24 +1070,12 @@ const App: React.FC = () => {
             duelBadge={duelBadge}
           />
         )}
-        {state.status === 'ranking_history' && <RankingHistoryScreen onHome={handleHome} />}
-        {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={handleHome} activeChatUserId={state.activeChatUserId} />}
         {state.status === 'admin_panel' && (state.user?.username.toLowerCase() === 'admin' || state.user?.isAdmin) && <AdminPanel onBack={handleHome} />}
-        {state.status === 'profile' && state.user && isGuest && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}
-        {state.status === 'my_activities' && state.user && <MyActivitiesScreen user={state.user} history={state.activityHistory} onHome={handleHome} onRedoActivity={handleStart} />}
-        {state.status === 'placement_hub' && state.user && (
-          <PlacementHubScreen
-            user={state.user}
-            onHome={handleHome}
-            onStartSkill={(skill) => setState(p => ({ ...p, status: 'placement_test', activePlacementSkill: skill }))}
-            onUserUpdate={handleUserUpdate}
-          />
-        )}
         {state.status === 'placement_test' && state.user && state.activePlacementSkill && (
           <PlacementSkillTestScreen
             user={state.user}
             skill={state.activePlacementSkill}
-            onHome={handleHome}
+            onHome={goBack}
             onComplete={async (result) => {
               // Grava o resultado da habilidade e navega para a tela de resultado.
               try {

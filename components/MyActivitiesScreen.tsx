@@ -1,11 +1,15 @@
-
 import React, { useState, useMemo } from 'react';
 import { ActivityRecord, Level, Theme, UserSession } from '../types';
-import { 
-  ArrowLeft, Search, Filter, RotateCcw, Award, Calendar, 
-  BarChart2, Target, TrendingUp, ChevronDown, CheckCircle, 
-  BookOpen, Brain, Volume2, PenTool, Layout, Layers, Coins, Zap
-} from 'lucide-react';
+import { Search, RotateCcw } from 'lucide-react';
+import Topo from '../v2/Topo';
+import FreedomIcon from '../v2/FreedomIcon';
+import { temaInfo } from '../v2/habilidades';
+
+// ════════════════════════════════════════════════════════════════
+// MINHAS ATIVIDADES (visual da v2)
+// Resumo (precisão média, XP e moedas), desempenho por habilidade e
+// o histórico com busca e "Refazer". Mesmos dados de antes.
+// ════════════════════════════════════════════════════════════════
 
 interface MyActivitiesScreenProps {
   user: UserSession;
@@ -14,201 +18,129 @@ interface MyActivitiesScreenProps {
   onRedoActivity: (level: Level, theme: Theme, topic: string) => void;
 }
 
-const formatFR = (value: number) => {
-  return "FR$ " + (value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const POR_PAGINA = 30;
+const fr = (v: number) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pctDe = (r: ActivityRecord) => Math.round((r.score / (r.total || 1)) * 100);
+const corDa = (pct: number) => (pct >= 70 ? 'var(--verde)' : pct >= 50 ? 'var(--dourado)' : 'var(--rosa)');
+const quando = (ts: number) => {
+  const d = new Date(ts);
+  const hoje = new Date();
+  const ontem = new Date(); ontem.setDate(hoje.getDate() - 1);
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === hoje.toDateString()) return `hoje, ${hora}`;
+  if (d.toDateString() === ontem.toDateString()) return `ontem, ${hora}`;
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: d.getFullYear() === hoje.getFullYear() ? undefined : 'numeric' }).replace('.', '');
 };
 
-const MyActivitiesScreen: React.FC<MyActivitiesScreenProps> = ({ user, history, onHome, onRedoActivity }) => {
-  const [filterLevel, setFilterLevel] = useState<Level | 'All'>('All');
-  const [filterTheme, setFilterTheme] = useState<Theme | 'All'>('All');
-  const [searchTerm, setSearchTerm] = useState('');
+const MyActivitiesScreen: React.FC<MyActivitiesScreenProps> = ({ history, onHome, onRedoActivity }) => {
+  const [busca, setBusca] = useState('');
+  const [mostrar, setMostrar] = useState(POR_PAGINA);
 
-  const analytics = useMemo(() => {
+  const resumo = useMemo(() => {
     if (history.length === 0) return null;
-
-    const totalXp = history.reduce((acc, rec) => acc + rec.xpGained, 0);
-    const totalFr = history.reduce((acc, rec) => acc + (rec.frGained || 0), 0);
-    const avgAccuracy = Math.round(
-      (history.reduce((acc, rec) => acc + (rec.score / (rec.total || 1)), 0) / history.length) * 100
-    );
-
-    const themePerformance: Record<string, { total: number, score: number, count: number }> = {};
-    Object.values(Theme).forEach(t => themePerformance[t] = { total: 0, score: 0, count: 0 });
-
-    history.forEach(rec => {
-      if (themePerformance[rec.theme]) {
-        themePerformance[rec.theme].count++;
-        themePerformance[rec.theme].score += rec.score;
-        themePerformance[rec.theme].total += (rec.total || 1);
-      }
+    const totalXp = history.reduce((acc, r) => acc + (r.xpGained || 0), 0);
+    const totalFr = history.reduce((acc, r) => acc + (r.frGained || 0), 0);
+    const media = Math.round((history.reduce((acc, r) => acc + r.score / (r.total || 1), 0) / history.length) * 100);
+    const porTema: Record<string, { acertos: number; total: number; vezes: number }> = {};
+    history.forEach(r => {
+      const t = (porTema[r.theme] ||= { acertos: 0, total: 0, vezes: 0 });
+      t.vezes++; t.acertos += r.score; t.total += r.total || 1;
     });
-
-    const themeStats = Object.entries(themePerformance).map(([theme, data]) => ({
-      theme,
-      accuracy: data.count > 0 ? Math.round((data.score / data.total) * 100) : 0,
-      count: data.count
-    })).sort((a, b) => b.accuracy - a.accuracy);
-
-    return { totalXp, totalFr, avgAccuracy, themeStats };
+    const temas = Object.entries(porTema)
+      .map(([tema, d]) => ({ tema, pct: Math.round((d.acertos / d.total) * 100), vezes: d.vezes }))
+      .sort((a, b) => b.pct - a.pct);
+    return { totalXp, totalFr, media, temas };
   }, [history]);
 
-  const filteredHistory = useMemo(() => {
-    return history.filter(rec => {
-      const matchLevel = filterLevel === 'All' || rec.level === filterLevel;
-      const matchTheme = filterTheme === 'All' || rec.theme === filterTheme;
-      const matchSearch = rec.topic.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchLevel && matchTheme && matchSearch;
-    });
-  }, [history, filterLevel, filterTheme, searchTerm]);
+  const filtrado = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    if (!q) return history;
+    return history.filter(r => r.topic.toLowerCase().includes(q) || temaInfo(r.theme).nome.toLowerCase().includes(q) || r.level.toLowerCase() === q);
+  }, [history, busca]);
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-6 pb-24 animate-fade-in space-y-8">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={onHome} 
-            className="p-3 bg-[#333333] text-gray-400 rounded-2xl border border-white/5 hover:text-white hover:border-[#f7931e]/50 transition-all"
-          >
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <div>
-            <h2 className="text-3xl font-black text-white uppercase tracking-tighter">Minhas Atividades</h2>
-            <p className="text-gray-400 text-sm">Acompanhe seu progresso e revise seu histórico.</p>
-          </div>
+    <main className="v2 v2-tela">
+      <Topo titulo="Minhas atividades" sub={history.length ? `${history.length} ${history.length === 1 ? 'exercício feito' : 'exercícios feitos'}` : 'Seu histórico de exercícios'} onVoltar={onHome} />
+
+      {!resumo ? (
+        <div className="v2-cartao v2-vazio">
+          <img src="/fred/fred-motivado.webp" alt="" />
+          <strong>Nenhuma atividade ainda</strong>
+          <p>Cada exercício que você fizer aparece aqui, com a nota e um botão para refazer.</p>
         </div>
-      </div>
+      ) : (
+        <div className="v2-hist__grade">
+          <div className="v2-hist__resumo">
+            <section aria-label="Resumo" className="v2-perfil__numeros">
+              <div className="v2-perfil__numero"><FreedomIcon nome="estrela" tamanho={26} /><strong>{resumo.media}%</strong><span>de acertos, em média</span></div>
+              <div className="v2-perfil__numero"><FreedomIcon nome="raio" tamanho={26} /><strong>{resumo.totalXp.toLocaleString('pt-BR')}</strong><span>XP ganho</span></div>
+              <div className="v2-perfil__numero"><FreedomIcon nome="moeda" tamanho={26} /><strong>{fr(resumo.totalFr)}</strong><span>Freedom Coins</span></div>
+            </section>
 
-      {analytics && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1 grid grid-cols-1 gap-4">
-            <div className="bg-[#2a2a2a] p-6 rounded-3xl border border-white/5 shadow-xl relative overflow-hidden group">
-              <div className="absolute -right-4 -top-4 opacity-5 transform group-hover:scale-110 transition-transform">
-                <Target className="w-32 h-32 text-[#f7931e]" />
-              </div>
-              <p className="text-[10px] font-black text-[#f7931e] uppercase tracking-widest mb-1">Precisão Média</p>
-              <h3 className="text-5xl font-black text-white">{analytics.avgAccuracy}%</h3>
-              <div className="mt-4 h-2 w-full bg-[#222222] rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-[#f7931e] shadow-[0_0_15px_rgba(247,147,30,0.5)] transition-all duration-1000" 
-                  style={{ width: `${analytics.avgAccuracy}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="bg-[#2a2a2a] p-6 rounded-3xl border border-white/5 shadow-xl relative overflow-hidden group">
-              <div className="absolute -right-4 -top-4 opacity-5 transform group-hover:scale-110 transition-transform">
-                <Coins className="w-32 h-32 text-green-400" />
-              </div>
-              <p className="text-[10px] font-black text-green-400 uppercase tracking-widest mb-1">Ganhos em FR$</p>
-              {/* Fix: use formatFR instead of formatFr */}
-              <h3 className="text-3xl font-black text-white">{formatFR(analytics.totalFr)}</h3>
-              <p className="text-xs text-gray-500 font-bold mt-2 uppercase tracking-widest">{analytics.totalXp.toLocaleString()} XP Total</p>
-            </div>
+            <h2 className="v2-subtitulo">Por habilidade</h2>
+            <section className="v2-cartao v2-hist__temas" aria-label="Acertos por habilidade">
+              {resumo.temas.map(t => {
+                const info = temaInfo(t.tema);
+                return (
+                  <div key={t.tema} className="v2-hist__tema">
+                    <div className="v2-hist__tema-topo">
+                      <FreedomIcon nome={info.icone} tamanho={30} />
+                      <span className="v2-hist__tema-nome">{info.nome}<span>{t.vezes} {t.vezes === 1 ? 'exercício' : 'exercícios'}</span></span>
+                      <span className="v2-hist__tema-pct" style={{ color: corDa(t.pct) }}>{t.pct}%</span>
+                    </div>
+                    <div className="v2-barra" role="img" aria-label={`${info.nome}: ${t.pct}% de acertos`}>
+                      <span style={{ width: `${Math.max(3, t.pct)}%`, background: corDa(t.pct) }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
           </div>
 
-          <div className="lg:col-span-2 bg-[#2a2a2a] p-8 rounded-3xl border border-white/5 shadow-xl">
-            <h4 className="text-white font-black text-sm uppercase tracking-widest mb-6 flex items-center gap-3">
-              <BarChart2 className="w-5 h-5 text-[#f7931e]" /> Desempenho por Habilidade
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
-              {analytics.themeStats.map((stat, idx) => (
-                <div key={idx} className="space-y-2">
-                  <div className="flex justify-between items-end">
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-tighter flex items-center gap-2">
-                       {stat.theme}
-                    </span>
-                    <span className={`text-xs font-black ${stat.accuracy > 70 ? 'text-[#f7931e]' : 'text-gray-500'}`}>
-                      {stat.accuracy}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full bg-[#222222] rounded-full overflow-hidden border border-white/5">
-                    <div 
-                      className={`h-full transition-all duration-1000 ${stat.accuracy > 70 ? 'bg-[#f7931e]' : 'bg-gray-600'}`} 
-                      style={{ width: `${stat.accuracy}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+          <div className="v2-hist__historico">
+            <h2 className="v2-subtitulo">Histórico</h2>
+            <div className="v2-busca v2-hist__busca">
+              <Search size={18} aria-hidden="true" />
+              <input type="search" className="v2-campo" placeholder="Buscar por assunto ou habilidade" value={busca}
+                onChange={(e) => { setBusca(e.target.value); setMostrar(POR_PAGINA); }} aria-label="Buscar no histórico" />
             </div>
+
+            {filtrado.length === 0 ? (
+              <div className="v2-cartao v2-vazio"><strong>Nada encontrado</strong><p>Nenhum exercício com “{busca}”. Tente outra palavra.</p></div>
+            ) : (
+              <>
+                <ul className="v2-hist__lista">
+                  {filtrado.slice(0, mostrar).map(r => {
+                    const info = temaInfo(r.theme);
+                    const pct = pctDe(r);
+                    return (
+                      <li key={r.id} className="v2-hist__item">
+                        <FreedomIcon nome={info.icone} tamanho={36} />
+                        <div className="v2-hist__texto">
+                          <p className="v2-hist__titulo">{r.topic}</p>
+                          <p className="v2-hist__meta">{r.level} · {info.nome} · {quando(r.date)}{r.xpGained ? ` · +${r.xpGained} XP` : ''}</p>
+                        </div>
+                        <div className="v2-hist__lado">
+                          <span className="v2-hist__pct" style={{ color: corDa(pct) }} aria-label={`${pct}% de acertos`}>{pct}%</span>
+                          <button type="button" className="v2-hist__refazer" onClick={() => onRedoActivity(r.level, r.theme, r.topic)} aria-label={`Refazer ${r.topic}`}>
+                            <RotateCcw size={14} /> Refazer
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {filtrado.length > mostrar && (
+                  <button type="button" className="v2-botao v2-hist__mais" onClick={() => setMostrar(m => m + POR_PAGINA)}>
+                    Ver mais {Math.min(POR_PAGINA, filtrado.length - mostrar)}
+                  </button>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
-
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-          <h3 className="text-xl font-black text-white flex items-center gap-3 uppercase tracking-tighter">
-            <Calendar className="w-6 h-6 text-[#f7931e]" /> Histórico Completo
-          </h3>
-          
-          <div className="flex flex-wrap gap-2 w-full md:w-auto">
-            <div className="flex-1 md:w-64 relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-              <input 
-                type="text" 
-                placeholder="Buscar por tópico..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-[#2a2a2a] border border-white/5 text-white pl-12 pr-4 py-3 rounded-2xl text-xs outline-none focus:border-[#f7931e]/50 transition-all"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-[#2a2a2a] rounded-3xl border border-white/5 shadow-xl overflow-hidden">
-          {filteredHistory.length === 0 ? (
-            <div className="p-20 text-center text-gray-600 font-black italic uppercase tracking-widest text-sm">
-               Nenhuma atividade encontrada.
-            </div>
-          ) : (
-            <div className="divide-y divide-white/5">
-              {filteredHistory.map((rec) => (
-                <div key={rec.id} className="p-6 hover:bg-[#333333] transition-all flex flex-col md:flex-row md:items-center justify-between gap-6 group">
-                  <div className="flex items-start gap-5 flex-1">
-                    <div className="w-12 h-12 rounded-2xl bg-[#222222] border border-white/5 flex items-center justify-center flex-shrink-0 group-hover:border-[#f7931e]/50 transition-all">
-                       {rec.theme === Theme.Writing ? <PenTool className="w-6 h-6 text-[#f7931e]" /> : <BookOpen className="w-6 h-6 text-green-400" />}
-                    </div>
-                    <div>
-                       <div className="flex items-center gap-2 mb-1">
-                         <span className="text-[10px] font-black text-[#f7931e] uppercase tracking-widest bg-[#f7931e]/10 px-2 py-0.5 rounded-md">{rec.level}</span>
-                         <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{rec.theme}</span>
-                       </div>
-                       <h4 className="text-white font-black text-lg group-hover:text-[#f7931e] transition-colors">{rec.topic}</h4>
-                       <div className="flex gap-4 mt-1">
-                        <p className="text-[10px] text-gray-600 font-bold uppercase tracking-widest flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> {new Date(rec.date).toLocaleDateString()} {new Date(rec.date).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                        </p>
-                        <p className="text-[10px] text-gray-600 font-bold uppercase tracking-widest flex items-center gap-1">
-                          <Zap className="w-3 h-3" /> {rec.xpGained.toLocaleString()} XP
-                        </p>
-                        <p className="text-[10px] text-gray-600 font-bold uppercase tracking-widest flex items-center gap-1">
-                          <Coins className="w-3 h-3" /> {formatFR(rec.frGained)}
-                        </p>
-                       </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-8 border-t md:border-t-0 border-white/5 pt-4 md:pt-0">
-                    <div className="text-right">
-                       <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Precisão</p>
-                       <span className={`text-2xl font-black ${rec.score >= (rec.total || 1) * 0.7 ? 'text-green-500' : 'text-blue-400'}`}>
-                         {Math.round((rec.score / (rec.total || 1)) * 100)}%
-                       </span>
-                    </div>
-                    
-                    <button 
-                      onClick={() => onRedoActivity(rec.level, rec.theme, rec.topic)}
-                      className="p-4 bg-[#222222] text-[#f7931e] rounded-2xl border border-[#f7931e]/20 hover:bg-[#f7931e] hover:text-[#222222] transition-all flex items-center gap-2 font-black text-xs uppercase tracking-tighter"
-                    >
-                      <RotateCcw className="w-4 h-4" /> Refazer
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    </main>
   );
 };
 

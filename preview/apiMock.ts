@@ -67,5 +67,67 @@ export const api: any = {
   requestPasswordReset: async () => ({ success: true }),
 };
 
+// ── Telas redesenhadas em 29/12 (Nivelamento, Hall da Fama, Mensagens, admin) ──
+const __agora = Date.now();
+const __pessoas: any[] = [
+  { userId: 'u1', username: '@ana.souza', fullName: 'Ana Souza', userName: 'Ana', profilePhoto: '', gamification: { xp: 2340, streak: 12 } },
+  { userId: 'u2', username: '@julia.m', fullName: 'Júlia Martins', userName: 'Júlia', profilePhoto: '', gamification: { xp: 3960, streak: 30 } },
+  { userId: 'u3', username: '@pedro.alves', fullName: 'Pedro Alves', userName: 'Pedro', profilePhoto: '', gamification: { xp: 3120, streak: 4 } },
+  { userId: 'u4', username: '@marina.c', fullName: 'Marina Costa', userName: 'Marina', profilePhoto: '', gamification: { xp: 2750, streak: 9 } },
+  { userId: 'u5', username: '@rafa.lima', fullName: 'Rafael Lima', userName: 'Rafael', profilePhoto: '', gamification: { xp: 2690, streak: 0 } },
+];
+let __msgs: any[] = [
+  { id: 'm1', senderId: 'u2', receiverId: 'u1', text: 'Oi Ana! Bora fazer o duelo de hoje?', timestamp: __agora - 26 * 3600e3, read: true },
+  { id: 'm2', senderId: 'u1', receiverId: 'u2', text: 'Bora! Só termino o exercício de listening.', timestamp: __agora - 25.8 * 3600e3, read: true },
+  { id: 'm3', senderId: 'u2', receiverId: 'u1', text: 'Combinado. Try to beat me this time 😄', timestamp: __agora - 40 * 60e3, read: false },
+  { id: 'm4', senderId: 'u3', receiverId: 'u1', text: 'Você entendeu a diferença entre for e since?', timestamp: __agora - 3 * 864e5, read: true },
+  { id: 'm5', senderId: 'u1', receiverId: 'u3', text: 'Entendi com o Fred explica! For é duração, since é o ponto de partida.', timestamp: __agora - 3 * 864e5 + 600e3, read: true },
+];
+const __q = (lvl: string, n: number, reading = false) => Array.from({ length: 10 }, (_, i) => ({
+  level: lvl, question: reading ? `Why did Marina start working at a coworking space? (${lvl} · ${i + 1})` : `She ____ to work by bus every day. (${lvl} · ${i + 1})`,
+  questionPT: reading ? 'Por que a Marina começou a trabalhar num coworking?' : 'Ela vai ao trabalho de ônibus todos os dias.',
+  options: reading ? ['She missed talking to people.', 'Her apartment was too noisy.', 'Her boss asked her to.', 'The internet at home was slow.'] : ['goes', 'go', 'going', 'is go'],
+  correctAnswerIndex: 0, readingText: reading ? "Last year, Marina started working from home three days a week. At first, she loved it: no traffic and more time with her dog, Pipoca.\n\nAfter a few months, she noticed that some days the only person she talked to was the delivery guy. Now she spends her Wednesdays at a coworking space near her apartment." : undefined, n,
+}));
+Object.assign(api, {
+  getSkillPlacementStatus: (user: any, skill: string) => {
+    const r = (user.gamification.placementResults || {})[skill] || null;
+    if (!r) return { state: 'never', result: null, daysLeft: 0, retakeCost: 0 };
+    const dias = (Date.now() - r.completedAt) / 864e5;
+    return dias >= 30 ? { state: 'free_again', result: r, daysLeft: 0, retakeCost: 0 } : { state: 'cooldown', result: r, daysLeft: Math.ceil(30 - dias), retakeCost: 10 };
+  },
+  chargePlacementRetake: async () => { await new Promise(r => setTimeout(r, 700)); return { newBalance: 64.3 }; },
+  getRandomPlacementVariation: async (skill: string) => {
+    await new Promise(r => setTimeout(r, 600));
+    if (skill === 'writing') return { writingPromptPT: 'Conte como foi o seu último fim de semana: onde você foi, com quem e o que mais gostou.', writingPrompt: 'Tell us about your last weekend: where you went, who you were with and what you liked the most.' };
+    const lv = ['A1', 'A2', 'B1', 'B2', 'C1'];
+    return { questions: lv.flatMap((l, k) => __q(l, k, skill === 'reading')), levelAudios: skill === 'listening' ? Object.fromEntries(lv.map(l => [l, '/sons/teste.mp3'])) : undefined };
+  },
+  getNextVariationToGenerate: async () => null,
+  getRankingHistory: async (period: string) => {
+    await new Promise(r => setTimeout(r, 300));
+    const meses = ['Dezembro 2026', 'Novembro 2026', 'Outubro 2026'];
+    const semanas = ['Semana 52/2026', 'Semana 51/2026', 'Semana 50/2026', 'Semana 49/2026'];
+    return (period === 'monthly' ? meses : semanas).map((label, i) => ({
+      id: label, period, label, startDate: '', endDate: '', savedAt: __agora - (i + 1) * (period === 'monthly' ? 30 : 7) * 864e5,
+      top3: [__pessoas[(i + 1) % 5], __pessoas[(i + 2) % 5], __pessoas[(i + 3) % 5]].map((p, k) => ({ userId: p.userId, username: p.username, fullName: p.fullName, profilePhoto: '', position: k + 1, xp: Math.round((period === 'monthly' ? 4200 : 980) * (1 - k * 0.18) * (1 - i * 0.05)), activitiesCount: 40 - k * 7 - i * 2 })),
+    }));
+  },
+  getMessages: async () => JSON.parse(JSON.stringify(__msgs)),
+  admin_getAllUsers: async () => JSON.parse(JSON.stringify(__pessoas)),
+  markMessagesRead: async () => {},
+  sendMessage: async (m: any) => { __msgs.push({ ...m, id: 'm' + (__msgs.length + 1), timestamp: Date.now(), read: false }); },
+  subscribeToUser: () => () => {},
+  requestAccess: async () => { await new Promise(r => setTimeout(r, 500)); },
+  uploadProfilePhoto: async () => '',
+  updateGuide: async () => {},
+  saveUser: async () => {},
+  respondToFollowRequest: async () => {},
+  admin_getAllPlans: async () => ({}),
+  admin_getSessionsSince: async () => Array.from({ length: 160 }, (_, i) => ({ userId: __pessoas[i % 5].userId, startedAt: __agora - (i * 7.3 % 30) * 864e5 - (i % 13) * 3600e3, lastSeenAt: __agora - (i * 7.3 % 30) * 864e5 - (i % 13) * 3600e3 + 900e3, durationSec: 900, screens: { quiz: 4 } })),
+  admin_getHistorySince: async () => Array.from({ length: 120 }, (_, i) => ({ userId: __pessoas[i % 5].userId, date: __agora - (i * 5.1 % 30) * 864e5, theme: ['Gramática', 'Vocabulário', 'Reading', 'Listening', 'Escrita'][i % 5], level: 'B1', score: 6 + (i % 5), total: 10, xpGained: 60, topic: 'Present perfect' })),
+  subscribePendingAccess: (cb: any) => { cb([{}, {}]); return () => {}; },
+});
+
 // v2: XP do aluno no período (versão simples para a prévia)
 export const periodXpOf = (u: any, f: string) => ({ xp: Math.round(2340 * (f === 'Weekly' ? 0.22 : f === 'Annual' ? 6.5 : f === 'AllTime' ? 9 : 1)), activities: 4 });
