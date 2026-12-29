@@ -65,6 +65,8 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
   }, [uid, user, onUserUpdate, onBadgeChange]);
 
   useEffect(() => { refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Fundo com as formas de jogo enquanto a aba está aberta (ver theme.css).
+  useEffect(() => { document.body.classList.add('v2-games-fundo'); return () => document.body.classList.remove('v2-games-fundo'); }, []);
   // Ao sair da aba, a música para.
 
   const openRoom = (r: GameRoom) => setView({ kind: 'room', id: r.id, seed: r });

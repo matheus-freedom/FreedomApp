@@ -782,3 +782,12 @@ body {
   .v2-games { max-width: 760px; }
   .v2-games__titulo { font-size: 34px; }
 }
+
+/* ── Games: fundo com formas de jogo ───────────────────────────────
+   As 4 formas das alternativas do Quiz (triângulo, losango, círculo,
+   quadrado) nas cores delas, bem apagadas, mais estrelinhas e um
+   controle. Fica no <body> só enquanto a aba Games está aberta (classe
+   posta pelo GamesScreen), para cobrir a tela inteira sem atrapalhar a
+   leitura. Vai também no primeiro <div> do #root, porque é ele que
+   pinta o fundo do app (por cima do body). */
+body.v2-games-fundo, body.v2-games-fundo #root > div:first-child { background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='280'%20height='280'%20viewBox='0%200%20280%20280'%20fill='none'%20stroke-width='2.5'%20stroke-linejoin='round'%20stroke-linecap='round'%3E%20%3Cg%20stroke='%23E5566B'%20stroke-opacity='.16'%3E%3Cpath%20transform='rotate%28-12%2044%2052%29'%20d='M44%2036%2062%2066H26z'/%3E%3C/g%3E%20%3Cg%20stroke='%235B8DEF'%20stroke-opacity='.16'%3E%3Cpath%20transform='rotate%288%20186%2046%29'%20d='M186%2030l16%2016-16%2016-16-16z'/%3E%3C/g%3E%20%3Cg%20stroke='%23F2C14E'%20stroke-opacity='.15'%3E%3Ccircle%20cx='226'%20cy='160'%20r='13'/%3E%3C/g%3E%20%3Cg%20stroke='%233DB39B'%20stroke-opacity='.16'%3E%3Crect%20transform='rotate%2814%2078%20196%29'%20x='66'%20y='184'%20width='24'%20height='24'%20rx='3'/%3E%3C/g%3E%20%3Cg%20stroke='%23F5EFE8'%20stroke-opacity='.08'%3E%3Cpath%20d='M140%20118v14M133%20125h14'/%3E%3Cpath%20d='M252%20246c0%206-3%209-9%209%206%200%209%203%209%209%200-6%203-9%209-9-6%200-9-3-9-9z'/%3E%3Ccircle%20cx='22'%20cy='132'%20r='2.5'/%3E%3Cpath%20d='M168%20226h22a8%208%200%200%201%200%2016h-22a8%208%200%200%201%200-16zM174%20230v8M170%20234h8'/%3E%3Ccircle%20cx='185'%20cy='232'%20r='1.2'/%3E%3Ccircle%20cx='188'%20cy='237'%20r='1.2'/%3E%3C/g%3E%20%3Cg%20stroke='%23F5EFE8'%20stroke-opacity='.07'%3E%3Cpath%20d='M104%2072c0%205-2.5%207.5-7.5%207.5%205%200%207.5%202.5%207.5%207.5%200-5%202.5-7.5%207.5-7.5-5%200-7.5-2.5-7.5-7.5z'/%3E%3C/g%3E%20%3C/svg%3E"); background-size: 280px 280px; background-attachment: fixed; }
