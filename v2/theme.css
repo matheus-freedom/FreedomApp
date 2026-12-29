@@ -1337,3 +1337,7 @@ select.v2-campo {
 .v2-fredchat__botao:hover { transform: scale(1.06); }
 .v2-fredchat__botao img { border: 0 !important; }
 .v2-fredchat__conta { position: absolute; top: -4px; right: -4px; min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid var(--fundo); border-radius: 999px; background: var(--rosa); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.v2-reportar { display: flex; align-items: center; gap: 8px; height: 40px; min-width: 40px; padding: 0 11px; border-radius: 999px; background: rgba(38,32,25,.85); color: var(--texto-suave); text-decoration: none; font-family: 'Figtree', system-ui, sans-serif; box-shadow: 0 6px 16px rgba(0,0,0,.35); backdrop-filter: blur(6px); }
+.v2-reportar:hover { color: var(--texto); }
+.v2-reportar__texto { display: none; font-size: 14px; font-weight: 700; }
+.v2-reportar:hover .v2-reportar__texto, .v2-reportar:focus-visible .v2-reportar__texto { display: inline; }

@@ -1218,8 +1218,9 @@ const App: React.FC = () => {
           />
         )}
       </main>
-      {state.status !== 'christmas_share' && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 flex items-center gap-2 text-gray-500 hover:text-[#f7931e] transition-all bg-[#1a1a1a]/50 p-2.5 rounded-xl backdrop-blur-sm group border border-white/5 hover:border-[#f7931e]/30 shadow-2xl" title="Reportar Erro"><AlertTriangle className="w-5 h-5" /><span className="text-[10px] font-black uppercase tracking-widest hidden group-hover:inline-block animate-fade-in pr-1">Reportar Erro</span></a>}
-      {state.user && state.user.guide && !isGuest && state.status !== 'login' && state.status !== 'loading' && state.status !== 'access_gate' && state.status !== 'christmas_share' && (
+      {state.status !== 'christmas_share' && state.status !== 'chat' && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 v2-reportar group" title="Avisar um erro para a escola" aria-label="Avisar um erro para a escola"><AlertTriangle className="w-[18px] h-[18px]" /><span className="v2-reportar__texto">Avisar erro</span></a>}
+      {/* Sem o Fred flutuante nas Mensagens (cobria o botão de enviar) e na prova do nivelamento (ele poderia dar a resposta). */}
+      {state.user && state.user.guide && !isGuest && !['login', 'loading', 'access_gate', 'christmas_share', 'chat', 'placement_test'].includes(state.status) && (
         <div className="fixed bottom-0 right-0 z-[200] pointer-events-none">
           <div className="pointer-events-auto">
              {/* guide fixo em 'Fred' enquanto a Frida não é lançada (ver comentário acima) */}
