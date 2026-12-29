@@ -12,7 +12,7 @@ import type { JourneyId } from '../journeys';
 
 const MAPAS: Record<JourneyId, (string | null)[]> = {
   freedom: [1, 2, 3, 4, 5].map(n => `/v2/mapas/season-${n}.webp`),
-  business: [null, null, null, null, null],
+  business: ['/v2/mapas/business-1.webp', '/v2/mapas/business-2.webp', '/v2/mapas/business-3.webp', null, null],
   young: [null, null, null, null, null],
   traveler: [null, null, null, null, null],
 };
