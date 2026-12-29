@@ -802,3 +802,6 @@ body.v2-games-fundo, body.v2-games-fundo #root > div:first-child { background-im
 .v2-chave--ligada { background: var(--verde); box-shadow: none; }
 .v2-chave--ligada::after { transform: translateX(18px); background: #fff; }
 @media (prefers-reduced-motion: reduce) { .v2-chave, .v2-chave::after { transition: none; } }
+
+/* Aviso da nova fase das Freedom Coins (Início, janeiro de 2027) */
+.v2-aviso-moedas { display: flex; gap: 14px; align-items: flex-start; border: 1.5px solid rgba(242,193,78,.35); background: linear-gradient(180deg, rgba(242,193,78,.08), rgba(242,193,78,0) 70%), var(--superficie); }

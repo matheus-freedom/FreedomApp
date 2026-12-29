@@ -20,6 +20,7 @@ import FredLessonScreen from '../components/FredLessonScreen';
 import { FRED_CATALOG } from '../fredExplains';
 import { FredPose } from '../v2/fredReage';
 import { Theme, Level } from '../types';
+import CoinsTab from '../components/admin/CoinsTab';
 document.body.classList.add('v2-com-abas');
 
 const hoje = new Date().toISOString().slice(0, 10);
@@ -40,6 +41,7 @@ const QUIZ_MOCK: any = {
 };
 const Preview = () => {
   const telaQ = new URLSearchParams(location.search).get('tela');
+  if (telaQ === 'admin-moedas') return <div style={{ background: '#222222', minHeight: '100vh', padding: 16 }}><CoinsTab /></div>;
   if (telaQ === 'sair') return <div className="container mx-auto px-4"><QuizScreen content={QUIZ_MOCK} onFinish={() => {}} onHome={() => {}} level={Level.B1} theme={Theme.Grammar} topic="Work" userName="Ana" /><SairExercicio detalhe="Você está na pergunta 4 de 10. O progresso fica salvo até amanhã." onFicar={() => alert('ficar')} onSair={() => alert('sair')} /></div>;
   if (telaQ === 'retomar') return <><HomeScreen user={user} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} retomada={{ titulo: 'Gramática, nível B1', detalhe: 'Pergunta 4 de 10' }} onRetomar={() => alert('retomar')} /></>;
   if (telaQ === 'explica') return <div className="container mx-auto px-4"><FredExplainsScreen user={user} onHome={() => alert('voltar')} onOpenLesson={(e) => alert('abrir ' + e.topic)} initialLevel={'A1' as any} /></div>;

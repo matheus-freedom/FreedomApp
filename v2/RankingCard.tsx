@@ -20,9 +20,12 @@ import { api, periodXpOf, LeaderboardFilter } from '../services/api';
 
 type Entrada = { user: UserSession; periodXp: number; periodActivities: number };
 
-// O ranking com desconto entra junto com a v2 (decisão de 28/12):
-// 1º 15%, 2º 10%, 3º 5%, só no ranking do mês.
-const PREMIO_DO_MES = true;
+// Ranking com desconto (decisões do Matheus em 28 e 29/12):
+// 1º 15%, 2º 10%, 3º 5%, só no ranking do mês. O pódio de um mês ganha
+// o desconto na mensalidade do MÊS SEGUINTE (pódio de janeiro → fevereiro).
+// Vale a partir de janeiro de 2027, o primeiro mês da v2.
+const PREMIO_DESDE = new Date(2027, 0, 1);
+const PREMIO_DO_MES = (agora: Date) => agora >= PREMIO_DESDE;
 
 const PERIODOS: { id: LeaderboardFilter; label: string }[] = [
   { id: 'Weekly', label: 'Semana' },
@@ -104,8 +107,8 @@ const RankingCard: React.FC<RankingCardProps> = ({ user }) => {
     if (periodo === 'Monthly') {
       const fim = new Date(agora.getFullYear(), agora.getMonth() + 1, 0);
       const dias = faltam(diasAte(fim, agora));
-      return PREMIO_DO_MES
-        ? { texto: `Pódio de ${MESES[agora.getMonth()]} ganha desconto. ${dias}`, dourado: true }
+      return PREMIO_DO_MES(agora)
+        ? { texto: `Pódio de ${MESES[agora.getMonth()]}: 15%, 10% e 5% de desconto na mensalidade de ${MESES[(agora.getMonth() + 1) % 12]}. ${dias}`, dourado: true }
         : { texto: `Ranking de ${MESES[agora.getMonth()]}. ${dias}`, dourado: false };
     }
     if (periodo === 'Weekly') {
@@ -135,7 +138,7 @@ const RankingCard: React.FC<RankingCardProps> = ({ user }) => {
     if (!participa || !lista) return null;
     let sub: string;
     if (minhaPos < 0) sub = periodo === 'AllTime' ? 'Faça um exercício para entrar no ranking.' : `Faça um exercício para entrar no ranking ${nomePeriodo}.`;
-    else if (minhaPos < 3) sub = periodo === 'Monthly' && PREMIO_DO_MES ? 'Você está no pódio. Segure a posição!' : 'Você está no pódio.';
+    else if (minhaPos < 3) sub = periodo === 'Monthly' && PREMIO_DO_MES(new Date()) ? 'Você está no pódio. Segure a posição!' : 'Você está no pódio.';
     else {
       const terceiro = lista[2]?.periodXp || 0;
       sub = `Faltam ${(terceiro - meuXp + 1).toLocaleString('pt-BR')} XP para o pódio`;

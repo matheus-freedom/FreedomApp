@@ -33,6 +33,24 @@ const ADMIN_URL = import.meta.env.DEV
   ? 'http://localhost:8888/.netlify/functions/admin-access'
   : '/.netlify/functions/admin-access';
 
+// Recomeço das Freedom Coins no lançamento da v2 (só admin).
+// Ver netlify/functions/fr-recomeco.js.
+const FR_RECOMECO_URL = import.meta.env.DEV
+  ? 'http://localhost:8888/.netlify/functions/fr-recomeco'
+  : '/.netlify/functions/fr-recomeco';
+
+export interface FrRecomecoEstado {
+  status: 'rodando' | 'feito' | 'desfeito';
+  iniciadoEm?: number; feitoEm?: number; desfeitoEm?: number;
+  alunos?: number; totalFr?: number; duelos?: number;
+  devolvidos?: number; totalDevolvido?: number; duelosDevolvidos?: number;
+}
+export interface FrRecomecoSimulacao {
+  alunosComSaldo: number; totalFr: number; maiorSaldo: number;
+  duelosComAposta: number; frEmApostas: number; totalContas: number;
+  estado: FrRecomecoEstado | null;
+}
+
 // Endpoint da conta do aluno: login por @usuário, cadastro, ofensiva,
 // cota diária, compras com FR$, perfil, seguir colegas e desafios
 // entre colegas. Desde dez/2026 o navegador não grava mais nada disso
@@ -436,6 +454,21 @@ export const api = {
     api._adminCall({ action: 'decide', userId, decision, ...opts }),
 
   admin_setPro: async (userId: string, isPro: boolean): Promise<void> => { await api._adminCall({ action: 'setPro', userId, isPro }); },
+
+  // Recomeço das Freedom Coins: 'simular' não grava nada; 'zerar' e
+  // 'desfazer' exigem a palavra de confirmação (ZERAR / DESFAZER).
+  admin_frRecomeco: async (action: 'simular' | 'zerar' | 'desfazer', confirmacao?: string): Promise<any> => {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) throw new Error('Sua sessão expirou. Faça login novamente.');
+    const res = await fetch(FR_RECOMECO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ action, confirmacao }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Erro ${res.status}`);
+    return data;
+  },
 
   admin_setAccessType: async (userId: string, accessType: AccessType): Promise<void> => { await api._adminCall({ action: 'setAccessType', userId, accessType }); },
 

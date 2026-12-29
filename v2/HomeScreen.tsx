@@ -9,6 +9,7 @@ import {
   journeyOverview, seasonsSkippedByPlacement, nodeKeyOf,
 } from '../journeys';
 import FreedomIcon from './FreedomIcon';
+import AvisoMoedas from './AvisoMoedas';
 
 // ════════════════════════════════════════════════════════════════
 // Início da v2 (tela "Palco" aprovada em 17/12).
@@ -117,6 +118,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
         <span className="v2-pilula" aria-label={`Ofensiva de ${g.streak || 0} dias`}><FreedomIcon nome="tocha" tamanho={26} style={{ margin: "-3px -2px" }} />{g.streak || 0}</span>
         <span className="v2-pilula" aria-label={`${(g.frBalance || 0).toFixed(2)} Freedom Coins`}><FreedomIcon nome="moeda" tamanho={20} />{Math.floor(g.frBalance || 0)}</span>
       </header>
+
+      {!isGuest && <AvisoMoedas />}
 
       {isGuest ? (
         <section className="v2-cartao" style={{ display: 'flex', gap: 14, alignItems: 'center' }}>

@@ -1,7 +1,17 @@
 // Mock da API para o preview visual (não vai para o repositório).
 import lesson from './lesson.json';
 const progress = { lessons: { 'A1_verbo-to-be-presente': { openedAt: Date.now() - 100000 }, 'A1_simple-present': { completedAt: Date.now(), bestPct: 80, openedAt: 1 } } };
+let __frEstado: any = null;
 export const api: any = {
+  // Recomeço das Freedom Coins (aba Moedas e prêmios do admin)
+  admin_frRecomeco: async (action: string, confirmacao?: string) => {
+    await new Promise(r => setTimeout(r, 400));
+    const base = { alunosComSaldo: __frEstado?.status === 'feito' ? 0 : 47, totalFr: __frEstado?.status === 'feito' ? 0 : 1283.4, maiorSaldo: __frEstado?.status === 'feito' ? 0 : 212.5, duelosComAposta: __frEstado?.status === 'feito' ? 0 : 3, frEmApostas: __frEstado?.status === 'feito' ? 0 : 16, totalContas: 61 };
+    if (action === 'simular') return { ...base, estado: __frEstado };
+    if (action === 'zerar' && confirmacao === 'ZERAR') { __frEstado = { status: 'feito', feitoEm: Date.now(), alunos: 47, totalFr: 1283.4, duelos: 3 }; return { jaFeito: false, estado: __frEstado }; }
+    if (action === 'desfazer' && confirmacao === 'DESFAZER') { __frEstado = { ...__frEstado, status: 'desfeito', desfeitoEm: Date.now(), devolvidos: 47, totalDevolvido: 1283.4 }; return { estado: __frEstado }; }
+    throw new Error('Confirmação errada');
+  },
   // v2: progresso de exemplo na Freedom Journey (season B1, step 7, 3 de 5 feitos)
   getJourneyProgress: async () => ({
     activeJourney: 'freedom',

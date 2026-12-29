@@ -102,7 +102,20 @@ const makeDb = () => {
     return p;
   };
 
-  return { db: { collection, runTransaction, getAll: async (...refs) => Promise.all(refs.map(r => r.get())) }, store, raw: { write, update, clone } };
+  // Lote de escritas: aplica tudo no commit, como o Admin SDK.
+  const batch = () => {
+    const pending = [];
+    return {
+      set: (r, d, o) => { pending.push(() => write(r.path, d, o)); },
+      update: (r, d) => { pending.push(() => update(r.path, d)); },
+      create: (r, d) => { pending.push(() => create(r.path, d)); },
+      delete: (r) => { pending.push(() => store.delete(r.path)); },
+      commit: async () => { if (pending.length > 500) throw new Error('Lote com mais de 500 escritas'); pending.forEach((f) => f()); },
+      get size() { return pending.length; },
+    };
+  };
+
+  return { db: { collection, runTransaction, batch, getAll: async (...refs) => Promise.all(refs.map(r => r.get())) }, store, raw: { write, update, clone } };
 };
 
 // Faz o require('firebase-admin/...') das functions cair neste fake.
