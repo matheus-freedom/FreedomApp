@@ -73,7 +73,7 @@ const playFeedbackSound = (isCorrect: boolean) => {
   }
 };
 
-function decode(base64: string) {
+export function decode(base64: string) {
   try {
     const binaryString = atob(base64);
     const bytes = new Uint8Array(binaryString.length);
@@ -87,7 +87,7 @@ function decode(base64: string) {
   }
 }
 
-function createWavBlob(pcmData: Uint8Array, sampleRate: number = 24000): Blob {
+export function createWavBlob(pcmData: Uint8Array, sampleRate: number = 24000): Blob {
   if (!pcmData || pcmData.length === 0) return new Blob([], { type: 'audio/wav' });
   const header = new ArrayBuffer(44);
   const view = new DataView(header);

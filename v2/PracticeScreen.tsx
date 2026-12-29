@@ -56,7 +56,7 @@ const CHIPS_INICIAIS = 8;
 
 // Nível que a tela abre: o último que o aluno usou aqui; senão o do
 // nivelamento; senão A1.
-const nivelInicial = (user: UserSession, initial?: Level | null): Level => {
+export const nivelInicial = (user: UserSession, initial?: Level | null): Level => {
   if (initial) return initial;
   try {
     const salvo = localStorage.getItem(`v2_nivel_${user.userId}`) as Level | null;

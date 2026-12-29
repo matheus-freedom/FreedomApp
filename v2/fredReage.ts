@@ -249,6 +249,27 @@ export const reacaoDoResultado = (pct: number, nome?: string | null): ReacaoFred
   ]), vars) };
 };
 
+/** Pose e frase do Fred no fim do checkpoint do Fred explica (passa com 60%). */
+export const reacaoDoCheckpoint = (pct: number, nome?: string | null): ReacaoFred => {
+  const vars = { nome: primeiroNome(nome), n: 0, p: 0 };
+  if (pct >= 100) return { pose: 'idolo', nivel: 5, fala: preencher(sortear([
+    '100%! *You nailed it*, {nome}! Esse tema é seu. 👑',
+    'Gabaritou o checkpoint! *Oh my God, what a student!* 🏆',
+  ]), vars) };
+  if (pct >= 80) return { pose: 'vibrando', nivel: 4, fala: preencher(sortear([
+    '*Amazing!* Esse tema tá ficando seu.',
+    '*Great job*, {nome}! Agora é praticar pra virar automático.',
+  ]), vars) };
+  if (pct >= 60) return { pose: 'joinha', nivel: 1, fala: preencher(sortear([
+    '*Good job!* Você pegou a ideia.',
+    'Passou! *Well done*, {nome}. Dá uma olhada no que errou.',
+  ]), vars) };
+  return { pose: 'forca', nivel: 0, fala: preencher(sortear([
+    'Quase lá! *Don\'t give up*: relê o resumo e tenta de novo.',
+    '*Almost there*, {nome}! Olha o que errou e refaz o checkpoint.',
+  ]), vars) };
+};
+
 /** Quebra a fala em pedaços: { texto, ingles } (o inglês vem entre asteriscos). */
 export const pedacosDaFala = (fala: string): { texto: string; ingles: boolean }[] =>
   fala.split(/(\*[^*]+\*)/).filter(Boolean).map(p => p.startsWith('*') && p.endsWith('*') && p.length > 2

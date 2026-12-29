@@ -72,6 +72,9 @@ check('90% → vibrando', F.reacaoDoResultado(90).pose === 'vibrando');
 check('70% → feliz', F.reacaoDoResultado(70).pose === 'feliz');
 check('<50% → professor (Fred explica)', F.reacaoDoResultado(30).pose === 'professor');
 
+check('Checkpoint 100% → troféu; 40% → dando força (sem "O Fred explica")', F.reacaoDoCheckpoint(100).pose === 'idolo' && F.reacaoDoCheckpoint(40).pose === 'forca' && !/Fred explica/.test(F.reacaoDoCheckpoint(40).fala));
+check('Checkpoint 60% passa com joinha', F.reacaoDoCheckpoint(60).pose === 'joinha');
+
 console.log('\n── Artes ──');
 const poses = Object.entries(F.FRED_POSE_IMG);
 const faltando = poses.filter(([, src]) => !existsSync('public' + src)).map(([k]) => k);

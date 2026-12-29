@@ -14,6 +14,9 @@ import GapFillScreen from '../components/GapFillScreen';
 import WritingScreen from '../components/WritingScreen';
 import ResultsScreen from '../components/ResultsScreen';
 import FredReacao from '../v2/FredReacao';
+import FredExplainsScreen from '../components/FredExplainsScreen';
+import FredLessonScreen from '../components/FredLessonScreen';
+import { FRED_CATALOG } from '../fredExplains';
 import { FredPose } from '../v2/fredReage';
 import { Theme, Level } from '../types';
 document.body.classList.add('v2-com-abas');
@@ -36,6 +39,12 @@ const QUIZ_MOCK: any = {
 };
 const Preview = () => {
   const telaQ = new URLSearchParams(location.search).get('tela');
+  if (telaQ === 'explica') return <div className="container mx-auto px-4"><FredExplainsScreen user={user} onHome={() => alert('voltar')} onOpenLesson={(e) => alert('abrir ' + e.topic)} initialLevel={'A1' as any} /></div>;
+  if (telaQ === 'aula' || telaQ === 'aula-trilha') {
+    const entry = FRED_CATALOG.find(c => c.id === 'A1_verbo-to-be-presente') || FRED_CATALOG[0];
+    return <div className="container mx-auto px-4"><FredLessonScreen user={user} entry={entry} onBack={() => alert('voltar')} onOpenLesson={(e) => alert('abrir ' + e.topic)} onUserUpdate={() => {}} onPractice={() => alert('praticar')}
+      journeyOrigin={telaQ === 'aula-trilha' ? { journeyId: 'freedom', season: 0, nodeIndex: 0, nextKind: 'grammar', nextLabel: 'Gramática', stepLabel: 'Step 1' } as any : null} onStartJourneyExercise={async () => { alert('exercício da trilha'); return false; }} /></div>;
+  }
   // Vitrine das reações do Fred (todas as poses, nas folhas de retorno).
   if (telaQ === 'fred') {
     const casos: [FredPose, number, string, string, boolean][] = [

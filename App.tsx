@@ -743,8 +743,10 @@ const App: React.FC = () => {
       case 'quiz': case 'gapfill': case 'writing': case 'results': case 'level_up':
         handleExitActivity(); return;
       case 'fred_lesson':
-        if (state.fredOrigin) backToJourney(); else openFredCatalog(null);
+        if (state.fredOrigin) backToJourney(); else openFredCatalog(state.fredLesson?.level ?? null);
         return;
+      // O Fred explica mora no Praticar: voltar do catálogo leva para lá.
+      case 'fred_explains': to('selection'); return;
       case 'placement_test': case 'placement_result': to('placement_hub'); return;
       case 'placement_hub': case 'plan_setup': case 'dashboard': to('selection'); return;
       case 'my_activities': case 'ranking_history': to('profile'); return;
@@ -752,7 +754,7 @@ const App: React.FC = () => {
       case 'christmas_share': openChristmas('challenge'); return;
       default: handleHome();
     }
-  }, [state.status, state.fredOrigin, handleExitActivity, backToJourney, openFredCatalog, handleHome]);
+  }, [state.status, state.fredOrigin, state.fredLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome]);
   useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
 
   // Com a barra de abas na tela, os botões flutuantes (Fred, reportar
@@ -769,7 +771,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results'].includes(state.status) && !(activeTab && state.status !== 'challenges') /* telas novas das abas têm o próprio topo; Games ainda usa o da v1 */ && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson'].includes(state.status) && !(activeTab && state.status !== 'challenges') /* telas novas das abas têm o próprio topo; Games ainda usa o da v1 */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {showDailyLimitModal && (
@@ -1063,7 +1065,7 @@ const App: React.FC = () => {
         {state.status === 'fred_explains' && state.user && (
           <FredExplainsScreen
             user={state.user}
-            onHome={handleHome}
+            onHome={() => setState(p => ({ ...p, status: 'selection' }))}
             onOpenLesson={openFredLesson}
             initialLevel={state.fredInitialLevel}
           />
@@ -1077,6 +1079,7 @@ const App: React.FC = () => {
             onUserUpdate={handleUserUpdate}
             onPractice={(level, theme, topic) => { handleStart(level, theme, topic); }}
             journeyOrigin={state.fredOrigin ?? null}
+            backOverride={backOverride}
             // Reconstrói o nó do Step a partir da origem e reaproveita o
             // handleStartJourney inteiro (trava de clique, cota, banco).
             onStartJourneyExercise={async () => {
