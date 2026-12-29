@@ -7,6 +7,7 @@ import TabBar, { V2Tab } from '../v2/TabBar';
 import SideNav from '../v2/SideNav';
 import PracticeScreen from '../v2/PracticeScreen';
 import LoginScreen from '../components/LoginScreen';
+import JourneyMap from '../v2/JourneyMap';
 document.body.classList.add('v2-com-abas');
 
 const hoje = new Date().toISOString().slice(0, 10);
@@ -23,6 +24,7 @@ const Preview = () => {
     <div style={{ minHeight: '100vh', background: '#1B1714', fontFamily: "'Figtree', system-ui, sans-serif" }}>
       {tab === 'praticar' && <PracticeScreen user={user} isAdmin={false} onStart={async () => { alert('iria gerar'); return false; }}
         onOpenFredExplains={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onBuyExtra={() => alert('modal extra')} backOverride={back} />}
+      {tab === 'jornada' && <JourneyMap user={user} onStartExercise={async () => { alert('iria para o exercício'); return false; }} onExplain={() => alert('Fred explica')} backOverride={back} />}
       {tab === 'inicio' && <HomeScreen user={user} isGuest={false} duelBadge={2}
         onStartJourney={async () => { alert('iria para o exercício'); return false; }}
         onOpenJourney={() => setTab('jornada')} onOpenPractice={() => setTab('praticar')}

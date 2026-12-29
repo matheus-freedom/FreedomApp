@@ -335,3 +335,80 @@ body {
   .v2-entrar__painel { align-items: center; padding: 48px; }
   .v2-entrar__caixa { margin-top: 0; }
 }
+
+/* ── Telas da v1 dentro do visual novo ───────────────────────────
+   Enquanto as telas antigas (exercícios, Jornada, Perfil, Games…) não
+   são redesenhadas, os cinzas frios delas viram os tons quentes do
+   Palco. Só troca cor de fundo e de borda; nada muda de lugar.
+   Lista gerada a partir das classes que existem hoje nos componentes. */
+.bg-\[\#1a1a1a\] { background-color: rgb(24 20 17) !important; }
+.bg-\[\#1a1a1a\]\/50 { background-color: rgb(24 20 17 / 0.5) !important; }
+.bg-\[\#1a1a1a\]\/80 { background-color: rgb(24 20 17 / 0.8) !important; }
+.bg-\[\#1a1a1a\]\/90 { background-color: rgb(24 20 17 / 0.9) !important; }
+.bg-\[\#1b1b1b\]\/70 { background-color: rgb(24 20 17 / 0.7) !important; }
+.bg-\[\#222222\] { background-color: rgb(27 23 20) !important; }
+.bg-\[\#222222\]\/30 { background-color: rgb(27 23 20 / 0.3) !important; }
+.bg-\[\#222222\]\/50 { background-color: rgb(27 23 20 / 0.5) !important; }
+.bg-\[\#222222\]\/80 { background-color: rgb(27 23 20 / 0.8) !important; }
+.bg-\[\#222222\]\/90 { background-color: rgb(27 23 20 / 0.9) !important; }
+.bg-\[\#222222\]\/95 { background-color: rgb(27 23 20 / 0.95) !important; }
+.bg-\[\#2a2a2a\] { background-color: rgb(38 32 25) !important; }
+.bg-\[\#2d2d2d\] { background-color: rgb(42 36 29) !important; }
+.bg-\[\#333333\] { background-color: rgb(50 42 34) !important; }
+.bg-\[\#444444\] { background-color: rgb(58 49 41) !important; }
+.border-\[\#1a1a1a\] { border-color: rgb(24 20 17) !important; }
+.border-\[\#2a2a2a\] { border-color: rgb(38 32 25) !important; }
+.border-\[\#333333\] { border-color: rgb(50 42 34) !important; }
+.border-\[\#444444\] { border-color: rgb(58 49 41) !important; }
+.divide-\[\#444444\] > * + * { border-color: rgb(58 49 41) !important; }
+
+/* ── Jornada ──────────────────────────────────────────────────── */
+.v2-trilha { display: flex; flex-direction: column; gap: 18px; }
+.v2-jornada__troca { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: var(--texto); font: inherit; cursor: pointer; }
+.v2-jornada__mini { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: var(--superficie); }
+.v2-jornada__mini img, .v2-jornada__opcao-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v2-jornada__opcoes { display: grid; gap: 12px; }
+.v2-jornada__opcao { display: flex; gap: 14px; align-items: center; padding: 12px; border: 2px solid transparent; border-radius: 18px; background: var(--superficie); color: var(--texto); text-align: left; font: inherit; cursor: pointer; }
+.v2-jornada__opcao[aria-current='true'] { border-color: var(--laranja); }
+.v2-jornada__opcao-foto { width: 88px; height: 88px; border-radius: 14px; overflow: hidden; flex-shrink: 0; }
+.v2-seasons { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; }
+.v2-seasons__linha { flex: 1; height: 4px; border-radius: 2px; min-width: 12px; }
+.v2-seasons__item { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 10px; background: var(--superficie-2); color: var(--texto-suave); font: inherit; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.v2-seasons__item--feita { background: var(--verde); color: var(--verde-tinta); box-shadow: 0 4px 0 var(--verde-sombra); }
+.v2-seasons__item--atual { background: var(--laranja); color: var(--fundo); box-shadow: 0 4px 0 var(--laranja-sombra), 0 0 0 4px rgba(247,147,30,.18); width: 50px; height: 50px; font-size: 20px; }
+.v2-jornada__grade { display: block; }
+.v2-jornada__painel { display: none; }
+.v2-caminho { list-style: none; margin: 24px 0 0; padding: 16px 0 24px; overflow-x: hidden; overflow-x: clip; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.v2-caminho__item { position: relative; display: flex; flex-direction: column; align-items: center; }
+.v2-no { width: 72px; height: 66px; border: 0; border-radius: 50%; background: var(--superficie-2); color: var(--texto-suave); box-shadow: 0 6px 0 #241E18; display: flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; transition: transform .1s; }
+.v2-no:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 0 #241E18; }
+.v2-no--feito { background: var(--verde); color: var(--verde-tinta); box-shadow: 0 6px 0 var(--verde-sombra); }
+.v2-no--revisao { background: var(--dourado); color: #3A2A06; box-shadow: 0 6px 0 #B88A22; }
+.v2-no--atual { width: 84px; height: 78px; background: var(--laranja); color: var(--fundo); box-shadow: 0 6px 0 var(--laranja-sombra), 0 0 0 12px rgba(247,147,30,.16); }
+.v2-no--bloqueado { opacity: .55; cursor: not-allowed; }
+.v2-caminho__balao { position: relative; margin-bottom: 14px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--texto); color: var(--fundo); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+.v2-caminho__balao::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--texto); }
+.v2-caminho__fred { position: absolute; bottom: -14px; height: 112px; pointer-events: none; }
+.v2-caminho__fred--dir { left: calc(100% + 14px); }
+.v2-caminho__fred--esq { right: calc(100% + 14px); }
+@media (min-width: 1024px) { .v2-caminho__fred { height: 150px; bottom: -20px; } .v2-caminho__fred--dir { left: calc(100% + 28px); } .v2-caminho__fred--esq { right: calc(100% + 28px); } }
+.v2-step { display: flex; flex-direction: column; }
+.v2-step__lista { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.v2-step__ex { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid transparent; border-radius: 14px; background: var(--superficie-2); color: var(--texto); text-align: left; font: inherit; cursor: pointer; }
+.v2-step__ex:disabled { opacity: .55; cursor: not-allowed; }
+.v2-step__ex--proximo { border-color: var(--laranja); background: #2B2116; }
+.v2-step__icone { width: 40px; height: 40px; border-radius: 10px; background: #3D342B; color: var(--texto); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.v2-step__comecar { height: 36px; padding: 0 14px; border-radius: 999px; background: var(--laranja); color: var(--fundo); font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; }
+.v2-folha { position: fixed; inset: 0; z-index: 450; background: rgba(12,10,8,.6); display: flex; align-items: flex-end; }
+.v2-folha__caixa { width: 100%; max-height: 86vh; overflow-y: auto; background: var(--superficie); border-radius: 24px 24px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; color: var(--texto); }
+.v2-folha__alca { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--linha-forte); margin: 0 auto 14px; }
+.v2-girando { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--laranja); border-top-color: transparent; animation: spin 1s linear infinite; display: inline-block; }
+.v2-girando--escuro { border-color: var(--fundo); border-top-color: transparent; width: 28px; height: 28px; }
+@media (min-width: 640px) { .v2-jornada__opcoes { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) {
+  .v2-jornada__grade { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+  .v2-jornada__painel { display: block; position: sticky; top: 24px; background: var(--superficie); border-radius: 20px; padding: 20px; }
+  .v2-folha { display: none; }
+  .v2-seasons { max-width: 640px; }
+  .v2-no--selecionado:not(.v2-no--atual) { outline: 3px solid var(--texto); outline-offset: 4px; }
+}

@@ -24,7 +24,6 @@ import GameInviteBanner from './components/GameInviteBanner';
 import { duelApi, duelsNeedingMe } from './services/duelApi';
 import ChatScreen from './components/ChatScreen';
 import RankingHistoryScreen from './components/RankingHistoryScreen';
-import JourneyScreen from './components/JourneyScreen';
 import GapFillScreen from './components/GapFillScreen';
 import FredExplainsScreen from './components/FredExplainsScreen';
 import FredLessonScreen from './components/FredLessonScreen';
@@ -50,6 +49,7 @@ import HomeScreen from './v2/HomeScreen';
 import TabBar, { V2Tab } from './v2/TabBar';
 import SideNav from './v2/SideNav';
 import PracticeScreen from './v2/PracticeScreen';
+import JourneyMap from './v2/JourneyMap';
 import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
@@ -998,12 +998,12 @@ const App: React.FC = () => {
         {state.status === 'plan_setup' && state.user && <StudyPlanSetup user={state.user} onCancel={handleHome} onPlanGenerated={async (newPlan) => { if (state.user) await api.savePlan(state.user.userId, newPlan); setState(prevState => ({ ...prevState, studyPlan: newPlan, status: 'dashboard' })); }} />}
         {state.status === 'dashboard' && state.studyPlan && state.user && <DashboardScreen plan={state.studyPlan} user={state.user} history={state.activityHistory} onUpdatePlan={async (updatedPlan) => { if (state.user) await api.savePlan(state.user.userId, updatedPlan); setState(prevState => ({ ...prevState, studyPlan: updatedPlan })); }} onHome={handleHome} onResetPlan={async () => { await api.deletePlan(state.user!.userId); setState(p => ({ ...p, studyPlan: null, status: 'plan_setup' })); }} onStartTask={(t) => handleStart(state.studyPlan!.inputs.level, t.relatedTheme!, t.description)} />}
         {state.status === 'journey' && state.user && (
-          <JourneyScreen
+          <JourneyMap
             user={state.user}
-            onHome={handleHome}
             onStartExercise={handleStartJourney}
             reloadToken={journeyReload}
             onExplain={openFredForTopic}
+            backOverride={backOverride}
           />
         )}
         {state.status === 'christmas' && state.user && (
