@@ -19,6 +19,10 @@ import { Section } from './ui';
 // mensalidade do mês seguinte) e os cupons da loja também ficam aqui.
 // ════════════════════════════════════════════════════════════════
 
+// Mesma data da trava no servidor (fr-recomeco.js): antes dela o botão fica
+// desligado, porque o endereço de teste usa o banco de produção.
+const LIBERADO_EM = Date.parse('2027-01-03T00:00:00-03:00');
+
 const fr = (n: number) => 'FR$ ' + (n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const quando = (t?: number) => (t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
@@ -112,11 +116,14 @@ const CoinsTab: React.FC = () => {
                 <p className="text-sm text-gray-200 leading-relaxed">
                   <b>Quando apertar:</b> no lançamento, logo depois que o app novo entrar no ar e antes de avisar os alunos. Os números acima são o que vai ser zerado. As apostas dos duelos ainda abertos também vão a zero, para nenhuma moeda antiga voltar quando o duelo terminar.
                 </p>
+                {Date.now() < LIBERADO_EM && (
+                  <p className="text-[12px] font-bold text-yellow-200 bg-yellow-400/10 border border-yellow-400/30 rounded-xl px-3 py-2">O botão só funciona a partir de 03/01/2027, no lançamento. Até lá dá para ver os números, mas não zerar.</p>
+                )}
                 <label className="block text-[11px] font-bold text-gray-400" htmlFor="confirma-zerar">Para confirmar, digite ZERAR</label>
                 <div className="flex flex-wrap gap-2">
                   <input id="confirma-zerar" value={texto} onChange={e => setTexto(e.target.value.toUpperCase())} autoComplete="off"
                     className="flex-1 min-w-[160px] bg-[#1b1b1b] border border-white/10 rounded-xl px-4 py-3 text-white font-bold tracking-widest outline-none focus:border-[#f7931e]" placeholder="ZERAR" />
-                  <button type="button" onClick={zerar} disabled={texto !== 'ZERAR' || !!rodando}
+                  <button type="button" onClick={zerar} disabled={texto !== 'ZERAR' || !!rodando || Date.now() < LIBERADO_EM}
                     className="flex items-center gap-2 bg-[#d03b3b] hover:bg-[#b83232] text-white font-black text-sm rounded-xl px-5 py-3 disabled:opacity-40 disabled:cursor-not-allowed">
                     {rodando === 'zerar' ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />} Zerar os saldos de todos
                   </button>

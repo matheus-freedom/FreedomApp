@@ -44,6 +44,11 @@ const COL_DUELOS = `fr_recomeco_${ANO}_duelos`;
 const META = () => ["fr_recomeco_meta", ANO];
 const STATUS_ABERTOS = ["invited", "active"];
 const LOTE = 400; // o Firestore aceita até 500 escritas por lote
+// Trava de data: o endereço de teste da v2 usa o banco de PRODUÇÃO, então
+// sem esta trava um clique antes da hora zeraria os saldos de verdade.
+// Zerar só funciona a partir do lançamento (03/01/2027, 00:00 de Brasília).
+// Se o lançamento mudar de data, mude aqui. Simular e desfazer não travam.
+const LIBERADO_EM = Date.parse("2027-01-03T00:00:00-03:00");
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -177,7 +182,7 @@ const desfazer = async (db, callerUid, now) => {
   return { estado };
 };
 
-exports._internals = { simular, zerar, desfazer, round2, COL_SALDOS, COL_DUELOS };
+exports._internals = { simular, zerar, desfazer, round2, COL_SALDOS, COL_DUELOS, LIBERADO_EM };
 
 exports.handler = async (event) => {
   const headers = buildHeaders(event.headers.origin || "");
@@ -199,6 +204,9 @@ exports.handler = async (event) => {
     if (body.action === "simular") return reply(200, await simular(db));
     if (body.action === "zerar") {
       if (body.confirmacao !== "ZERAR") throw new HttpError(400, 'Para zerar, confirme digitando ZERAR.');
+      if (now < LIBERADO_EM && process.env.FR_RECOMECO_IGNORAR_DATA !== "1") {
+        throw new HttpError(400, "O recomeço só pode ser feito a partir de 03/01/2027, no lançamento do app novo.");
+      }
       return reply(200, await zerar(db, decoded.uid, now));
     }
     if (body.action === "desfazer") {

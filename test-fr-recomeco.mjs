@@ -59,6 +59,18 @@ check('Maior saldo FR$ 74,30', sim.body.maiorSaldo === 74.3);
 check('2 duelos abertos com aposta (FR$ 14 em jogo)', sim.body.duelosComAposta === 2 && sim.body.frEmApostas === 14, `${sim.body.duelosComAposta} / ${sim.body.frEmApostas}`);
 check('Simular não grava nada', JSON.stringify([...store.entries()]) === antesDeSimular);
 
+console.log('\n── Trava de data (o endereço de teste usa o banco de produção) ──');
+{
+  const { LIBERADO_EM } = require('./netlify/functions/fr-recomeco.js')._internals;
+  check('Liberado só a partir de 03/01/2027 00:00 de Brasília', LIBERADO_EM === Date.parse('2027-01-03T03:00:00Z'));
+  if (Date.now() < LIBERADO_EM) {
+    const cedo = await chamar('admin', { action: 'zerar', confirmacao: 'ZERAR' });
+    check('Antes do lançamento, zerar é recusado', cedo.status === 400 && /03\/01\/2027/.test(cedo.body.error), JSON.stringify(cedo.body));
+    check('E nada foi zerado', saldo('ana') === 74.3 && !store.has('fr_recomeco_meta/2027'));
+  }
+  process.env.FR_RECOMECO_IGNORAR_DATA = '1'; // daqui em diante, testa como se já fosse o dia
+}
+
 console.log('\n── Zerar ──');
 check('Sem a palavra ZERAR, recusa', (await chamar('admin', { action: 'zerar' })).status === 400);
 check('Recusar não mexeu em nada', saldo('ana') === 74.3);
