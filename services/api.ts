@@ -6,8 +6,8 @@ import { deepFixEscapedText } from '../textFix';
 import { deepShuffleQuestions } from '../shuffleOptions';
 import type { XmasCompletion } from './christmasApi';
 import { auth, db, storage } from './firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where, deleteDoc, addDoc, runTransaction, onSnapshot } from 'firebase/firestore';
+import { signInWithEmailAndPassword, signInWithCustomToken, sendPasswordResetEmail, onAuthStateChanged, signOut } from 'firebase/auth';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where, deleteDoc, addDoc, onSnapshot } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 // Endpoint da function que concede XP/moedas no servidor (à prova de fraude).
@@ -32,6 +32,55 @@ const FRED_URL = import.meta.env.DEV
 const ADMIN_URL = import.meta.env.DEV
   ? 'http://localhost:8888/.netlify/functions/admin-access'
   : '/.netlify/functions/admin-access';
+
+// Endpoint da conta do aluno: login por @usuário, cadastro, ofensiva,
+// cota diária, compras com FR$, perfil, seguir colegas e desafios
+// entre colegas. Desde dez/2026 o navegador não grava mais nada disso
+// direto no banco (o aluno conseguia mudar o próprio XP e saldo e até
+// o cadastro dos colegas pelo DevTools); ver netlify/functions/account.js.
+const ACCOUNT_URL = import.meta.env.DEV
+  ? 'http://localhost:8888/.netlify/functions/account'
+  : '/.netlify/functions/account';
+
+// Erro com o status HTTP, para a tela saber diferenciar "senha errada"
+// de "muitas tentativas" ou "conta suspensa".
+class AccountError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
+const accountCall = async (action: string, payload: Record<string, unknown> = {}, withAuth = true): Promise<any> => {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (withAuth) {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) throw new AccountError('Sua sessão expirou. Faça login novamente.', 401);
+    headers.Authorization = `Bearer ${token}`;
+  }
+  let res: Response;
+  try {
+    res = await fetch(ACCOUNT_URL, { method: 'POST', headers, body: JSON.stringify({ action, ...payload }) });
+  } catch {
+    throw new AccountError('Sem conexão com o servidor. Confira sua internet e tente de novo.', 0);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new AccountError(data.error || `Erro ${res.status}`, res.status);
+  return data;
+};
+
+// Dados pessoais (e-mail, idade, gênero, avisos e motivo de bloqueio)
+// ficam em users_private/{uid}, que só o dono e o admin leem. O resto
+// do app continua vendo um UserSession só, com tudo junto.
+const PRIVATE_FIELDS = ['email', 'age', 'gender', 'notifications', 'blockReason'] as const;
+const mergePrivate = (pub: any, priv: any | null): UserSession => {
+  const u = { ...pub };
+  if (priv) for (const f of PRIVATE_FIELDS) if (priv[f] !== undefined) u[f] = priv[f];
+  return u as UserSession;
+};
+const readPrivate = async (uid: string): Promise<any | null> => {
+  try {
+    const snap = await getDoc(doc(db, 'users_private', uid));
+    return snap.exists() ? snap.data() : null;
+  } catch { return null; }
+};
 
 // Registro de uma decisão de acesso (coleção access_log).
 export interface AccessLogEntry {
@@ -165,50 +214,28 @@ export const api = {
     return onAuthStateChanged(auth, callback);
   },
 
+  // Lê o perfil (público + privado) sem efeitos colaterais.
+  _readUser: async (uid: string): Promise<UserSession | null> => {
+    const [snap, priv] = await Promise.all([getDoc(doc(db, 'users', uid)), readPrivate(uid)]);
+    if (!snap.exists()) return null;
+    const data = mergePrivate(snap.data(), priv);
+    data.gamification = ensureNewFields(data.gamification);
+    return data;
+  },
+
   getUserProfile: async (uid: string): Promise<UserSession | null> => {
-    const userRef = doc(db, 'users', uid);
-    const userSnap = await getDoc(userRef);
-    if (userSnap.exists()) {
-      const data = userSnap.data() as UserSession;
-      // Garante que usuários antigos tenham os novos campos
-      data.gamification = ensureNewFields(data.gamification);
-
-      // ── Atualiza streak de login ──────────────────────────
-      const today = new Date().toISOString().split('T')[0];
-      const lastLogin = data.gamification.lastLoginDate;
-
-      if (lastLogin !== today) {
-        const lastLoginDate = lastLogin ? new Date(lastLogin) : null;
-        const todayDate = new Date(today);
-        const diffDays = lastLoginDate
-          ? Math.round((todayDate.getTime() - lastLoginDate.getTime()) / (1000 * 60 * 60 * 24))
-          : null;
-
-        if (diffDays === 1) {
-          // Logou ontem: incrementa a ofensiva
-          data.gamification.streak = (data.gamification.streak || 0) + 1;
-        } else {
-          // Nunca logou antes ou perdeu a sequência: reinicia em 1
-          data.gamification.streak = 1;
-        }
-
-        data.gamification.lastLoginDate = today;
-        // Grava SÓ os dois campos do streak (updateDoc), e não o
-        // documento inteiro: regravar tudo podia desfazer, por
-        // milissegundos de diferença, uma aprovação/bloqueio que o
-        // admin tivesse acabado de fazer. E dentro de try/catch: uma
-        // falha ao salvar o streak não pode impedir o aluno de entrar.
-        try {
-          await updateDoc(userRef, {
-            'gamification.streak': data.gamification.streak,
-            'gamification.lastLoginDate': today,
-          });
-        } catch (e) { console.warn('Não consegui salvar o streak de login:', e); }
-      }
-
-      return data;
+    const data = await api._readUser(uid);
+    if (!data) return null;
+    // ── Ofensiva de login, calculada no servidor ───────────────
+    // Numa tentativa à parte: se falhar, o aluno entra do mesmo jeito.
+    if (data.gamification.lastLoginDate !== todayKey()) {
+      try {
+        const r = await accountCall('checkin');
+        data.gamification.streak = r.streak;
+        data.gamification.lastLoginDate = r.lastLoginDate;
+      } catch (e) { console.warn('Não consegui registrar a ofensiva de hoje:', e); }
     }
-    return null;
+    return data;
   },
 
   logout: async () => { await signOut(auth); },
@@ -225,17 +252,18 @@ export const api = {
     // que conhecesse a senha de 2 caracteres. O admin agora é sempre
     // uma conta real do Firebase com isAdmin no documento.)
     try {
-      let loginEmail = identifier;
+      let uid: string;
       if (!identifier.includes('@') || identifier.startsWith('@')) {
-        let searchUsername = identifier.toLowerCase().replace(/\s/g, '');
-        if (searchUsername === '@admin') searchUsername = 'admin';
-        const q = query(collection(db, 'users'), where('username', '==', searchUsername));
-        const snap = await getDocs(q);
-        if (snap.empty) return null;
-        loginEmail = snap.docs[0].data().email;
+        // Login por @usuário: quem confere é o servidor (account.js), com
+        // limite de tentativas. Antes o navegador procurava o e-mail do
+        // aluno na lista de usuários, que por isso ficava aberta a
+        // qualquer pessoa da internet.
+        const { token } = await accountCall('login', { username: identifier, password: password || '' }, false);
+        uid = (await signInWithCustomToken(auth, token)).user.uid;
+      } else {
+        uid = (await signInWithEmailAndPassword(auth, identifier.trim(), password!)).user.uid;
       }
-      const userCredential = await signInWithEmailAndPassword(auth, loginEmail, password!);
-      return await api.getUserProfile(userCredential.user.uid);
+      return await api.getUserProfile(uid);
     } catch (e: any) {
       // Conta desativada pelo admin (bloqueio): o Firebase recusa o
       // login com este código. Mensagem própria, em vez de "senha
@@ -243,51 +271,46 @@ export const api = {
       if (e?.code === 'auth/user-disabled') {
         throw new Error('Seu acesso à plataforma está suspenso. Fale com a secretaria da Freedom.');
       }
+      if (e?.code === 'auth/too-many-requests') {
+        throw new Error('Muitas tentativas nesta conta. Espere alguns minutos ou use Esqueci minha senha.');
+      }
+      // Muitas tentativas, conta suspensa ou servidor fora: a mensagem
+      // do servidor explica. Senha ou usuário errados: null (a tela diz).
+      if (e instanceof AccountError && e.status !== 401 && e.status !== 400) throw new Error(e.message);
       return null;
     }
   },
 
+  // @usuário livre? Conferido no servidor: a lista de alunos não fica
+  // mais aberta para quem não entrou no app.
+  checkUsername: async (username: string): Promise<{ available: boolean; invalid?: boolean }> => {
+    try { return await accountCall('checkUsername', { username }, false); }
+    catch { return { available: true }; } // na dúvida, o cadastro confere de novo
+  },
+
   isUsernameTaken: async (username: string): Promise<boolean> => {
-    const normalized = username.toLowerCase();
-    if (normalized === '@tester') return true;
-    let searchUsername = normalized;
-    if (searchUsername === '@admin') searchUsername = 'admin';
-    const q = query(collection(db, 'users'), where('username', '==', searchUsername));
-    const snap = await getDocs(q);
-    return !snap.empty;
+    const r = await api.checkUsername(username);
+    return !r.available;
   },
 
   register: async (userData: { username: string, fullName: string, age: string, gender: string, email: string, password?: string, profilePhoto?: string | File }): Promise<UserSession> => {
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, userData.email, userData.password || '123456');
-      const uid = userCredential.user.uid;
-      const firstName = userData.fullName.split(' ')[0] || userData.username.replace('@', '');
-      let finalUsername = userData.username.toLowerCase();
-      if (finalUsername === '@admin') finalUsername = 'admin';
-      
-      let finalPhotoUrl = undefined;
-      if (userData.profilePhoto instanceof File) {
-        finalPhotoUrl = await api.uploadProfilePhoto(uid, userData.profilePhoto);
-      } else if (typeof userData.profilePhoto === 'string') {
-        finalPhotoUrl = userData.profilePhoto;
-      }
-
-      const newUser: UserSession = {
-        userId: uid, username: finalUsername, userName: firstName, fullName: userData.fullName,
-        age: userData.age, gender: userData.gender, email: userData.email, profilePhoto: finalPhotoUrl,
-        guide: 'Fred', gamification: { ...INITIAL_GAMIFICATION, lastLoginDate: new Date().toISOString().split('T')[0], streak: 1 },
-        notifications: [],
-        // Conta nova nasce SEM acesso: o aluno vê o botão "Solicitar
-        // acesso" e só entra depois que o admin aprovar.
-        accessStatus: 'new',
-        createdAt: Date.now(),
-      };
-      await setDoc(doc(db, 'users', uid), clean(newUser));
-      return newUser;
-    } catch (e: any) {
-      if (e.code === 'auth/email-already-in-use') throw new Error("Já existe uma conta vinculada a este e-mail.");
-      throw e;
+    // A conta é criada no servidor: ele confere @usuário, e-mail e senha
+    // e grava o perfil já com XP e saldo zerados. Antes o navegador
+    // gravava o próprio perfil inicial, e dava para nascer com XP.
+    const { token } = await accountCall('register', {
+      username: userData.username, fullName: userData.fullName, age: userData.age,
+      gender: userData.gender, email: userData.email, password: userData.password || '',
+    }, false);
+    const uid = (await signInWithCustomToken(auth, token)).user.uid;
+    if (userData.profilePhoto instanceof File) {
+      try {
+        const url = await api.uploadProfilePhoto(uid, userData.profilePhoto);
+        await accountCall('updateProfile', { profilePhoto: url });
+      } catch (e) { console.warn('A conta foi criada, mas a foto não subiu:', e); }
     }
+    const user = await api._readUser(uid);
+    if (!user) throw new Error('A conta foi criada, mas não consegui abrir o perfil. Entre com seu usuário e senha.');
+    return user;
   },
 
   requestPasswordReset: async (email: string): Promise<{ success: boolean; resetToken?: string }> => {
@@ -298,8 +321,15 @@ export const api = {
 
   admin_getAllUsers: async (): Promise<UserSession[]> => {
     const snap = await getDocs(collection(db, 'users'));
+    // Só o admin consegue ler os dados privados; para os outros, a
+    // leitura é recusada e o app segue sem eles (ranking, perfis).
+    let privs = new Map<string, any>();
+    try {
+      const p = await getDocs(collection(db, 'users_private'));
+      privs = new Map(p.docs.map(d => [d.id, d.data()]));
+    } catch { /* não é admin */ }
     return snap.docs.map(d => {
-      const data = d.data() as UserSession;
+      const data = mergePrivate(d.data(), privs.get(d.id) || null);
       data.gamification = ensureNewFields(data.gamification);
       return data;
     });
@@ -334,12 +364,23 @@ export const api = {
   // espera liberar sozinha quando o admin aprova, e para tirar do
   // app na hora um aluno que acabou de ser bloqueado.
   subscribeToUser: (userId: string, onChange: (user: UserSession | null) => void): (() => void) => {
-    return onSnapshot(doc(db, 'users', userId), (snap) => {
-      if (!snap.exists()) { onChange(null); return; }
-      const data = snap.data() as UserSession;
+    // Escuta os dois documentos (público e privado) e entrega juntos.
+    let pub: any | null | undefined;
+    let priv: any | null = null;
+    const emit = () => {
+      if (pub === undefined) return;
+      if (pub === null) { onChange(null); return; }
+      const data = mergePrivate(pub, priv);
       data.gamification = ensureNewFields(data.gamification);
       onChange(data);
+    };
+    const offPub = onSnapshot(doc(db, 'users', userId), (snap) => {
+      pub = snap.exists() ? snap.data() : null; emit();
     }, (err) => console.warn('Erro ao acompanhar o perfil:', err));
+    const offPriv = onSnapshot(doc(db, 'users_private', userId), (snap) => {
+      priv = snap.exists() ? snap.data() : null; emit();
+    }, () => { /* antes da migração/regras novas: segue sem os dados privados */ });
+    return () => { offPub(); offPriv(); };
   },
 
   // Admin: pedidos aguardando, em tempo real (é o que acende o aviso
@@ -411,21 +452,24 @@ export const api = {
   // (updateDoc) em vez de regravar o documento inteiro — regravar
   // tudo podia apagar XP ganho naquele mesmo segundo.
   admin_sendNotification: async (userId: string, message: string): Promise<void> => {
-    const userRef = doc(db, 'users', userId);
-    const snap = await getDoc(userRef);
-    if (!snap.exists()) throw new Error('Aluno não encontrado.');
-    const current = ((snap.data() as UserSession).notifications || []).slice(0, 49);
-    const next = [{ id: crypto.randomUUID(), message, date: Date.now(), read: false, sender: 'Admin Freedom' }, ...current];
-    await updateDoc(userRef, { notifications: clean(next) });
+    // Avisos ficam no documento privado (só o aluno e o admin leem).
+    const privRef = doc(db, 'users_private', userId);
+    const [privSnap, pubSnap] = await Promise.all([getDoc(privRef), getDoc(doc(db, 'users', userId))]);
+    if (!pubSnap.exists()) throw new Error('Aluno não encontrado.');
+    const atual = (privSnap.exists() ? privSnap.data().notifications : (pubSnap.data() as UserSession).notifications) || [];
+    const next = [{ id: crypto.randomUUID(), message, date: Date.now(), read: false, sender: 'Admin Freedom' }, ...atual.slice(0, 49)];
+    await setDoc(privRef, clean({ notifications: next, updatedAt: Date.now() }), { merge: true });
   },
 
   markNotificationRead: async (userId: string, notificationId: string): Promise<void> => {
-    const userRef = doc(db, 'users', userId);
-    const snap = await getDoc(userRef);
-    if (!snap.exists()) return;
-    const list = (snap.data() as UserSession).notifications || [];
+    // Antes da migração dos dados pessoais, os avisos ainda estão no
+    // documento público; depois, no privado.
+    const privSnap = await getDoc(doc(db, 'users_private', userId)).catch(() => null);
+    const alvo = privSnap && privSnap.exists() ? privSnap : await getDoc(doc(db, 'users', userId));
+    if (!alvo.exists()) return;
+    const list = ((alvo.data() as any).notifications || []) as AdminNotification[];
     if (!list.some(n => n.id === notificationId && !n.read)) return;
-    await updateDoc(userRef, { notifications: clean(list.map(n => n.id === notificationId ? { ...n, read: true } : n)) });
+    await updateDoc(alvo.ref, { notifications: clean(list.map(n => n.id === notificationId ? { ...n, read: true } : n)) });
   },
 
   // Salva SÓ os campos do perfil. Antes regravava o documento inteiro
@@ -433,62 +477,30 @@ export const api = {
   // de duelo ou um pote de aposta caísse enquanto o aluno editava o
   // perfil, o salvamento apagava o prêmio.
   saveUser: async (user: UserSession) => {
-    await updateDoc(doc(db, 'users', user.userId), clean({
+    // O servidor confere @usuário (único), e-mail (troca também no login)
+    // e grava os dados pessoais no documento privado.
+    await accountCall('updateProfile', {
       username: user.username, fullName: user.fullName, userName: user.userName,
       age: user.age, gender: user.gender, email: user.email,
       profilePhoto: user.profilePhoto ?? null, guide: user.guide,
-    }));
-  },
-
-  updateGuide: async (userId: string, guide: GuideCharacter): Promise<void> => {
-    const userRef = doc(db, 'users', userId);
-    const snap = await getDoc(userRef);
-    if (snap.exists()) {
-      const user = snap.data() as UserSession;
-      user.guide = guide;
-      await setDoc(userRef, clean(user));
-    }
-  },
-
-  // ── Conta +1 exercício do dia, de forma ATÔMICA ────────────────
-  // Usa transação porque antes era ler-modificar-gravar solto: se duas
-  // gravações se cruzassem, uma sobrescrevia a outra e o contador saía
-  // errado. Dentro da transação o Firestore garante que a leitura e a
-  // escrita enxerguem o mesmo estado.
-  incrementActivityCount: async (userId: string): Promise<number> => {
-    const userRef = doc(db, 'users', userId);
-    return runTransaction(db, async (tx) => {
-      const snap = await tx.get(userRef);
-      if (!snap.exists()) throw new Error("User not found");
-      const user = snap.data() as UserSession;
-      user.gamification = ensureNewFields(user.gamification);
-      const today = new Date().toISOString().split('T')[0];
-      if (user.gamification.lastActivityDate !== today) {
-        user.gamification.dailyActivitiesCount = 1;
-        user.gamification.lastActivityDate = today;
-      } else {
-        user.gamification.dailyActivitiesCount += 1;
-      }
-      tx.set(userRef, clean(user));
-      return user.gamification.dailyActivitiesCount;
     });
   },
 
+  updateGuide: async (userId: string, guide: GuideCharacter): Promise<void> => {
+    await accountCall('updateProfile', { guide });
+  },
+
+  // ── Conta +1 exercício do dia (no servidor) ────────────────────
+  // O servidor também confere a cota (8 + pacotes extras de hoje):
+  // quem pulasse a conferência da tela pelo DevTools é barrado aqui.
+  incrementActivityCount: async (userId: string): Promise<number> => {
+    const r = await accountCall('countActivity');
+    return r.count;
+  },
+
   incrementChatCount: async (userId: string): Promise<number> => {
-    const userRef = doc(db, 'users', userId);
-    const snap = await getDoc(userRef);
-    if (!snap.exists()) throw new Error("User not found");
-    const user = snap.data() as UserSession;
-    user.gamification = ensureNewFields(user.gamification);
-    const today = new Date().toISOString().split('T')[0];
-    if (user.gamification.lastChatDate !== today) {
-      user.gamification.dailyChatCount = 1;
-      user.gamification.lastChatDate = today;
-    } else {
-      user.gamification.dailyChatCount = (user.gamification.dailyChatCount || 0) + 1;
-    }
-    await setDoc(userRef, clean(user));
-    return user.gamification.dailyChatCount;
+    const r = await accountCall('countChat');
+    return r.count;
   },
 
   // ── completeActivity: concede XP/moedas pelo SERVIDOR ────────
@@ -583,14 +595,9 @@ export const api = {
   },
 
   savePlacementResult: async (userId: string, level: Level): Promise<UserSession> => {
-    const userRef = doc(db, 'users', userId);
-    const snap = await getDoc(userRef);
-    if (!snap.exists()) throw new Error("User not found");
-    const user = snap.data() as UserSession;
-    user.gamification = ensureNewFields(user.gamification);
-    user.gamification.lastPlacementLevel = level;
-    user.gamification.lastPlacementDate = Date.now();
-    await setDoc(userRef, clean(user));
+    await accountCall('savePlacement', { level });
+    const user = await api._readUser(userId);
+    if (!user) throw new Error("User not found");
     return user;
   },
 
@@ -696,68 +703,26 @@ export const api = {
     skill: PlacementSkill,
     result: SkillPlacementResult
   ): Promise<UserSession> => {
-    const userRef = doc(db, 'users', userId);
-    return await runTransaction(db, async (tx) => {
-      const snap = await tx.get(userRef);
-      if (!snap.exists()) throw new Error("Usuário não encontrado.");
-      const user = snap.data() as UserSession;
-      user.gamification = ensureNewFields(user.gamification);
-      const results = { ...(user.gamification.placementResults || {}) };
-      results[skill] = result;
-      user.gamification.placementResults = results;
-      tx.set(userRef, clean(user));
-      return user;
-    });
+    await accountCall('savePlacement', { skill, result });
+    const user = await api._readUser(userId);
+    if (!user) throw new Error("Usuário não encontrado.");
+    return user;
   },
 
-  // ── Cobrar FR$10 para refazer uma habilidade (ATÔMICO) ──────────
-  // Desconta o saldo SOMENTE se houver saldo suficiente, numa única
-  // transação indivisível. Retorna o novo saldo em caso de sucesso.
-  // Se o saldo for insuficiente, lança erro e NADA é descontado.
-  // A validação real de "pode ou não pagar" acontece aqui e não só
-  // no front — mesmo tendo combinado validação leve no cliente, o
-  // desconto em si precisa ser atômico para nunca furar o saldo.
+  // ── Cobrar FR$10 para refazer uma habilidade (no servidor) ──────
+  // O servidor confere o saldo e desconta numa transação: ou cobra, ou
+  // nada muda. Saldo insuficiente volta como mensagem amigável.
   chargePlacementRetake: async (userId: string, skill: PlacementSkill): Promise<{ newBalance: number }> => {
-    const userRef = doc(db, 'users', userId);
-    return await runTransaction(db, async (tx) => {
-      const snap = await tx.get(userRef);
-      if (!snap.exists()) throw new Error("Usuário não encontrado.");
-      const user = snap.data() as UserSession;
-      user.gamification = ensureNewFields(user.gamification);
-      const balance = user.gamification.frBalance || 0;
-      if (balance < PLACEMENT_RETAKE_COST) {
-        throw new Error(`Saldo insuficiente. Você tem FR$ ${balance.toFixed(2)} e o reteste custa FR$ ${PLACEMENT_RETAKE_COST.toFixed(2)}.`);
-      }
-      user.gamification.frBalance = balance - PLACEMENT_RETAKE_COST;
-      tx.set(userRef, clean(user));
-      return { newBalance: user.gamification.frBalance };
-    });
+    const r = await accountCall('payRetake', { skill });
+    return { newBalance: r.newBalance };
   },
 
-  // ── Comprar pacote extra de +8 exercícios para HOJE (ATÔMICO) ───
-  // Mesmo padrão do chargePlacementRetake: numa única transação,
-  // confere o saldo, desconta FR$10 e credita +8 exercícios com o
-  // carimbo de hoje. Se o saldo for insuficiente, lança erro e NADA
-  // muda. Comprar de novo no mesmo dia soma mais 8.
+  // ── Comprar pacote extra de +8 exercícios para HOJE (no servidor) ──
   purchaseExtraDaily: async (userId: string): Promise<{ newBalance: number; user: UserSession }> => {
-    const userRef = doc(db, 'users', userId);
-    return await runTransaction(db, async (tx) => {
-      const snap = await tx.get(userRef);
-      if (!snap.exists()) throw new Error("Usuário não encontrado.");
-      const user = snap.data() as UserSession;
-      user.gamification = ensureNewFields(user.gamification);
-      const balance = user.gamification.frBalance || 0;
-      if (balance < EXTRA_DAILY_COST) {
-        throw new Error(`Saldo insuficiente: você tem FR$ ${balance.toFixed(2)} e o pacote custa FR$ ${EXTRA_DAILY_COST.toFixed(2)}. Complete exercícios para ganhar mais FR$!`);
-      }
-      const today = todayKey();
-      const boughtToday = user.gamification.extraDailyDate === today;
-      user.gamification.frBalance = balance - EXTRA_DAILY_COST;
-      user.gamification.extraDailyAllowance = (boughtToday ? (user.gamification.extraDailyAllowance || 0) : 0) + DAILY_LIMIT;
-      user.gamification.extraDailyDate = today;
-      tx.set(userRef, clean(user));
-      return { newBalance: user.gamification.frBalance, user };
-    });
+    const r = await accountCall('buyExtraDaily');
+    const user = await api._readUser(userId);
+    if (!user) throw new Error("Usuário não encontrado.");
+    return { newBalance: r.newBalance, user };
   },
 
   getPlan: async (userId: string): Promise<StudyPlan | null> => {
@@ -815,21 +780,25 @@ export const api = {
 
   getChallenges: async (): Promise<UserChallenge[]> => {
     const snap = await getDocs(collection(db, 'challenges'));
-    const challenges = snap.docs.map(d => d.data() as UserChallenge);
     const now = Date.now();
-    challenges.forEach(async (c) => {
+    // O encerramento e o vencedor são calculados aqui só para exibir.
+    // Quem grava no banco é o servidor (award-activity), na próxima
+    // atividade: o navegador não escreve mais nos desafios.
+    return snap.docs.map(d => {
+      const c = d.data() as UserChallenge;
       if (c.status === 'active' && now > c.endDate) {
-        c.status = 'closed';
-        const participants = (c.participantIds || []).map(pid => ({ id: pid, xp: c.participantStats[pid]?.xpGained || 0 })).sort((a, b) => b.xp - a.xp);
-        c.winnerId = participants[0]?.id;
-        await setDoc(doc(db, 'challenges', c.id), clean(c));
+        const participants = (c.participantIds || []).map(pid => ({ id: pid, xp: c.participantStats?.[pid]?.xpGained || 0 })).sort((a, b) => b.xp - a.xp);
+        return { ...c, status: 'closed' as const, winnerId: c.winnerId || participants[0]?.id };
       }
+      return c;
     });
-    return challenges;
   },
 
+  // Cria o desafio ou responde ao convite (aceitar = a pessoa aparece
+  // em participantIds; recusar = some de pendingInvites). O servidor
+  // só aceita mudanças que dizem respeito a quem está pedindo.
   saveChallenge: async (challenge: UserChallenge): Promise<void> => {
-    await setDoc(doc(db, 'challenges', challenge.id), clean(challenge));
+    await accountCall('league', { challenge });
   },
 
   getMessages: async (userId: string): Promise<DirectMessage[]> => {
@@ -853,50 +822,18 @@ export const api = {
     snap.forEach(async (d) => await updateDoc(doc(db, 'messages', d.id), { read: true }));
   },
 
+  // Seguir colegas: mexe no documento de DUAS pessoas, por isso passa
+  // pelo servidor (antes qualquer aluno podia editar o perfil de outro).
   sendFollowRequest: async (fromId: string, toId: string): Promise<void> => {
-    const userRef = doc(db, 'users', toId);
-    const snap = await getDoc(userRef);
-    if (snap.exists()) {
-      const user = snap.data() as UserSession;
-      if (!user.gamification.followRequests) user.gamification.followRequests = [];
-      if (!user.gamification.followRequests.includes(fromId)) {
-        user.gamification.followRequests.push(fromId);
-        await setDoc(userRef, clean(user));
-      }
-    }
+    await accountCall('follow', { op: 'request', targetId: toId });
   },
 
   respondToFollowRequest: async (userId: string, requesterId: string, accept: boolean): Promise<void> => {
-    const userRef = doc(db, 'users', userId);
-    const reqRef = doc(db, 'users', requesterId);
-    const [userSnap, reqSnap] = await Promise.all([getDoc(userRef), getDoc(reqRef)]);
-    if (userSnap.exists() && reqSnap.exists()) {
-      const user = userSnap.data() as UserSession;
-      const reqUser = reqSnap.data() as UserSession;
-      user.gamification.followRequests = (user.gamification.followRequests || []).filter(id => id !== requesterId);
-      if (accept) {
-        if (!user.gamification.followers) user.gamification.followers = [];
-        if (!user.gamification.following) user.gamification.following = [];
-        if (!reqUser.gamification.followers) reqUser.gamification.followers = [];
-        if (!reqUser.gamification.following) reqUser.gamification.following = [];
-        if (!user.gamification.followers.includes(requesterId)) user.gamification.followers.push(requesterId);
-        if (!reqUser.gamification.following.includes(userId)) reqUser.gamification.following.push(userId);
-      }
-      await Promise.all([setDoc(userRef, clean(user)), setDoc(reqRef, clean(reqUser))]);
-    }
+    await accountCall('follow', { op: accept ? 'accept' : 'reject', targetId: requesterId });
   },
 
   unfollow: async (userId: string, targetId: string): Promise<void> => {
-    const userRef = doc(db, 'users', userId);
-    const targetRef = doc(db, 'users', targetId);
-    const [userSnap, targetSnap] = await Promise.all([getDoc(userRef), getDoc(targetRef)]);
-    if (userSnap.exists() && targetSnap.exists()) {
-      const user = userSnap.data() as UserSession;
-      const targetUser = targetSnap.data() as UserSession;
-      user.gamification.following = (user.gamification.following || []).filter(id => id !== targetId);
-      targetUser.gamification.followers = (targetUser.gamification.followers || []).filter(id => id !== userId);
-      await Promise.all([setDoc(userRef, clean(user)), setDoc(targetRef, clean(targetUser))]);
-    }
+    await accountCall('follow', { op: 'unfollow', targetId });
   },
 
   // Define de verdade uma senha provisória (Admin SDK, no servidor).

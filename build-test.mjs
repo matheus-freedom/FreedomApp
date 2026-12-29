@@ -8,7 +8,7 @@ const stub = {
     build.onResolve({ filter: /\.\/firebase$/ }, () => ({ path: 'stubfb', namespace: 'stub' }));
     build.onResolve({ filter: /^firebase\// }, () => ({ path: 'stubsdk', namespace: 'stub' }));
     build.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
-      contents: `export const db={}; export const auth={currentUser:null}; export const storage={};
+      contents: `export const db={}; export const auth={currentUser:{getIdToken:async()=>"token-de-teste"}}; export const storage={};
         export const doc=()=>({}); export const getDoc=async()=>({exists:()=>false}); export const deleteDoc=async()=>{};`,
       loader: 'js',
     }));

@@ -31,6 +31,7 @@ const { randomUUID } = require("crypto");
 const { weekKeyOf, monthKeyOf, SOURCE_TAG } = require("./lib/ranking-core");
 const { resolvePosition, canAccess } = require("./lib/journey-core");
 const xmasCore = require("./lib/christmas-core");
+const { signScoped } = require("./lib/journey-sign");
 const { recordCompletion: recordChristmas } = require("./lib/christmas-store");
 
 const DAILY_XP_LIMIT = 800;
@@ -99,7 +100,7 @@ const dispararApuracao = async (windowDays) => {
     await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ windowDays }),
+      body: JSON.stringify({ windowDays, ts: Date.now(), signature: signScoped("ranking", `${windowDays}:${Math.floor(Date.now() / 60000)}`) }),
       signal: ctrl.signal,
     });
   } catch { /* melhor esforço — a rotina diária cobre de qualquer jeito */ }

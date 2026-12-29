@@ -3,7 +3,7 @@ import {
   WritingFeedback, StudyPlanInput, StudyPlan, StudyWeek,
   StudyDay, StudyTask, GuideCharacter, ChatMessage
 } from '../types';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import { deepFixEscapedText } from '../textFix';
 import { deepShuffleQuestions } from '../shuffleOptions';
 import { doc, getDoc, deleteDoc } from 'firebase/firestore';
@@ -16,10 +16,18 @@ const FUNCTION_URL = import.meta.env.DEV
 const translationCache = new Map<string, string>();
 const audioCache = new Map<string, string>();
 
+// Cabeçalhos com o token de login: as functions de IA só atendem
+// aluno logado e liberado (antes qualquer pessoa da internet usava).
+async function authHeaders(): Promise<Record<string, string>> {
+  const token = await auth.currentUser?.getIdToken();
+  if (!token) throw new Error('Sua sessão expirou. Faça login novamente.');
+  return { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
+}
+
 async function callGemini(action: string, payload: Record<string, any>): Promise<any> {
   const response = await fetch(FUNCTION_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await authHeaders(),
     body: JSON.stringify({ action, payload }),
   });
   if (!response.ok) {
@@ -570,9 +578,9 @@ const getQuarterKeyClient = (date: Date = new Date()): string => {
 // não são problema do aluno que está fazendo o teste agora.
 export const triggerPlacementGeneration = (skill: PlacementSkill, variation: number): void => {
   try {
-    fetch(PLACEMENT_FUNCTION_URL, {
+    authHeaders().then((headers) => fetch(PLACEMENT_FUNCTION_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         jobId: generateJobId(),
         skill,
@@ -584,7 +592,7 @@ export const triggerPlacementGeneration = (skill: PlacementSkill, variation: num
         wait: false,
       }),
       keepalive: true, // sobrevive se o aluno mudar de tela logo em seguida
-    }).catch(() => {});
+    })).catch(() => {});
   } catch { /* silencioso por definição */ }
 };
 
@@ -606,7 +614,7 @@ export const generatePlacementVariation = async (
   // 1. Dispara a Background Function (retorna 202 quase instantâneo).
   const response = await fetch(PLACEMENT_FUNCTION_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await authHeaders(),
     body: JSON.stringify({ jobId, skill, quarterKey, variation }),
   });
 

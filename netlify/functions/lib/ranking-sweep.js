@@ -90,18 +90,23 @@ const sweepRanking = async (db, opts = {}) => {
         const uRef = db.collection("users").doc(entry.userId);
         const uSnap = await uRef.get();
         if (!uSnap.exists) continue;
-        const u = uSnap.data();
-        u.gamification = u.gamification || {};
-        u.gamification.weeklyBadge = { position: entry.position, weekLabel: label, xp: entry.xp, awardedAt: Date.now() };
-        if (!u.notifications) u.notifications = [];
-        u.notifications.unshift({
-          id: randomUUID(),
-          message: getCongratulationsMessage(entry.position, label, entry.xp),
-          date: Date.now(),
-          read: false,
-          sender: "🏆 Freedom Ranking",
+        // Só os campos que mudam (antes regravava o documento inteiro e
+        // podia apagar XP ganho no mesmo instante). O aviso vai para o
+        // documento privado do aluno, que os colegas não leem.
+        await uRef.update({ "gamification.weeklyBadge": { position: entry.position, weekLabel: label, xp: entry.xp, awardedAt: Date.now() } });
+        const pRef = db.collection("users_private").doc(entry.userId);
+        await db.runTransaction(async (tx) => {
+          const p = await tx.get(pRef);
+          const antigos = (p.exists && Array.isArray(p.data().notifications)) ? p.data().notifications
+            : (Array.isArray(uSnap.data().notifications) ? uSnap.data().notifications : []);
+          tx.set(pRef, { notifications: [{
+            id: randomUUID(),
+            message: getCongratulationsMessage(entry.position, label, entry.xp),
+            date: Date.now(),
+            read: false,
+            sender: "🏆 Freedom Ranking",
+          }, ...antigos].slice(0, 50), updatedAt: Date.now() }, { merge: true });
         });
-        await uRef.set(u);
         avisados++;
       } catch (e) {
         console.error("Erro ao avisar Top 3:", e);
