@@ -1251,3 +1251,60 @@ select.v2-campo {
   .v2-mapa-trilha { margin: 20px 0 0; }
   .v2-mapa-trilha__fundo { border-radius: 24px; top: 24px; height: calc(100vh - 48px); margin-bottom: calc(-100vh + 48px); }
 }
+
+/* ── Fred explica · vocabulário (protótipo, ainda fora do app) ──── */
+.v2-vocab { padding-bottom: 110px; }
+.v2-vocab__cartao { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.v2-vocab__palco { width: 100%; height: 220px; border-radius: 24px; background: radial-gradient(circle at 50% 60%, #3A3027 0%, var(--superficie) 62%); display: flex; align-items: center; justify-content: center; }
+.v2-vocab__palco--ex { height: 240px; margin-bottom: 14px; }
+.v2-vocab__fig { object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); }
+.v2-vocab__cor { border-radius: 28px; box-shadow: inset 0 -10px 0 rgba(0,0,0,.18), 0 10px 18px rgba(0,0,0,.35); }
+.v2-vocab__rotulo { font-weight: 900; letter-spacing: -0.03em; color: var(--texto); line-height: 1; }
+.v2-vocab__palavra { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
+.v2-vocab__palavra h1 { margin: 0; font-size: 34px; font-weight: 900; letter-spacing: -0.02em; }
+.v2-vocab__ouvir { width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--laranja); color: var(--fundo); display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; box-shadow: 0 3px 0 var(--laranja-sombra); }
+.v2-vocab__ouvir--mini { width: 32px; height: 32px; background: var(--superficie-2); color: var(--texto); box-shadow: none; }
+.v2-vocab__traducao { min-height: 44px; padding: 0 18px; border: 2px dashed var(--linha-forte); border-radius: 999px; background: none; color: var(--texto-suave); font: inherit; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.v2-vocab__traducao--aberta { border-style: solid; border-color: transparent; background: var(--superficie); color: var(--texto); font-size: 18px; font-weight: 800; cursor: default; }
+.v2-vocab__exemplo { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin: 6px 0 0; padding: 14px; border-radius: 16px; background: var(--superficie); text-align: left; font-size: 17px; line-height: 1.5; font-weight: 600; }
+.v2-vocab__marca { background: rgba(247,147,30,.18); color: var(--laranja); padding: 0 3px; border-radius: 5px; font-weight: 900; }
+.v2-vocab__dica { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 14px; border-radius: 16px; background: rgba(242,193,78,.10); text-align: left; }
+.v2-vocab__dica img { width: 40px; height: 40px; border-radius: 50%; background: #2F8F7F; object-fit: cover; flex-shrink: 0; }
+.v2-vocab__dica p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--texto-medio); }
+.v2-vocab__dica strong { display: block; color: var(--dourado); font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+.v2-vocab__rodape { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; display: flex; gap: 10px; justify-content: center; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to bottom, transparent, var(--fundo) 30%); }
+.v2-vocab__rodape > * { max-width: 420px; }
+.v2-vocab__rodape > .v2-botao:first-child { width: 52px; padding: 0; flex-shrink: 0; }
+.v2-vocab__ouvir-grande { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; padding: 22px 0; margin-bottom: 14px; border: 0; border-radius: 24px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.v2-vocab__ouvir-grande svg { width: 72px; height: 72px; padding: 19px; border-radius: 50%; background: var(--laranja); color: var(--fundo); box-shadow: 0 4px 0 var(--laranja-sombra); box-sizing: border-box; }
+.v2-vocab__grade-fig { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v2-vocab__opcao-fig { width: 100%; aspect-ratio: 1 / 0.92; border: 2px solid transparent; border-radius: 20px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 14px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+.v2-vocab__opcao-fig:hover:not(:disabled) { border-color: var(--linha-forte); }
+.v2-vocab__opcao-fig.v2-ex__opcao--certa { border-color: var(--verde); background: var(--verde-fundo); }
+.v2-vocab__opcao-fig.v2-ex__opcao--errada { border-color: var(--rosa); background: var(--rosa-fundo); }
+.v2-vocab__opcao-fig.v2-ex__opcao--apagada { opacity: .5; }
+.v2-vocab__retorno { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.v2-vocab__retorno img { width: 56px; height: 64px; object-fit: contain; flex-shrink: 0; }
+.v2-vocab__retorno div { flex: 1; }
+.v2-vocab__retorno strong { font-size: 18px; font-weight: 900; }
+.v2-vocab__retorno--certo strong { color: var(--verde); }
+.v2-vocab__retorno--errado strong { color: var(--rosa); }
+.v2-vocab__retorno p { margin: 2px 0 0; font-size: 15px; color: var(--texto-medio); font-weight: 600; }
+.v2-vocab-cat__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.v2-vocab-cat__item { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--superficie); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.v2-vocab-cat__item:hover { background: #2C251E; }
+.v2-vocab-cat__mosaico { position: relative; width: 72px; height: 60px; flex-shrink: 0; }
+.v2-vocab-cat__mosaico img { position: absolute; width: 42px; height: 42px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+.v2-vocab-cat__mosaico img:nth-child(1) { left: 0; top: 0; }
+.v2-vocab-cat__mosaico img:nth-child(2) { right: 0; top: 4px; }
+.v2-vocab-cat__mosaico img:nth-child(3) { left: 16px; bottom: -4px; }
+.v2-vocab-cat__texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.v2-vocab-cat__texto strong { font-size: 16px; font-weight: 800; }
+.v2-vocab-cat__texto > span { font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.v2-vocab-cat__barra { display: block !important; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--superficie-2); overflow: hidden; max-width: 160px; }
+.v2-vocab-cat__barra > span { display: block; height: 100%; background: var(--verde); border-radius: 3px; }
+@media (min-width: 1024px) {
+  .v2-vocab__palco { height: 280px; }
+  .v2-vocab__grade-fig { grid-template-columns: repeat(4, 1fr); }
+  .v2-vocab-cat__lista { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+}

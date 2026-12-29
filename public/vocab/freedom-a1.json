@@ -1,0 +1,1336 @@
+{
+ "nivel": "A1",
+ "jornada": "freedom",
+ "nota": "Piloto do Fred explica vocabulário (29/12/2026). img = id no banco /vocab/fig/<id>.webp; 'kids:<id>' usa /kids/fig/<id>.webp; 'icone:<id>' usa /icones/<id>.webp; null = cartão desenhado pelo app (números, cores, dias e meses).",
+ "temas": [
+  {
+   "id": "family",
+   "nome": "Family",
+   "pt": "Família",
+   "palavras": [
+    {
+     "en": "mother",
+     "pt": "mãe",
+     "ex": "My mother is a teacher.",
+     "img": "kids:mom"
+    },
+    {
+     "en": "father",
+     "pt": "pai",
+     "ex": "My father works in a bank.",
+     "img": "kids:dad"
+    },
+    {
+     "en": "parents",
+     "pt": "pais (pai e mãe)",
+     "ex": "My parents live in Belo Horizonte.",
+     "img": "parents",
+     "dica": "parents é só pai e mãe. Para parentes em geral, use relatives."
+    },
+    {
+     "en": "brother",
+     "pt": "irmão",
+     "ex": "I have one brother.",
+     "img": "kids:brother"
+    },
+    {
+     "en": "sister",
+     "pt": "irmã",
+     "ex": "My sister is 15.",
+     "img": "kids:sister"
+    },
+    {
+     "en": "son",
+     "pt": "filho",
+     "ex": "Their son is a doctor.",
+     "img": "son"
+    },
+    {
+     "en": "daughter",
+     "pt": "filha",
+     "ex": "She has a daughter.",
+     "img": "daughter"
+    },
+    {
+     "en": "husband",
+     "pt": "marido",
+     "ex": "Her husband is from Chile.",
+     "img": "husband"
+    },
+    {
+     "en": "wife",
+     "pt": "esposa",
+     "ex": "His wife is a nurse.",
+     "img": "wife"
+    },
+    {
+     "en": "grandmother",
+     "pt": "avó",
+     "ex": "My grandmother makes great cakes.",
+     "img": "kids:grandma"
+    },
+    {
+     "en": "grandfather",
+     "pt": "avô",
+     "ex": "My grandfather is 80.",
+     "img": "kids:grandpa"
+    },
+    {
+     "en": "baby",
+     "pt": "bebê",
+     "ex": "The baby is sleeping.",
+     "img": "kids:baby"
+    },
+    {
+     "en": "aunt",
+     "pt": "tia",
+     "ex": "My aunt lives in São Paulo.",
+     "img": "aunt"
+    },
+    {
+     "en": "uncle",
+     "pt": "tio",
+     "ex": "My uncle has a big dog.",
+     "img": "uncle"
+    },
+    {
+     "en": "cousin",
+     "pt": "primo, prima",
+     "ex": "My cousin is my best friend.",
+     "img": "cousin",
+     "dica": "cousin serve para primo e para prima."
+    }
+   ]
+  },
+  {
+   "id": "greetings",
+   "nome": "Greetings & introductions",
+   "pt": "Cumprimentos e apresentações",
+   "palavras": [
+    {
+     "en": "hello",
+     "pt": "olá",
+     "ex": "Hello! How are you?",
+     "img": "waving_hand"
+    },
+    {
+     "en": "goodbye",
+     "pt": "tchau",
+     "ex": "Goodbye! See you tomorrow.",
+     "img": "waving_hand"
+    },
+    {
+     "en": "good morning",
+     "pt": "bom dia",
+     "ex": "Good morning, everyone!",
+     "img": "sunrise"
+    },
+    {
+     "en": "good afternoon",
+     "pt": "boa tarde",
+     "ex": "Good afternoon. Can I help you?",
+     "img": "kids:sun"
+    },
+    {
+     "en": "good evening",
+     "pt": "boa noite (ao chegar)",
+     "ex": "Good evening! Welcome.",
+     "img": "sunset",
+     "dica": "Good evening é para chegar. Good night é para se despedir ou ir dormir."
+    },
+    {
+     "en": "good night",
+     "pt": "boa noite (ao sair ou dormir)",
+     "ex": "Good night! Sleep well.",
+     "img": "kids:moon"
+    },
+    {
+     "en": "nice to meet you",
+     "pt": "prazer em conhecer você",
+     "ex": "Hi, I'm Ana. Nice to meet you.",
+     "img": "handshake"
+    },
+    {
+     "en": "my name is",
+     "pt": "meu nome é",
+     "ex": "My name is Pedro.",
+     "img": "name_badge"
+    },
+    {
+     "en": "thank you",
+     "pt": "obrigado, obrigada",
+     "ex": "Thank you for your help.",
+     "img": "heart_hands"
+    },
+    {
+     "en": "please",
+     "pt": "por favor",
+     "ex": "A coffee, please.",
+     "img": null
+    },
+    {
+     "en": "sorry",
+     "pt": "desculpa",
+     "ex": "Sorry, I'm late.",
+     "img": null
+    },
+    {
+     "en": "fine",
+     "pt": "bem",
+     "ex": "I'm fine, thanks.",
+     "img": "thumbs_up"
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "nome": "Numbers & ages",
+   "pt": "Números e idades",
+   "palavras": [
+    {
+     "en": "one",
+     "pt": "um",
+     "ex": "I have one sister.",
+     "img": null,
+     "rotulo": "1"
+    },
+    {
+     "en": "two",
+     "pt": "dois",
+     "ex": "Two coffees, please.",
+     "img": null,
+     "rotulo": "2"
+    },
+    {
+     "en": "three",
+     "pt": "três",
+     "ex": "We have three cats.",
+     "img": null,
+     "rotulo": "3"
+    },
+    {
+     "en": "ten",
+     "pt": "dez",
+     "ex": "The class is ten minutes long.",
+     "img": null,
+     "rotulo": "10"
+    },
+    {
+     "en": "twelve",
+     "pt": "doze",
+     "ex": "My son is twelve.",
+     "img": null,
+     "rotulo": "12"
+    },
+    {
+     "en": "fifteen",
+     "pt": "quinze",
+     "ex": "She is fifteen years old.",
+     "img": null,
+     "dica": "fifteen (15) tem a força no fim; fifty (50), no começo.",
+     "rotulo": "15"
+    },
+    {
+     "en": "twenty",
+     "pt": "vinte",
+     "ex": "I'm twenty years old.",
+     "img": null,
+     "rotulo": "20"
+    },
+    {
+     "en": "thirty",
+     "pt": "trinta",
+     "ex": "He is thirty.",
+     "img": null,
+     "rotulo": "30"
+    },
+    {
+     "en": "one hundred",
+     "pt": "cem",
+     "ex": "My grandmother is almost one hundred!",
+     "img": null,
+     "rotulo": "100"
+    },
+    {
+     "en": "How old are you?",
+     "pt": "Quantos anos você tem?",
+     "ex": "How old are you? I'm 25.",
+     "img": "kids:cake",
+     "dica": "Em inglês a idade usa be: I am 25. Nunca 'I have 25 years'."
+    },
+    {
+     "en": "birthday",
+     "pt": "aniversário",
+     "ex": "Happy birthday!",
+     "img": "kids:cake"
+    },
+    {
+     "en": "years old",
+     "pt": "anos de idade",
+     "ex": "My dog is five years old.",
+     "img": null,
+     "rotulo": "25"
+    }
+   ]
+  },
+  {
+   "id": "routine",
+   "nome": "Daily routine",
+   "pt": "Rotina",
+   "palavras": [
+    {
+     "en": "wake up",
+     "pt": "acordar",
+     "ex": "I wake up at 6 o'clock.",
+     "img": "alarm_clock"
+    },
+    {
+     "en": "take a shower",
+     "pt": "tomar banho",
+     "ex": "I take a shower in the morning.",
+     "img": "shower"
+    },
+    {
+     "en": "brush your teeth",
+     "pt": "escovar os dentes",
+     "ex": "Brush your teeth after lunch.",
+     "img": "toothbrush"
+    },
+    {
+     "en": "get dressed",
+     "pt": "se vestir",
+     "ex": "I get dressed and have breakfast.",
+     "img": "hanger"
+    },
+    {
+     "en": "have breakfast",
+     "pt": "tomar café da manhã",
+     "ex": "We have breakfast at 7.",
+     "img": "breakfast",
+     "dica": "Em inglês a refeição usa have: have breakfast, have lunch, have dinner."
+    },
+    {
+     "en": "go to work",
+     "pt": "ir para o trabalho",
+     "ex": "I go to work by bus.",
+     "img": "icone:maleta"
+    },
+    {
+     "en": "have lunch",
+     "pt": "almoçar",
+     "ex": "I have lunch at noon.",
+     "img": "lunch_plate"
+    },
+    {
+     "en": "get home",
+     "pt": "chegar em casa",
+     "ex": "I get home at 7 p.m.",
+     "img": "kids:house"
+    },
+    {
+     "en": "cook dinner",
+     "pt": "fazer o jantar",
+     "ex": "My husband cooks dinner.",
+     "img": "frying_pan"
+    },
+    {
+     "en": "watch TV",
+     "pt": "assistir TV",
+     "ex": "We watch TV after dinner.",
+     "img": "kids:tv"
+    },
+    {
+     "en": "go to bed",
+     "pt": "ir dormir",
+     "ex": "I go to bed at 11.",
+     "img": "kids:bed"
+    },
+    {
+     "en": "every day",
+     "pt": "todo dia",
+     "ex": "I study English every day.",
+     "img": "calendar"
+    }
+   ]
+  },
+  {
+   "id": "food",
+   "nome": "Food & drinks",
+   "pt": "Comidas e bebidas",
+   "palavras": [
+    {
+     "en": "bread",
+     "pt": "pão",
+     "ex": "I eat bread for breakfast.",
+     "img": "kids:bread"
+    },
+    {
+     "en": "eggs",
+     "pt": "ovos",
+     "ex": "I like eggs.",
+     "img": "kids:egg"
+    },
+    {
+     "en": "cheese",
+     "pt": "queijo",
+     "ex": "Cheese bread is delicious.",
+     "img": "kids:cheese"
+    },
+    {
+     "en": "milk",
+     "pt": "leite",
+     "ex": "Coffee with milk, please.",
+     "img": "kids:milk"
+    },
+    {
+     "en": "coffee",
+     "pt": "café",
+     "ex": "I drink coffee every morning.",
+     "img": "coffee"
+    },
+    {
+     "en": "tea",
+     "pt": "chá",
+     "ex": "Do you want some tea?",
+     "img": "tea"
+    },
+    {
+     "en": "water",
+     "pt": "água",
+     "ex": "A glass of water, please.",
+     "img": "kids:water"
+    },
+    {
+     "en": "juice",
+     "pt": "suco",
+     "ex": "Orange juice is my favorite.",
+     "img": "kids:juice"
+    },
+    {
+     "en": "rice",
+     "pt": "arroz",
+     "ex": "We eat rice and beans.",
+     "img": "kids:rice"
+    },
+    {
+     "en": "beans",
+     "pt": "feijão",
+     "ex": "Rice and beans is a typical Brazilian dish.",
+     "img": "lunch_plate"
+    },
+    {
+     "en": "meat",
+     "pt": "carne",
+     "ex": "I don't eat meat.",
+     "img": "kids:meat"
+    },
+    {
+     "en": "chicken",
+     "pt": "frango",
+     "ex": "Chicken with salad, please.",
+     "img": "chicken_leg",
+     "dica": "chicken é o bicho e também a carne de frango."
+    },
+    {
+     "en": "fish",
+     "pt": "peixe",
+     "ex": "I eat fish on Fridays.",
+     "img": "kids:fish"
+    },
+    {
+     "en": "salad",
+     "pt": "salada",
+     "ex": "A green salad, please.",
+     "img": "salad"
+    },
+    {
+     "en": "fruit",
+     "pt": "fruta",
+     "ex": "Eat fruit every day.",
+     "img": "kids:apple"
+    },
+    {
+     "en": "cake",
+     "pt": "bolo",
+     "ex": "This chocolate cake is great!",
+     "img": "kids:cake"
+    }
+   ]
+  },
+  {
+   "id": "clothes",
+   "nome": "Colors & clothes",
+   "pt": "Cores e roupas",
+   "palavras": [
+    {
+     "en": "red",
+     "pt": "vermelho",
+     "ex": "I have a red car.",
+     "img": null,
+     "cor": "#E5484D"
+    },
+    {
+     "en": "blue",
+     "pt": "azul",
+     "ex": "The sky is blue.",
+     "img": null,
+     "cor": "#3E7BFA"
+    },
+    {
+     "en": "green",
+     "pt": "verde",
+     "ex": "My favorite color is green.",
+     "img": null,
+     "cor": "#3DB39B"
+    },
+    {
+     "en": "yellow",
+     "pt": "amarelo",
+     "ex": "A yellow T-shirt.",
+     "img": null,
+     "cor": "#F2C14E"
+    },
+    {
+     "en": "black",
+     "pt": "preto",
+     "ex": "Black shoes go with everything.",
+     "img": null,
+     "cor": "#1E1E1E"
+    },
+    {
+     "en": "white",
+     "pt": "branco",
+     "ex": "A white shirt, please.",
+     "img": null,
+     "cor": "#F5EFE8"
+    },
+    {
+     "en": "T-shirt",
+     "pt": "camiseta",
+     "ex": "I'm wearing a blue T-shirt.",
+     "img": "kids:t_shirt"
+    },
+    {
+     "en": "pants",
+     "pt": "calça",
+     "ex": "These pants are too long.",
+     "img": "kids:pants",
+     "dica": "Nos EUA, pants é calça. No Reino Unido, calça é trousers."
+    },
+    {
+     "en": "shoes",
+     "pt": "sapatos",
+     "ex": "Where are my shoes?",
+     "img": "kids:shoes"
+    },
+    {
+     "en": "dress",
+     "pt": "vestido",
+     "ex": "She has a beautiful dress.",
+     "img": "kids:dress"
+    },
+    {
+     "en": "jacket",
+     "pt": "jaqueta",
+     "ex": "Take a jacket. It's cold.",
+     "img": "kids:jacket"
+    },
+    {
+     "en": "socks",
+     "pt": "meias",
+     "ex": "I need new socks.",
+     "img": "kids:socks"
+    },
+    {
+     "en": "skirt",
+     "pt": "saia",
+     "ex": "A long skirt.",
+     "img": "kids:skirt"
+    },
+    {
+     "en": "cap",
+     "pt": "boné",
+     "ex": "He always wears a cap.",
+     "img": "kids:cap"
+    }
+   ]
+  },
+  {
+   "id": "house",
+   "nome": "The house & furniture",
+   "pt": "A casa e os móveis",
+   "palavras": [
+    {
+     "en": "house",
+     "pt": "casa",
+     "ex": "We live in a small house.",
+     "img": "kids:house"
+    },
+    {
+     "en": "bedroom",
+     "pt": "quarto",
+     "ex": "My bedroom is blue.",
+     "img": "kids:bed"
+    },
+    {
+     "en": "kitchen",
+     "pt": "cozinha",
+     "ex": "The kitchen is big.",
+     "img": "stove"
+    },
+    {
+     "en": "bathroom",
+     "pt": "banheiro",
+     "ex": "Where is the bathroom?",
+     "img": "kids:bath"
+    },
+    {
+     "en": "living room",
+     "pt": "sala de estar",
+     "ex": "The TV is in the living room.",
+     "img": "kids:sofa"
+    },
+    {
+     "en": "door",
+     "pt": "porta",
+     "ex": "Close the door, please.",
+     "img": "kids:door"
+    },
+    {
+     "en": "window",
+     "pt": "janela",
+     "ex": "Open the window.",
+     "img": "kids:window"
+    },
+    {
+     "en": "table",
+     "pt": "mesa",
+     "ex": "The keys are on the table.",
+     "img": "kids:table"
+    },
+    {
+     "en": "chair",
+     "pt": "cadeira",
+     "ex": "Sit on this chair.",
+     "img": "kids:chair"
+    },
+    {
+     "en": "sofa",
+     "pt": "sofá",
+     "ex": "The cat is on the sofa.",
+     "img": "kids:sofa"
+    },
+    {
+     "en": "fridge",
+     "pt": "geladeira",
+     "ex": "The milk is in the fridge.",
+     "img": "fridge"
+    },
+    {
+     "en": "mirror",
+     "pt": "espelho",
+     "ex": "There's a mirror in the bathroom.",
+     "img": "mirror"
+    },
+    {
+     "en": "stairs",
+     "pt": "escada",
+     "ex": "My bedroom is up the stairs.",
+     "img": "stairs"
+    },
+    {
+     "en": "lamp",
+     "pt": "abajur, luminária",
+     "ex": "Turn on the lamp.",
+     "img": "kids:lamp"
+    }
+   ]
+  },
+  {
+   "id": "jobs",
+   "nome": "Jobs & workplaces",
+   "pt": "Profissões e locais de trabalho",
+   "palavras": [
+    {
+     "en": "doctor",
+     "pt": "médico, médica",
+     "ex": "She is a doctor.",
+     "img": "doctor",
+     "dica": "Antes da profissão vem a ou an: She is a doctor (não 'She is doctor')."
+    },
+    {
+     "en": "nurse",
+     "pt": "enfermeiro, enfermeira",
+     "ex": "My mother is a nurse.",
+     "img": "nurse"
+    },
+    {
+     "en": "teacher",
+     "pt": "professor, professora",
+     "ex": "Our teacher is very patient.",
+     "img": "teacher"
+    },
+    {
+     "en": "student",
+     "pt": "estudante, aluno",
+     "ex": "I'm a student at Freedom.",
+     "img": "student"
+    },
+    {
+     "en": "engineer",
+     "pt": "engenheiro, engenheira",
+     "ex": "He is an engineer.",
+     "img": "engineer"
+    },
+    {
+     "en": "police officer",
+     "pt": "policial",
+     "ex": "The police officer is helping a man.",
+     "img": "police_officer"
+    },
+    {
+     "en": "firefighter",
+     "pt": "bombeiro, bombeira",
+     "ex": "Firefighters are brave.",
+     "img": "firefighter"
+    },
+    {
+     "en": "chef",
+     "pt": "chef, cozinheiro",
+     "ex": "The chef cooks pasta.",
+     "img": "chef"
+    },
+    {
+     "en": "waiter",
+     "pt": "garçom",
+     "ex": "The waiter brings the menu.",
+     "img": "waiter"
+    },
+    {
+     "en": "driver",
+     "pt": "motorista",
+     "ex": "The bus driver is friendly.",
+     "img": "driver"
+    },
+    {
+     "en": "farmer",
+     "pt": "fazendeiro, agricultor",
+     "ex": "The farmer grows corn.",
+     "img": "farmer"
+    },
+    {
+     "en": "office worker",
+     "pt": "funcionário de escritório",
+     "ex": "She is an office worker.",
+     "img": "office_worker"
+    },
+    {
+     "en": "hospital",
+     "pt": "hospital",
+     "ex": "Doctors work in a hospital.",
+     "img": "hospital"
+    },
+    {
+     "en": "office",
+     "pt": "escritório",
+     "ex": "I work in an office.",
+     "img": "office_building"
+    },
+    {
+     "en": "restaurant",
+     "pt": "restaurante",
+     "ex": "Waiters work in restaurants.",
+     "img": "restaurant"
+    }
+   ]
+  },
+  {
+   "id": "hobbies",
+   "nome": "Hobbies & free time",
+   "pt": "Hobbies e tempo livre",
+   "palavras": [
+    {
+     "en": "play soccer",
+     "pt": "jogar futebol",
+     "ex": "I play soccer on Saturdays.",
+     "img": "kids:ball",
+     "dica": "Esportes com bola usam play: play soccer, play tennis."
+    },
+    {
+     "en": "play the guitar",
+     "pt": "tocar violão, guitarra",
+     "ex": "My brother plays the guitar.",
+     "img": "guitar",
+     "dica": "Instrumento usa play the: play the guitar, play the piano."
+    },
+    {
+     "en": "play video games",
+     "pt": "jogar videogame",
+     "ex": "Do you play video games?",
+     "img": "game_controller"
+    },
+    {
+     "en": "read",
+     "pt": "ler",
+     "ex": "I read before I go to bed.",
+     "img": "kids:book"
+    },
+    {
+     "en": "watch movies",
+     "pt": "assistir filmes",
+     "ex": "We watch movies on Fridays.",
+     "img": "popcorn"
+    },
+    {
+     "en": "listen to music",
+     "pt": "ouvir música",
+     "ex": "I listen to music on the bus.",
+     "img": "icone:fone",
+     "dica": "listen pede to: listen to music."
+    },
+    {
+     "en": "take photos",
+     "pt": "tirar fotos",
+     "ex": "She takes photos of the city.",
+     "img": "camera"
+    },
+    {
+     "en": "paint",
+     "pt": "pintar",
+     "ex": "My grandmother paints flowers.",
+     "img": "palette"
+    },
+    {
+     "en": "go to the gym",
+     "pt": "ir à academia",
+     "ex": "I go to the gym three times a week.",
+     "img": "dumbbell"
+    },
+    {
+     "en": "swim",
+     "pt": "nadar",
+     "ex": "Can you swim?",
+     "img": "goggles"
+    },
+    {
+     "en": "ride a bike",
+     "pt": "andar de bicicleta",
+     "ex": "We ride our bikes in the park.",
+     "img": "kids:bike"
+    },
+    {
+     "en": "cook",
+     "pt": "cozinhar",
+     "ex": "I love to cook on Sundays.",
+     "img": "frying_pan"
+    }
+   ]
+  },
+  {
+   "id": "calendar",
+   "nome": "Days, months & seasons",
+   "pt": "Dias, meses e estações",
+   "palavras": [
+    {
+     "en": "Monday",
+     "pt": "segunda-feira",
+     "ex": "I have English class on Monday.",
+     "img": null,
+     "dica": "Dias e meses começam com letra maiúscula em inglês.",
+     "rotulo": "MON"
+    },
+    {
+     "en": "Friday",
+     "pt": "sexta-feira",
+     "ex": "See you on Friday!",
+     "img": null,
+     "rotulo": "FRI"
+    },
+    {
+     "en": "Saturday",
+     "pt": "sábado",
+     "ex": "On Saturday I sleep late.",
+     "img": null,
+     "rotulo": "SAT"
+    },
+    {
+     "en": "Sunday",
+     "pt": "domingo",
+     "ex": "We have lunch with my parents on Sunday.",
+     "img": null,
+     "rotulo": "SUN"
+    },
+    {
+     "en": "weekend",
+     "pt": "fim de semana",
+     "ex": "Have a nice weekend!",
+     "img": "calendar"
+    },
+    {
+     "en": "January",
+     "pt": "janeiro",
+     "ex": "My birthday is in January.",
+     "img": null,
+     "rotulo": "JAN"
+    },
+    {
+     "en": "July",
+     "pt": "julho",
+     "ex": "It's cold in July in Brazil.",
+     "img": null,
+     "rotulo": "JUL"
+    },
+    {
+     "en": "December",
+     "pt": "dezembro",
+     "ex": "Christmas is in December.",
+     "img": null,
+     "rotulo": "DEC"
+    },
+    {
+     "en": "spring",
+     "pt": "primavera",
+     "ex": "There are many flowers in spring.",
+     "img": "kids:flower"
+    },
+    {
+     "en": "summer",
+     "pt": "verão",
+     "ex": "We go to the beach in summer.",
+     "img": "beach_umbrella"
+    },
+    {
+     "en": "autumn",
+     "pt": "outono",
+     "ex": "The leaves fall in autumn.",
+     "img": "maple_leaf",
+     "dica": "Nos EUA, outono também é fall."
+    },
+    {
+     "en": "winter",
+     "pt": "inverno",
+     "ex": "It snows in winter in Canada.",
+     "img": "snowman"
+    }
+   ]
+  },
+  {
+   "id": "city",
+   "nome": "The city & places",
+   "pt": "A cidade e os lugares",
+   "palavras": [
+    {
+     "en": "bank",
+     "pt": "banco",
+     "ex": "The bank opens at 10.",
+     "img": "bank"
+    },
+    {
+     "en": "supermarket",
+     "pt": "supermercado",
+     "ex": "I buy food at the supermarket.",
+     "img": "supermarket"
+    },
+    {
+     "en": "pharmacy",
+     "pt": "farmácia",
+     "ex": "Is there a pharmacy near here?",
+     "img": "pharmacy"
+    },
+    {
+     "en": "hospital",
+     "pt": "hospital",
+     "ex": "The hospital is on Main Street.",
+     "img": "hospital"
+    },
+    {
+     "en": "school",
+     "pt": "escola",
+     "ex": "My kids walk to school.",
+     "img": "school"
+    },
+    {
+     "en": "park",
+     "pt": "parque",
+     "ex": "Let's go to the park.",
+     "img": "park"
+    },
+    {
+     "en": "restaurant",
+     "pt": "restaurante",
+     "ex": "This restaurant is very good.",
+     "img": "restaurant"
+    },
+    {
+     "en": "museum",
+     "pt": "museu",
+     "ex": "The museum is closed on Mondays.",
+     "img": "museum"
+    },
+    {
+     "en": "library",
+     "pt": "biblioteca",
+     "ex": "I study at the library.",
+     "img": "library",
+     "dica": "Falso amigo: library é biblioteca. Livraria é bookstore."
+    },
+    {
+     "en": "movie theater",
+     "pt": "cinema",
+     "ex": "Let's meet at the movie theater.",
+     "img": "cinema"
+    },
+    {
+     "en": "bakery",
+     "pt": "padaria",
+     "ex": "I buy bread at the bakery.",
+     "img": "bakery"
+    },
+    {
+     "en": "hotel",
+     "pt": "hotel",
+     "ex": "Our hotel is near the beach.",
+     "img": "hotel"
+    },
+    {
+     "en": "bus stop",
+     "pt": "ponto de ônibus",
+     "ex": "Wait for me at the bus stop.",
+     "img": "bus_stop"
+    }
+   ]
+  },
+  {
+   "id": "transport",
+   "nome": "Transport",
+   "pt": "Transporte",
+   "palavras": [
+    {
+     "en": "car",
+     "pt": "carro",
+     "ex": "I go to work by car.",
+     "img": "kids:car",
+     "dica": "Meio de transporte usa by: by car, by bus. A pé é on foot."
+    },
+    {
+     "en": "bus",
+     "pt": "ônibus",
+     "ex": "The bus is late.",
+     "img": "kids:bus"
+    },
+    {
+     "en": "subway",
+     "pt": "metrô",
+     "ex": "The subway is fast.",
+     "img": "subway"
+    },
+    {
+     "en": "train",
+     "pt": "trem",
+     "ex": "We go to Rio by train.",
+     "img": "kids:train"
+    },
+    {
+     "en": "plane",
+     "pt": "avião",
+     "ex": "The plane leaves at 9.",
+     "img": "kids:plane"
+    },
+    {
+     "en": "taxi",
+     "pt": "táxi",
+     "ex": "Let's take a taxi.",
+     "img": "taxi"
+    },
+    {
+     "en": "bike",
+     "pt": "bicicleta",
+     "ex": "I ride my bike to school.",
+     "img": "kids:bike"
+    },
+    {
+     "en": "motorcycle",
+     "pt": "moto",
+     "ex": "My uncle has a motorcycle.",
+     "img": "kids:motorbike"
+    },
+    {
+     "en": "boat",
+     "pt": "barco",
+     "ex": "We take a boat to the island.",
+     "img": "kids:boat"
+    },
+    {
+     "en": "truck",
+     "pt": "caminhão",
+     "ex": "A big truck is on the road.",
+     "img": "kids:truck"
+    },
+    {
+     "en": "on foot",
+     "pt": "a pé",
+     "ex": "I go to the bakery on foot.",
+     "img": "sneakers"
+    },
+    {
+     "en": "airport",
+     "pt": "aeroporto",
+     "ex": "The airport is far from the city.",
+     "img": "icone:aviao"
+    }
+   ]
+  },
+  {
+   "id": "weather",
+   "nome": "Weather",
+   "pt": "Tempo e clima",
+   "palavras": [
+    {
+     "en": "sunny",
+     "pt": "ensolarado",
+     "ex": "It's sunny today.",
+     "img": "kids:sun",
+     "dica": "Para falar do tempo, comece com It's: It's sunny, It's cold."
+    },
+    {
+     "en": "cloudy",
+     "pt": "nublado",
+     "ex": "It's cloudy in the morning.",
+     "img": "kids:cloud"
+    },
+    {
+     "en": "rainy",
+     "pt": "chuvoso",
+     "ex": "It's a rainy day.",
+     "img": "kids:rain"
+    },
+    {
+     "en": "windy",
+     "pt": "ventando",
+     "ex": "It's windy at the beach.",
+     "img": "windsock"
+    },
+    {
+     "en": "stormy",
+     "pt": "com tempestade",
+     "ex": "It's stormy. Stay at home.",
+     "img": "storm"
+    },
+    {
+     "en": "snowy",
+     "pt": "com neve",
+     "ex": "It's snowy in the mountains.",
+     "img": "kids:snow"
+    },
+    {
+     "en": "foggy",
+     "pt": "com neblina",
+     "ex": "It's foggy on the road.",
+     "img": "fog"
+    },
+    {
+     "en": "hot",
+     "pt": "quente",
+     "ex": "It's very hot in Rio.",
+     "img": "thermometer_hot"
+    },
+    {
+     "en": "cold",
+     "pt": "frio",
+     "ex": "It's cold. Take a jacket.",
+     "img": "thermometer_cold"
+    },
+    {
+     "en": "umbrella",
+     "pt": "guarda-chuva",
+     "ex": "Take an umbrella. It's raining.",
+     "img": "umbrella"
+    },
+    {
+     "en": "rainbow",
+     "pt": "arco-íris",
+     "ex": "Look! A rainbow!",
+     "img": "kids:rainbow"
+    },
+    {
+     "en": "weather",
+     "pt": "tempo (clima)",
+     "ex": "How's the weather today?",
+     "img": "kids:cloud",
+     "dica": "weather é o tempo lá fora; time é o tempo do relógio."
+    }
+   ]
+  },
+  {
+   "id": "animals",
+   "nome": "Animals",
+   "pt": "Animais",
+   "palavras": [
+    {
+     "en": "dog",
+     "pt": "cachorro",
+     "ex": "I have a dog.",
+     "img": "kids:dog"
+    },
+    {
+     "en": "cat",
+     "pt": "gato",
+     "ex": "The cat is sleeping.",
+     "img": "kids:cat"
+    },
+    {
+     "en": "bird",
+     "pt": "pássaro",
+     "ex": "The bird is singing.",
+     "img": "kids:bird"
+    },
+    {
+     "en": "fish",
+     "pt": "peixe",
+     "ex": "My son has a fish.",
+     "img": "kids:fish"
+    },
+    {
+     "en": "horse",
+     "pt": "cavalo",
+     "ex": "The horse is fast.",
+     "img": "kids:horse"
+    },
+    {
+     "en": "cow",
+     "pt": "vaca",
+     "ex": "Cows give us milk.",
+     "img": "kids:cow"
+    },
+    {
+     "en": "pig",
+     "pt": "porco",
+     "ex": "The pig is pink.",
+     "img": "kids:pig"
+    },
+    {
+     "en": "chicken",
+     "pt": "galinha",
+     "ex": "The chicken lays eggs.",
+     "img": "kids:chicken"
+    },
+    {
+     "en": "rabbit",
+     "pt": "coelho",
+     "ex": "Rabbits love carrots.",
+     "img": "kids:rabbit"
+    },
+    {
+     "en": "lion",
+     "pt": "leão",
+     "ex": "The lion is the king of the jungle.",
+     "img": "kids:lion"
+    },
+    {
+     "en": "elephant",
+     "pt": "elefante",
+     "ex": "Elephants are very big.",
+     "img": "kids:elephant"
+    },
+    {
+     "en": "monkey",
+     "pt": "macaco",
+     "ex": "The monkey eats bananas.",
+     "img": "kids:monkey"
+    },
+    {
+     "en": "bear",
+     "pt": "urso",
+     "ex": "Bears sleep in winter.",
+     "img": "kids:bear"
+    },
+    {
+     "en": "snake",
+     "pt": "cobra",
+     "ex": "I'm afraid of snakes.",
+     "img": "kids:snake"
+    }
+   ]
+  },
+  {
+   "id": "body",
+   "nome": "Body & health",
+   "pt": "Corpo e saúde",
+   "palavras": [
+    {
+     "en": "head",
+     "pt": "cabeça",
+     "ex": "I have a headache.",
+     "img": null
+    },
+    {
+     "en": "eyes",
+     "pt": "olhos",
+     "ex": "She has green eyes.",
+     "img": null
+    },
+    {
+     "en": "mouth",
+     "pt": "boca",
+     "ex": "Open your mouth, please.",
+     "img": null
+    },
+    {
+     "en": "teeth",
+     "pt": "dentes",
+     "ex": "Brush your teeth.",
+     "img": "toothbrush"
+    },
+    {
+     "en": "hand",
+     "pt": "mão",
+     "ex": "Raise your hand.",
+     "img": "waving_hand"
+    },
+    {
+     "en": "arm",
+     "pt": "braço",
+     "ex": "My arm hurts.",
+     "img": null
+    },
+    {
+     "en": "leg",
+     "pt": "perna",
+     "ex": "He broke his leg.",
+     "img": null
+    },
+    {
+     "en": "foot",
+     "pt": "pé",
+     "ex": "My left foot hurts.",
+     "img": "sneakers",
+     "dica": "Plural irregular: one foot, two feet."
+    },
+    {
+     "en": "headache",
+     "pt": "dor de cabeça",
+     "ex": "I have a terrible headache.",
+     "img": null
+    },
+    {
+     "en": "fever",
+     "pt": "febre",
+     "ex": "The baby has a fever.",
+     "img": "thermometer_hot"
+    },
+    {
+     "en": "medicine",
+     "pt": "remédio",
+     "ex": "Take this medicine twice a day.",
+     "img": "medicine"
+    },
+    {
+     "en": "sick",
+     "pt": "doente",
+     "ex": "I'm sick today.",
+     "img": null
+    }
+   ]
+  }
+ ]
+}

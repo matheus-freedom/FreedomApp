@@ -30,6 +30,8 @@ import ProfileScreen from '../components/ProfileScreen';
 import ChatScreen from '../components/ChatScreen';
 import AccessGateScreen from '../components/AccessGateScreen';
 import AdminPanel from '../components/AdminPanel';
+import { AulaVocab, ExercicioVocab, CatalogoVocab } from '../v2/vocab/VocabLesson';
+import vocabA1 from '../public/vocab/freedom-a1.json';
 document.body.classList.add('v2-com-abas');
 
 const hoje = new Date().toISOString().slice(0, 10);
@@ -68,6 +70,14 @@ const Preview = () => {
   if (telaQ === 'editar') return comAbas('perfil', <ProfileScreen user={{ ...user, username: '@ana.souza', email: 'ana.souza@gmail.com', age: '1994-05-12', gender: 'Feminino', gamification: { ...user.gamification, followRequests: qp.get('pedidos') ? ['u3'] : [] } }} onHome={() => alert('voltar')} onUpdate={() => {}} />);
   if (telaQ === 'mensagens') return comAbas('perfil', <ChatScreen user={user} onHome={() => alert('voltar')} activeChatUserId={qp.get('com')} />);
   if (telaQ === 'porta') return <AccessGateScreen user={{ ...user, username: '@ana.souza', email: 'ana.souza@gmail.com', accessStatus: (qp.get('st') || 'new') as any }} onApproved={() => {}} onLogout={() => alert('sair')} />;
+  if (telaQ && telaQ.startsWith('vocab')) {
+    const temas: any[] = (vocabA1 as any).temas;
+    const tema = temas.find(t => t.id === (qp.get('tema') || 'jobs')) || temas[0];
+    const i = Number(qp.get('i') || 0);
+    if (telaQ === 'vocab-catalogo') return comAbas('praticar', <CatalogoVocab temas={temas} nivel="A1" onAbrir={(t) => alert(t.nome)} onVoltar={() => {}} />);
+    if (telaQ === 'vocab-aula') { const AulaI = () => { const [k] = React.useState(i); return <AulaVocab tema={{ ...tema, palavras: [...tema.palavras.slice(k), ...tema.palavras.slice(0, k)] }} nivel="A1" onSair={() => {}} onPraticar={() => alert('praticar')} />; }; return <div className="container mx-auto px-4"><AulaI /></div>; }
+    return <div className="container mx-auto px-4"><ExercicioVocab tema={tema} tipo={(qp.get('tipo') || 'palavra') as any} indice={i} onSair={() => {}} /></div>;
+  }
   if (telaQ === 'admin') return <AdminPanel onBack={() => alert('voltar')} />;
   if (telaQ === 'admin-moedas') return <div style={{ background: '#222222', minHeight: '100vh', padding: 16 }}><CoinsTab /></div>;
   if (telaQ === 'sair') return <div className="container mx-auto px-4"><QuizScreen content={QUIZ_MOCK} onFinish={() => {}} onHome={() => {}} level={Level.B1} theme={Theme.Grammar} topic="Work" userName="Ana" /><SairExercicio detalhe="Você está na pergunta 4 de 10. O progresso fica salvo até amanhã." onFicar={() => alert('ficar')} onSair={() => alert('sair')} /></div>;
