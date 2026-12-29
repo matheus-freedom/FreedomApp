@@ -1228,3 +1228,26 @@ select.v2-campo {
 .v2-admin__kpi strong { display: block; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
 .v2-admin__kpi > span { display: block; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--texto-medio); }
 .v2-admin__kpi small { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 500; line-height: 1.4; color: var(--texto-suave); }
+
+/* ── Jornada: mapa de fundo da season ────────────────────────────
+   O mapa fica preso na tela (sticky) atrás da trilha: os steps rolam
+   por cima e a paisagem continua aparecendo. Um véu escuro e o
+   degradê nas pontas deixam os steps legíveis e emendam com o fundo. */
+.v2-mapa-trilha { position: relative; margin: 18px -20px 0; }
+.v2-mapa-trilha__fundo {
+  position: sticky; top: 0; z-index: 0;
+  height: 100vh; height: 100dvh; margin-bottom: -100vh; margin-bottom: -100dvh;
+  background-image:
+    linear-gradient(to bottom, var(--fundo) 0%, rgba(27,23,20,.30) 12%, rgba(27,23,20,.22) 50%, rgba(27,23,20,.30) 82%, var(--fundo) 100%),
+    var(--mapa);
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+.v2-mapa-trilha .v2-caminho { position: relative; z-index: 1; margin-top: 0; padding-top: 34px; padding-bottom: 60px; }
+.v2-mapa-trilha .v2-no { box-shadow: 0 6px 0 #241E18, 0 10px 18px rgba(0,0,0,.35); }
+.v2-mapa-trilha .v2-no--feito { box-shadow: 0 6px 0 var(--verde-sombra), 0 10px 18px rgba(0,0,0,.35); }
+.v2-mapa-trilha .v2-no--atual { box-shadow: 0 6px 0 var(--laranja-sombra), 0 0 0 12px rgba(247,147,30,.28), 0 12px 22px rgba(0,0,0,.4); }
+.v2-mapa-trilha .v2-no--bloqueado { opacity: 1; background: #3A3129; color: #A89D91; }
+@media (min-width: 1024px) {
+  .v2-mapa-trilha { margin: 20px 0 0; }
+  .v2-mapa-trilha__fundo { border-radius: 24px; top: 24px; height: calc(100vh - 48px); margin-bottom: calc(-100vh + 48px); }
+}

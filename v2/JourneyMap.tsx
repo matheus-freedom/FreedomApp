@@ -42,6 +42,12 @@ const ICONE: Record<JourneyKind, React.ReactNode> = {
 };
 const NOME_KIND: Record<JourneyKind, string> = { grammar: 'Gramática', vocabulary: 'Vocabulário', reading: 'Leitura', listening: 'Listening', writing: 'Escrita' };
 // Zigue-zague do caminho (deslocamento horizontal de cada Step, em px).
+// Mapa de fundo de cada season (voxel, gerado no Gemini em 29/12): a
+// trilha atravessa uma paisagem que muda a cada nível, do litoral da
+// Season 1 ao topo da montanha da Season 5. O mapa fica parado atrás
+// dos steps enquanto a trilha rola por cima dele.
+const MAPA: (string | null)[] = ['/v2/mapas/season-1.webp', '/v2/mapas/season-2.webp', '/v2/mapas/season-3.webp', '/v2/mapas/season-4.webp', '/v2/mapas/season-5.webp'];
+
 const ZIGUE = [0, 64, 96, 64, 0, -64, -96, -64];
 
 const Estrelas: React.FC<{ n: number }> = ({ n }) => (
@@ -289,6 +295,8 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
             Nível {season.level}. {seasonIdx < skipped ? 'Liberada pelo seu nivelamento: revise o que quiser.' : `Você concluiu ${stepsFeitos} de ${steps.length} steps.`}
           </p>
 
+          <div className={MAPA[seasonIdx] ? 'v2-mapa-trilha' : undefined} style={MAPA[seasonIdx] ? { ['--mapa' as any]: `url(${MAPA[seasonIdx]})` } : undefined}>
+          {MAPA[seasonIdx] && <div className="v2-mapa-trilha__fundo" aria-hidden="true" />}
           <ol className="v2-caminho" aria-label={`Steps da ${season.title}`}>
             {st.nodes.map((ns, i) => {
               const node = ns.node;
@@ -326,6 +334,7 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
               );
             })}
           </ol>
+          </div>
         </div>
 
         <aside className="v2-jornada__painel" aria-label="Painel do step">
