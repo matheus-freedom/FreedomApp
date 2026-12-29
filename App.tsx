@@ -741,6 +741,7 @@ const App: React.FC = () => {
       case 'placement_test': case 'placement_result': to('placement_hub'); return;
       case 'placement_hub': case 'plan_setup': case 'dashboard': to('selection'); return;
       case 'my_activities': case 'ranking_history': to('profile'); return;
+      case 'chat': if (isGuest) handleHome(); else to('profile'); return;
       case 'christmas_share': openChristmas('challenge'); return;
       default: handleHome();
     }
@@ -947,6 +948,7 @@ const App: React.FC = () => {
               onOpenHallOfFame={() => setState(p => ({ ...p, status: 'ranking_history' }))}
               onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
               onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
+              onOpenMessages={() => setState(p => ({ ...p, status: 'chat', activeChatUserId: null }))}
               onLogout={handleLogout}
               backOverride={backOverride}
             />)}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Flame, Coins, Zap, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3 } from 'lucide-react';
+import { Flame, Coins, Zap, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle } from 'lucide-react';
 import { UserSession } from '../types';
-import { periodXpOf } from '../services/api';
+import { api, periodXpOf } from '../services/api';
 import RankingCard from './RankingCard';
 import ProfileScreen from '../components/ProfileScreen';
 
@@ -22,6 +22,7 @@ interface ProfileHubProps {
   onOpenHallOfFame: () => void;
   onStartPlacement: () => void;
   onOpenAdmin: () => void;
+  onOpenMessages: () => void;
   onLogout: () => void;
   backOverride: React.MutableRefObject<(() => boolean) | null>;
 }
@@ -40,9 +41,19 @@ const Linha: React.FC<{ icon: React.ReactNode; titulo: string; sub: string; onCl
 );
 
 const ProfileHub: React.FC<ProfileHubProps> = ({
-  user, isAdmin, onUpdate, onOpenActivities, onOpenHallOfFame, onStartPlacement, onOpenAdmin, onLogout, backOverride,
+  user, isAdmin, onUpdate, onOpenActivities, onOpenHallOfFame, onStartPlacement, onOpenAdmin, onOpenMessages, onLogout, backOverride,
 }) => {
   const [editando, setEditando] = useState(false);
+  const [naoLidas, setNaoLidas] = useState(0);
+
+  // Mensagens dos colegas e da escola: antes o aviso ficava no topo antigo.
+  useEffect(() => {
+    let vivo = true;
+    api.getMessages(user.userId)
+      .then((msgs: any[]) => { if (vivo) setNaoLidas(msgs.filter(m => m.receiverId === user.userId && !m.read).length); })
+      .catch(() => { /* sem mensagens agora */ });
+    return () => { vivo = false; };
+  }, [user.userId]);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
 
   useEffect(() => {
@@ -86,6 +97,7 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
         </div>
 
         <section className="v2-perfil__atalhos" aria-label="Atalhos">
+            <Linha icon={<MessageCircle size={20} />} titulo={naoLidas > 0 ? `Mensagens (${naoLidas} nova${naoLidas > 1 ? 's' : ''})` : 'Mensagens'} sub="Conversas com colegas e com a escola" onClick={onOpenMessages} />
             <Linha icon={<History size={20} />} titulo="Minhas atividades" sub="Histórico, notas e refazer" onClick={onOpenActivities} />
             <Linha icon={<Trophy size={20} />} titulo="Hall da Fama" sub="Campeões de cada semana e de cada mês" onClick={onOpenHallOfFame} />
             <Linha icon={<BarChart3 size={20} />} titulo="Nivelamento" sub="Seu nível em cada habilidade" onClick={onStartPlacement} />

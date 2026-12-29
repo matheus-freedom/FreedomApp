@@ -172,7 +172,7 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
   const next = overview.next;
   const steps = st.nodes.filter(n => n.node.type === 'step');
   const stepsFeitos = seasonIdx < skipped ? steps.length : steps.filter(n => n.passed).length;
-  const idxAtual = st.nodes.findIndex(n => n.state === 'current');
+  const idxAtual = seasonIdx >= skipped ? st.nodes.findIndex(n => n.state === 'current') : -1;
   const idxPainel = selecionado ?? (idxAtual >= 0 ? idxAtual : 0);
 
   // ── Painel do Step (folha no celular, coluna no computador) ──
@@ -292,7 +292,8 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
             {st.nodes.map((ns, i) => {
               const node = ns.node;
               const revisao = node.type === 'review';
-              const atual = ns.state === 'current';
+              // Season liberada pelo nivelamento é revisão livre: nenhum Step fica "atual".
+              const atual = ns.state === 'current' && seasonIdx >= skipped;
               const feito = ns.passed || seasonIdx < skipped;
               const bloqueado = ns.state === 'locked';
               const x = ZIGUE[i % ZIGUE.length];

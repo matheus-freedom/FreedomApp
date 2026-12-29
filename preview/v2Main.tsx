@@ -26,7 +26,7 @@ const Preview = () => {
       {tab === 'praticar' && <PracticeScreen user={user} isAdmin={false} onStart={async () => { alert('iria gerar'); return false; }}
         onOpenFredExplains={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onBuyExtra={() => alert('modal extra')} backOverride={back} />}
       {tab === 'jornada' && <JourneyMap user={user} onStartExercise={async () => { alert('iria para o exercício'); return false; }} onExplain={() => alert('Fred explica')} backOverride={back} />}
-      {tab === 'perfil' && <ProfileHub user={user} isAdmin onUpdate={() => {}} onOpenActivities={() => {}} onOpenHallOfFame={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onLogout={() => alert('sair')} backOverride={back} />}
+      {tab === 'perfil' && <ProfileHub user={user} isAdmin onUpdate={() => {}} onOpenActivities={() => {}} onOpenHallOfFame={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onOpenMessages={() => {}} onLogout={() => alert('sair')} backOverride={back} />}
       {tab === 'inicio' && <HomeScreen user={user} isGuest={false} duelBadge={2}
         onStartJourney={async () => { alert('iria para o exercício'); return false; }}
         onOpenJourney={() => setTab('jornada')} onOpenPractice={() => setTab('praticar')}

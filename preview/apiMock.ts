@@ -32,6 +32,7 @@ export const api: any = {
     return nomes.map(([n, xp], i) => ({ user: { userId: n === 'Ana Souza' ? 'u1' : 'x' + i, username: 'x' + i, userName: (n as string).split(' ')[0], fullName: n, gamification: {} }, periodXp: Math.round((xp as number) * fator), periodActivities: 10 - i }));
   },
   isUsernameTaken: async () => false,
+  getMessages: async () => [{ receiverId: 'u1', read: false }],
   checkUsername: async (u: string) => ({ available: !u.includes('ana') }),
   login: async () => { await new Promise(r => setTimeout(r, 500)); throw new Error('Usuário ou senha incorretos.'); },
   requestPasswordReset: async () => ({ success: true }),
