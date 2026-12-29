@@ -26,13 +26,14 @@
 // enquanto o aluno faz o atual (prefetch), então a espera some.
 // ============================================================
 
+const { siteBaseUrl } = require("./lib/site-url");
 const { GoogleGenAI } = require("@google/genai");
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { resolvePosition, canAccess, buildSeasonNodes, LEVELS } = require("./lib/journey-core");
 const { signBankId } = require("./lib/journey-sign");
-const { AUDIO_VERSION } = require("./lib/tts-speakers");
+const { audioIsCurrent, normalizeDialogue, cleanSpeakers } = require("./lib/tts-speakers");
 const { shuffleQuestion } = require("./lib/shuffle");
 const { escolherContexto, blocoContexto, chavesDaJornada } = require("./lib/contextos");
 
@@ -109,7 +110,11 @@ const QUESTION_SCHEMA = {
 };
 const QUIZ_SCHEMA = { type: "OBJECT", properties: { questions: QUESTION_SCHEMA }, required: ["questions"] };
 const READING_SCHEMA = { type: "OBJECT", properties: { readingText: { type: "STRING" }, questions: QUESTION_SCHEMA }, required: ["readingText", "questions"] };
-const LISTENING_SCHEMA = { type: "OBJECT", properties: { listeningScript: { type: "STRING" }, questions: QUESTION_SCHEMA }, required: ["listeningScript", "questions"] };
+// "speakers": a IA declara o nome e o gênero de cada personagem do
+// diálogo. É isso que decide a voz (masculina/feminina) de cada um no
+// áudio — adivinhar pelo nome falhava com Gustavo, Murilo, Kai...
+const SPEAKERS_SCHEMA = { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, gender: { type: "STRING", enum: ["male", "female"] } }, required: ["name", "gender"] } };
+const LISTENING_SCHEMA = { type: "OBJECT", properties: { listeningScript: { type: "STRING" }, speakers: SPEAKERS_SCHEMA, questions: QUESTION_SCHEMA }, required: ["listeningScript", "questions"] };
 const GAP_SCHEMA = {
   type: "OBJECT",
   properties: {
@@ -175,7 +180,7 @@ ${varietyBlock(journeyId, `${journeyId}_s${seasonIndex}_n${node.index}_${kind}`,
     const words = { A1: "70 a 100", A2: "100 a 140", B1: "140 a 190", B2: "190 a 250", C1: "250 a 320" }[level];
     return {
       schema: LISTENING_SCHEMA, system: sys,
-      contents: `Escreva o ROTEIRO de um áudio em inglês (será lido por vozes sintéticas, então use só texto corrido ou falas no formato "Nome: fala" no começo da linha, sem rubricas entre parênteses) de ${words} palavras, nível ${level}, sobre o tema "${vocab}", usando várias vezes a estrutura "${grammar}". Formatos possíveis: conversa entre duas pessoas, mensagem de voz, anúncio, mini-podcast. Se for conversa, use EXATAMENTE 2 personagens com primeiros nomes ingleses comuns e de gênero inequívoco (ex.: Tom, David, Sarah, Emma) — cada personagem ganhará uma voz sintética do gênero do nome. Depois crie ${QUESTIONS_PER_QUIZ} questões de compreensão auditiva de múltipla escolha (detalhes específicos, ideia geral, inferência e 2 sobre a gramática "${grammar}").`,
+      contents: `Escreva o ROTEIRO de um áudio em inglês (será lido por vozes sintéticas, então use só texto corrido ou falas no formato "Nome: fala" no começo da linha, sem rubricas entre parênteses) de ${words} palavras, nível ${level}, sobre o tema "${vocab}", usando várias vezes a estrutura "${grammar}". Formatos possíveis: conversa entre duas pessoas, mensagem de voz, anúncio, mini-podcast. Se for conversa: EXATAMENTE 2 personagens, com nomes da lista de personagens acima; CADA FALA EM UMA LINHA PRÓPRIA (quebra de linha antes de cada "Nome:"); e preencha "speakers" com o nome e o gênero ("male" ou "female") de cada personagem — é isso que define a voz de cada um no áudio. Se não for conversa, deixe "speakers" vazio. Depois crie ${QUESTIONS_PER_QUIZ} questões de compreensão auditiva de múltipla escolha (detalhes específicos, ideia geral, inferência e 2 sobre a gramática "${grammar}").`,
     };
   }
   // writing
@@ -229,7 +234,14 @@ const normalizeContent = (kind, seasonIndex, data, req) => {
   // também embaralha ao abrir, o que cobre os exercícios antigos.)
   out.questions = data.questions.slice(0, QUESTIONS_PER_QUIZ).map((q, i) => shuffleQuestion({ id: i + 1, question: q.question, questionPT: q.questionPT || "", options: q.options, correctAnswerIndex: q.correctAnswerIndex, explanation: q.explanation || "" }));
   if (kind === "reading") { if (typeof data.readingText !== "string" || data.readingText.trim().length < 80) return null; out.readingText = data.readingText.trim(); }
-  if (kind === "listening") { if (typeof data.listeningScript !== "string" || data.listeningScript.trim().length < 60) return null; out.listeningScript = data.listeningScript.trim(); }
+  if (kind === "listening") {
+    if (typeof data.listeningScript !== "string" || data.listeningScript.trim().length < 60) return null;
+    // Uma fala por linha (a IA às vezes manda o diálogo inteiro numa
+    // linha só) + personagens declarados, que decidem as vozes.
+    const speakers = cleanSpeakers(data.speakers);
+    out.listeningScript = normalizeDialogue(data.listeningScript.trim(), speakers);
+    if (speakers.length) out.speakers = speakers;
+  }
   return out;
 };
 
@@ -273,7 +285,7 @@ const generate = async (ai, req, kind, seasonIndex) => {
 // áudio da Journey nunca aparecia no Storage. A background function
 // responde 202 na hora; esperar custa poucos ms.
 const triggerAudio = async (bankId) => {
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   if (!base) return;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 5000);
@@ -354,18 +366,19 @@ exports.handler = async (event) => {
     if (snap.exists && snap.data()?.content) {
       const cachedContent = snap.data().content;
       // Listening sem áudio (a geração falhou na primeira vez) OU
-      // com áudio de versão antiga (voz única feminina em diálogos):
-      // dispara a (re)geração em segundo plano.
+      // gravado com as vozes erradas (voz única num diálogo, mulher
+      // no lugar de homem — ver audioIsCurrent): dispara a
+      // (re)geração em segundo plano.
       if (kind === "listening" && cachedContent.listeningScript) {
-        const audioVersion = snap.data().audioVersion || 1;
-        if (!cachedContent.audioUrl || audioVersion < AUDIO_VERSION) {
+        if (!audioIsCurrent(snap.data())) {
           await triggerAudio(bankId);
           // Enquanto o áudio novo não fica pronto, é melhor o aluno
-          // ouvir o TTS do navegador (já com vozes por personagem)
-          // do que o arquivo antigo com a voz errada — então a URL
-          // velha não é entregue.
-          if (cachedContent.audioUrl && audioVersion < AUDIO_VERSION) delete cachedContent.audioUrl;
+          // ouvir o TTS gerado na hora (já com as vozes certas) do que
+          // o arquivo antigo com a voz errada — a URL velha não vai.
+          delete cachedContent.audioUrl;
         }
+        // Transcrição com uma fala por linha também nos exercícios antigos.
+        cachedContent.listeningScript = normalizeDialogue(cachedContent.listeningScript, cachedContent.speakers);
       }
       return { statusCode: 200, headers, body: JSON.stringify({ bankId, cached: true, content: cachedContent }) };
     }

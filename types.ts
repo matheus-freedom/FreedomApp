@@ -171,9 +171,17 @@ export interface WritingFeedback {
   recommendedTopics: string[];
 }
 
+// Personagem de um diálogo de listening, declarado pela IA junto com o
+// roteiro. O gênero decide a voz (masculina/feminina) no áudio.
+export interface Speaker {
+  name: string;
+  gender: 'male' | 'female';
+}
+
 export interface GeneratedContent {
   readingText?: string;
   listeningScript?: string;
+  speakers?: Speaker[];
   audioData?: string;
   // Áudio JÁ pronto no Firebase Storage (exercícios da Journey). Quando
   // presente, o quiz toca este arquivo em vez de pedir um TTS novo —

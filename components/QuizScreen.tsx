@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 // sem tocar na tela contava como inatividade e derrubava a sessão.
 import { pingActivity } from '../services/activity';
 import { GeneratedContent, QuizQuestion, VoiceGender, VoiceAccent, Level, Theme, GuideCharacter } from '../types';
+import { separarFalas, personagensDoDialogo } from '../services/falas';
 import { generateAudioFromText, translateWordToPortuguese } from '../services/geminiService';
 import GuideReaction, { ReactionEvent } from './GuideReaction';
 import { ArrowRight, Check, X, Home, Play, Pause, Volume2, FileText, Loader2, Languages, ChevronDown, ChevronUp, FastForward, Rewind, Image as ImageIcon, Sparkles, Gauge } from 'lucide-react';
@@ -326,7 +327,7 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
     if (!text) return;
     setIsGeneratingAudio(true);
     try {
-      const b64 = await generateAudioFromText(text, voiceGender as VoiceGender, voiceAccent as VoiceAccent);
+      const b64 = await generateAudioFromText(text, voiceGender as VoiceGender, voiceAccent as VoiceAccent, content.speakers);
       if (!b64) throw new Error("No audio data received");
       
       setLocalAudioData(b64);
@@ -416,7 +417,12 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
   const temApoio = isReading || isListening;
   const nomeTema = theme === Theme.Reading ? 'Leitura' : theme;
   const rotulo = `${journeyLabel ? `${journeyLabel}, ` : ''}${nomeTema}, nível ${level}`;
-  const vozTexto = `Voz ${voiceGender === 'Male' ? 'masculina' : 'feminina'}, sotaque ${({ American: 'americano', British: 'britânico', Australian: 'australiano', Indian: 'indiano' } as Record<string, string>)[voiceAccent] || 'americano'}`;
+  // Diálogo de 2 pessoas: cada uma tem a própria voz, então o rótulo
+  // mostra quem conversa em vez de "Voz feminina".
+  const dupla = isListening ? personagensDoDialogo(content.listeningScript || '', content.speakers) : [];
+  const vozTexto = dupla.length === 2
+    ? `Conversa entre ${dupla[0]} e ${dupla[1]}`
+    : `Voz ${voiceGender === 'Male' ? 'masculina' : 'feminina'}, sotaque ${({ American: 'americano', British: 'britânico', Australian: 'australiano', Indian: 'indiano' } as Record<string, string>)[voiceAccent] || 'americano'}`;
 
   // ── Atalhos no computador: 1 a 4 escolhem, Enter continua ────
   useEffect(() => {
@@ -511,7 +517,7 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
                   </button>
                   {showTranscript && (
                     <div className="v2-cartao v2-ex__caixa-texto" style={{ marginTop: 10 }}>
-                      <div className="v2-ex__texto"><InteractiveText text={content.listeningScript || ''} voiceGender={voiceGender as VoiceGender} voiceAccent={voiceAccent as VoiceAccent} /></div>
+                      <div className="v2-ex__texto"><InteractiveText text={separarFalas(content.listeningScript || '', content.speakers)} voiceGender={voiceGender as VoiceGender} voiceAccent={voiceAccent as VoiceAccent} /></div>
                     </div>
                   )}
                 </div>

@@ -33,6 +33,7 @@
 //   duel_pairs/{a_b}    trava: um duelo aberto por dupla de jogadores
 // ============================================================
 
+const { siteBaseUrl } = require("./lib/site-url");
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -257,7 +258,7 @@ const requestMore = async (db, bucket) => {
     go = true;
   }).catch(() => {});
   if (!go) return;
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   if (!base) return;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 2500);

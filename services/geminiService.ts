@@ -1,4 +1,4 @@
-import {
+import { Speaker,
   Level, Theme, GeneratedContent, VoiceGender, VoiceAccent,
   WritingFeedback, StudyPlanInput, StudyPlan, StudyWeek,
   StudyDay, StudyTask, GuideCharacter, ChatMessage
@@ -162,6 +162,12 @@ const QUIZ_SCHEMA = {
   properties: {
     readingText: { type: 'STRING' },
     listeningScript: { type: 'STRING' },
+    // Personagens do diálogo com o gênero de cada um: decide a voz de
+    // cada personagem no áudio (ver netlify/functions/lib/tts-speakers.js).
+    speakers: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, gender: { type: 'STRING', enum: ['male', 'female'] } }, required: ['name', 'gender'] },
+    },
     writingPrompt: { type: 'STRING' },
     writingPromptPT: { type: 'STRING' },
     questions: {
@@ -224,7 +230,9 @@ export const generateQuizContent = async (
       config: {
         systemInstruction: `Professor Freedom. Gere atividade de ${theme} sobre ${subTopic} para nível ${level}. Explicações em PT-BR.
 
-${buildVarietyInstruction(theme)}`,
+${buildVarietyInstruction(theme)}${theme === Theme.Listening ? `
+
+LISTENING: "listeningScript" é o roteiro do áudio, lido por vozes sintéticas, sem rubricas entre parênteses. Se for conversa: EXATAMENTE 2 personagens, CADA FALA EM UMA LINHA PRÓPRIA no formato "Nome: fala" (quebra de linha antes de cada "Nome:"), e preencha "speakers" com o nome e o gênero ("male" ou "female") de cada personagem — é isso que define a voz de cada um. Se não for conversa (mensagem de voz, anúncio, podcast de uma pessoa), deixe "speakers" vazio.` : ''}`,
         responseMimeType: "application/json",
         responseSchema: QUIZ_SCHEMA,
       },
@@ -236,13 +244,15 @@ ${buildVarietyInstruction(theme)}`,
 };
 
 export const generateAudioFromText = async (
-  text: string, voiceGender: VoiceGender, voiceAccent: VoiceAccent
+  text: string, voiceGender: VoiceGender, voiceAccent: VoiceAccent, speakers?: Speaker[]
 ): Promise<string> => {
   const cacheKey = `audio_${voiceGender}_${voiceAccent}_${text.toLowerCase().substring(0, 50)}`;
   if (audioCache.has(cacheKey)) return audioCache.get(cacheKey)!;
   try {
     const voiceName = getVoiceName(voiceGender, voiceAccent);
-    const result = await callGemini("generateAudio", { text, voiceName });
+    // speakers: quem fala no diálogo e o gênero de cada um (o servidor
+    // escolhe uma voz por personagem a partir disso).
+    const result = await callGemini("generateAudio", { text, voiceName, speakers: speakers || [] });
     if (result.audioData) audioCache.set(cacheKey, result.audioData);
     return result.audioData || "";
   } catch (error) {

@@ -24,6 +24,7 @@
 // Molde de Admin SDK/env herdado de placement-background.js.
 // ============================================================
 
+const { siteBaseUrl } = require("./lib/site-url");
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -86,7 +87,7 @@ const DIA_MS = 86400000;
 let jaConferiuPendencia = false;
 
 const urlDaApuracao = () => {
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   return base ? `${base}/.netlify/functions/ranking-snapshot-background` : null;
 };
 

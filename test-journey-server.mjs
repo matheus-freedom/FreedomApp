@@ -195,5 +195,19 @@ check('Steps vizinhos variam o contexto (12 Steps, 9+ situações)', sits.size >
 check('Prompt manda evitar coworking e Buenos Aires', /AVOID these overused contexts: .*coworking.*Buenos Aires/.test(bizReq.system));
 check('Nenhum prompt sugere os cenários antigos', !/Cenário sugerido/.test(bizReq.system + youngReq.system));
 
+
+console.log('\n── Listening: vozes certas no diálogo ──');
+const lis = jc.buildRequest({ journeyId: 'freedom', seasonIndex: 0, node: nodes[2], kind: 'listening' });
+check('Prompt do listening pede uma fala por linha e o gênero de cada personagem',
+  /CADA FALA EM UMA LINHA PRÓPRIA/.test(lis.contents) && /"speakers"/.test(lis.contents) && lis.schema.properties.speakers);
+check('Prompt do listening não exige mais nomes ingleses (contradizia a lista de nomes)', !/nomes ingleses/.test(lis.contents));
+const lisOut = jc.normalizeContent('listening', 0, {
+  listeningScript: 'Dylan: Hi Gustavo! Are you in Boston today? Gustavo: No, I am in a library in Brazil. Dylan: Cool! What are you reading? Gustavo: A book about numbers.',
+  speakers: [{ name: 'Dylan', gender: 'male' }, { name: 'Gustavo', gender: 'male' }, { name: 'X', gender: 'robot' }],
+  questions: q(10),
+}, lis);
+check('Roteiro numa linha é gravado com uma fala por linha', lisOut && lisOut.listeningScript.split('\n').length === 4, JSON.stringify(lisOut && lisOut.listeningScript));
+check('Personagens declarados são gravados (gênero inválido descartado)', lisOut && lisOut.speakers.length === 2 && lisOut.speakers[1].gender === 'male');
+
 console.log(`\n${fail === 0 ? '✅' : '❌'} ${pass} passaram, ${fail} falharam\n`);
 process.exit(fail === 0 ? 0 : 1);

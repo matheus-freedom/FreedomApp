@@ -1,5 +1,5 @@
 const { GoogleGenAI, Modality } = require("@google/genai");
-const { buildTts, accentOfVoice } = require("./lib/tts-speakers");
+const { buildTts, accentOfVoice, cleanSpeakers } = require("./lib/tts-speakers");
 const {
   buildHeaders, hasFirebaseEnv, initFirebase, FieldValue, requireUser, isAdminDoc, HttpError, todayKey,
 } = require("./lib/server-base");
@@ -82,12 +82,14 @@ exports.handler = async (event) => {
     }
 
     if (action === "generateAudio") {
-      const { text, voiceName } = payload;
+      const { text, voiceName, speakers } = payload;
       // Diálogo de 2 personagens ("Nome: fala") → uma voz por
       // personagem, com o gênero deduzido do nome e o sotaque
       // acompanhando a voz que o aluno escolheu. Palavra solta,
       // narração ou texto corrido → a voz única de sempre.
-      const tts = buildTts(text, { accent: accentOfVoice(voiceName), fallbackVoice: voiceName });
+      // `speakers` = personagens declarados pela IA no exercício
+      // ([{ name, gender }]); decidem a voz de cada um.
+      const tts = buildTts(text, { accent: accentOfVoice(voiceName), fallbackVoice: voiceName, speakers: cleanSpeakers(speakers) });
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash-preview-tts",
         contents: tts.contents,

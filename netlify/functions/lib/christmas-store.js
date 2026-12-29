@@ -18,6 +18,8 @@ const { GoogleGenAI } = require("@google/genai");
 const core = require("./christmas-core");
 const { shuffleQuestion } = require("./shuffle");
 const { signBankId } = require("./journey-sign");
+const { siteBaseUrl } = require("./site-url");
+const { audioIsCurrent } = require("./tts-speakers");
 
 const MODEL = "gemini-3.5-flash";
 
@@ -28,7 +30,7 @@ const participantRef = (db, uid) => db.collection("xmas_participants").doc(uid);
 // que agora entende ids xmas_*). AGUARDADO: a Lambda congela assim
 // que responde, um fetch solto podia nem sair.
 const triggerAudio = async (bankId) => {
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   if (!base) return;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 5000);
@@ -89,8 +91,9 @@ const getOrGenerate = async (db, spec, opts = {}) => {
   const snap = await bankRef(db, spec.id).get();
   if (snap.exists && snap.data()?.content) {
     const d = snap.data();
-    // Listening sem áudio pronto: (re)dispara em segundo plano.
-    if (spec.kind === "listening" && !d.content.audioUrl && !(d.audioFailCount >= 3)) await triggerAudio(spec.id);
+    // Listening sem áudio pronto, ou gravado com as vozes erradas
+    // (ver audioIsCurrent): (re)dispara em segundo plano.
+    if (spec.kind === "listening" && !audioIsCurrent(d) && !(d.audioFailCount >= 3)) await triggerAudio(spec.id);
     return { content: d.content, cached: true };
   }
   return { content: await generateAndSave(db, spec, opts), cached: false };

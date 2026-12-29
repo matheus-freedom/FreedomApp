@@ -265,7 +265,7 @@ This is a READING test at level ${level}. Write ONE short reading passage approp
 
 ${buildVarietyInstruction()}
 
-This is a LISTENING test at level ${level}. Write ONE short spoken-style script (monologue or dialogue) appropriate to ${level} (more natural/faster for higher levels), and base all ${QUESTIONS_PER_LEVEL} questions on it. Put the SAME script in a "listeningScript" field on EACH question. The student will HEAR this (not read it). Test detail, gist, inference.`;
+This is a LISTENING test at level ${level}. Write ONE short spoken-style script (monologue or dialogue) appropriate to ${level} (more natural/faster for higher levels), and base all ${QUESTIONS_PER_LEVEL} questions on it. If it is a dialogue, use EXACTLY 2 characters and put EACH line on its own line as "Name: text" (a line break before every "Name:"). Put the SAME script in a "listeningScript" field on EACH question. The student will HEAR this (not read it). Test detail, gist, inference.`;
 };
 
 const buildWritingPrompt = () => {
