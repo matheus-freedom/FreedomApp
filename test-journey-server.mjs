@@ -209,5 +209,22 @@ const lisOut = jc.normalizeContent('listening', 0, {
 check('Roteiro numa linha é gravado com uma fala por linha', lisOut && lisOut.listeningScript.split('\n').length === 4, JSON.stringify(lisOut && lisOut.listeningScript));
 check('Personagens declarados são gravados (gênero inválido descartado)', lisOut && lisOut.speakers.length === 2 && lisOut.speakers[1].gender === 'male');
 
+
+console.log('\n── Troca gradual das histórias antigas ──');
+const V = jc.CONTEXT_VERSION;
+check('Versão dos contextos vem do contextos.json', V === require('./netlify/functions/lib/contextos.json').versao && V >= 1);
+check('Exercício antigo (sem contextVersion) é refeito', jc.needsRegen({ content: {} }) === true);
+check('Exercício já na versão atual não é refeito', jc.needsRegen({ content: {}, contextVersion: V }) === false);
+check('Troca em andamento (trava de 10 min) não dispara de novo', jc.needsRegen({ content: {}, regenLockAt: Date.now() - 60000 }) === false);
+check('Trava vencida libera nova tentativa', jc.needsRegen({ content: {}, regenLockAt: Date.now() - 11 * 60000 }) === true);
+check('Depois de 3 falhas nesta versão, desiste', jc.needsRegen({ content: {}, regenFails: 3, regenFailVersion: V }) === false);
+check('Falhas de uma versão anterior não contam', jc.needsRegen({ content: {}, regenFails: 3, regenFailVersion: V - 1 }) === true);
+const rg = require('./netlify/functions/journey-regen-background.js');
+process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'x'; process.env.FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'x';
+const r1 = await rg.handler({ httpMethod: 'POST', body: JSON.stringify({ bankId: 'freedom_s0_n2_listening', signature: 'falsa' }) });
+check('journey-regen recusa chamada sem assinatura válida', r1.statusCode === 401, String(r1.statusCode));
+const r2 = await rg.handler({ httpMethod: 'POST', body: JSON.stringify({ bankId: '../users/abc', signature: 'x' }) });
+check('journey-regen recusa id fora do formato', r2.statusCode === 400);
+
 console.log(`\n${fail === 0 ? '✅' : '❌'} ${pass} passaram, ${fail} falharam\n`);
 process.exit(fail === 0 ? 0 : 1);

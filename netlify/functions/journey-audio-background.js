@@ -30,9 +30,8 @@ const { verifyBankId } = require("./lib/journey-sign");
 const { AUDIO_VERSION, BANK_TTS, buildTts, audioIsCurrent } = require("./lib/tts-speakers");
 const crypto = require("crypto");
 
-// Voz usada quando o roteiro NÃO é um diálogo de 2 personagens
-// (narração, anúncio, podcast). Diálogos ganham uma voz por
-// personagem, com o gênero deduzido do nome — ver lib/tts-speakers.js.
+// Vozes: diálogo de 2 personagens ganha uma voz por personagem;
+// narração, anúncio e podcast usam a voz única — ver lib/tts-speakers.js.
 // Quantas vezes tentar antes de desistir de um roteiro problemático.
 const MAX_FAILS = 3;
 // Janela da trava: outra tentativa do MESMO áudio só depois disso.

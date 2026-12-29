@@ -32,10 +32,16 @@ const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { resolvePosition, canAccess, buildSeasonNodes, LEVELS } = require("./lib/journey-core");
-const { signBankId } = require("./lib/journey-sign");
+const { signBankId, signScoped } = require("./lib/journey-sign");
 const { audioIsCurrent, normalizeDialogue, cleanSpeakers } = require("./lib/tts-speakers");
 const { shuffleQuestion } = require("./lib/shuffle");
-const { escolherContexto, blocoContexto, chavesDaJornada } = require("./lib/contextos");
+const { escolherContexto, blocoContexto, chavesDaJornada, BANCO } = require("./lib/contextos");
+
+// Versão do banco de contextos (contextos.json "versao"). Exercício
+// gravado com versão menor é refeito AOS POUCOS: quem abre recebe o
+// antigo na hora e a journey-regen-background prepara o novo.
+const CONTEXT_VERSION = BANCO.versao;
+const REGEN_LOCK_MS = 10 * 60 * 1000;
 
 const MODEL = "gemini-3.5-flash";
 const QUESTIONS_PER_QUIZ = 10;
@@ -300,9 +306,36 @@ const triggerAudio = async (bankId) => {
   finally { clearTimeout(t); }
 };
 
-// Exposto só para os testes (test-journey-server.mjs). Não é usado
-// pela Netlify, que chama exclusivamente exports.handler.
-exports._internals = { buildSeasonNodes, buildRequest, normalizeContent, validQuestions, parseLoose };
+// Pede a troca de um exercício antigo pelos contextos novos (em
+// segundo plano; ver journey-regen-background.js). Assinatura com
+// escopo próprio: a de áudio não serve para isto, e vice-versa.
+const triggerRegen = async (bankId) => {
+  const base = siteBaseUrl();
+  if (!base) return;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    await fetch(`${base}/.netlify/functions/journey-regen-background`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bankId, signature: signScoped("journey-regen", bankId) }),
+      signal: ctrl.signal,
+    });
+  } catch (e) { console.error("journey-content: falha ao pedir a troca do exercício", bankId, String(e?.message || e)); }
+  finally { clearTimeout(t); }
+};
+
+// O exercício gravado precisa ser refeito com os contextos novos?
+const needsRegen = (d) => {
+  if (!d || (d.contextVersion || 0) >= CONTEXT_VERSION) return false;
+  if (d.regenFailVersion === CONTEXT_VERSION && (d.regenFails || 0) >= 3) return false;
+  if (d.regenLockAt && Date.now() - d.regenLockAt < REGEN_LOCK_MS) return false;
+  return true;
+};
+
+// Exposto para os testes (test-journey-server.mjs) e para a
+// journey-regen-background, que reaproveita a mesma geração.
+exports._internals = { buildSeasonNodes, buildRequest, normalizeContent, validQuestions, parseLoose, generate, needsRegen, MODEL, CONTEXT_VERSION };
 
 exports.handler = async (event) => {
   const headers = buildHeaders(event.headers.origin || "");
@@ -365,13 +398,19 @@ exports.handler = async (event) => {
     const snap = await ref.get();
     if (snap.exists && snap.data()?.content) {
       const cachedContent = snap.data().content;
+      // Exercício das histórias antigas: entrega este agora e pede a
+      // versão nova em segundo plano (o próximo aluno já recebe ela).
+      const regen = needsRegen(snap.data());
+      if (regen) await triggerRegen(bankId);
       // Listening sem áudio (a geração falhou na primeira vez) OU
       // gravado com as vozes erradas (voz única num diálogo, mulher
       // no lugar de homem — ver audioIsCurrent): dispara a
       // (re)geração em segundo plano.
       if (kind === "listening" && cachedContent.listeningScript) {
         if (!audioIsCurrent(snap.data())) {
-          await triggerAudio(bankId);
+          // Se o exercício inteiro vai ser refeito, o áudio novo sai
+          // junto com ele; refazer só o áudio agora seria gasto dobrado.
+          if (!regen) await triggerAudio(bankId);
           // Enquanto o áudio novo não fica pronto, é melhor o aluno
           // ouvir o TTS gerado na hora (já com as vozes certas) do que
           // o arquivo antigo com a voz errada — a URL velha não vai.
@@ -401,7 +440,7 @@ exports.handler = async (event) => {
     const doc = {
       id: bankId, journeyId, season: seasonIndex, node: nodeIndex, kind,
       level: LEVELS[seasonIndex], grammarTopics: node.grammarTopics, vocabThemes: node.vocabThemes,
-      content, model: MODEL, createdAt: Date.now(),
+      content, model: MODEL, createdAt: Date.now(), contextVersion: CONTEXT_VERSION,
     };
     // create() falha quando outro aluno gerou no mesmo instante: aí
     // devolvemos a versão que chegou primeiro (o banco é único).
