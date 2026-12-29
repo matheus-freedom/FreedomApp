@@ -26,14 +26,22 @@
 // enquanto o aluno faz o atual (prefetch), então a espera some.
 // ============================================================
 
+const { siteBaseUrl } = require("./lib/site-url");
 const { GoogleGenAI } = require("@google/genai");
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { resolvePosition, canAccess, buildSeasonNodes, LEVELS } = require("./lib/journey-core");
-const { signBankId } = require("./lib/journey-sign");
-const { AUDIO_VERSION } = require("./lib/tts-speakers");
+const { signBankId, signScoped } = require("./lib/journey-sign");
+const { audioIsCurrent, normalizeDialogue, cleanSpeakers } = require("./lib/tts-speakers");
 const { shuffleQuestion } = require("./lib/shuffle");
+const { escolherContexto, blocoContexto, chavesDaJornada, BANCO } = require("./lib/contextos");
+
+// Versão do banco de contextos (contextos.json "versao"). Exercício
+// gravado com versão menor é refeito AOS POUCOS: quem abre recebe o
+// antigo na hora e a journey-regen-background prepara o novo.
+const CONTEXT_VERSION = BANCO.versao;
+const REGEN_LOCK_MS = 10 * 60 * 1000;
 
 const MODEL = "gemini-3.5-flash";
 const QUESTIONS_PER_QUIZ = 10;
@@ -84,18 +92,15 @@ const NAME_POOL = [
   "Santiago", "Valentina", "Mateo", "Lucía", "Joaquín", "Camilo", "Ximena", "Emiliano", "Daniela", "Nicolás", "Paloma",
   "Esteban", "Mariana", "Andrés", "Rocío", "Facundo", "Gabriela", "Ignacio", "Antonella", "Tomás", "Selena", "Hugo",
 ];
-const SETTING_POOL = {
-  freedom: ["a coworking space in São Paulo", "a night bus in Buenos Aires", "a food truck festival in Austin", "a rooftop garden in Bogotá", "a beach kiosk in Recife", "a farmers market in Guadalajara", "a train station in Seattle", "a family bakery in Montevideo", "a university lab in Boston", "a community radio in Porto Alegre"],
-  business: ["a startup office in Florianópolis", "a logistics company in Rotterdam", "a marketing agency in Chicago", "a bank branch in Lisbon", "a factory in Monterrey", "a consulting firm in Toronto", "a hotel chain headquarters in Miami", "a software company in Dublin", "a trade fair in Frankfurt", "a call center in Manila"],
-  young: ["a school in Curitiba", "a skate park in Los Angeles", "a summer camp in Canada", "a gaming tournament in Seoul", "a science fair in Belo Horizonte", "a football academy in Madrid", "a music club at school in Dublin", "a zoo in San Diego", "a library in Toronto", "a birthday party in Rio"],
-  traveler: ["an airport in Lisbon", "a hostel in Cusco", "a night train to Vienna", "a beach resort in Cancún", "a street market in Bangkok", "a ski lodge in Denver", "a ferry in Greece", "a tourist office in Dublin", "a car rental desk in Sydney", "a mountain trail in Patagonia"],
-};
 const pick = (arr, n) => { const c = [...arr], o = []; while (o.length < n && c.length) o.push(c.splice(Math.floor(Math.random() * c.length), 1)[0]); return o; };
 
-const varietyBlock = (journeyId) => `VARIEDADE OBRIGATÓRIA:
+// Contexto: vem de lib/contextos.json (centenas de situações por público).
+// A semente é a posição do exercício, então Steps vizinhos caem em
+// situações diferentes e a mesma posição gera sempre o mesmo contexto.
+const varietyBlock = (journeyId, semente, kind) => `VARIEDADE OBRIGATÓRIA:
 - Se houver personagens, use SOMENTE nomes desta lista: ${pick(NAME_POOL, 6).join(", ")}.
 - PROIBIDO usar: Sarah, Mark, Leo, John, Mary, Anna, Emily, Michael, Tom, David.
-- Cenário sugerido: ${pick(SETTING_POOL[journeyId] || SETTING_POOL.freedom, 1)[0]}. Adapte ao tópico quando fizer sentido.`;
+${blocoContexto(escolherContexto({ chaves: chavesDaJornada(journeyId), semente, formato: kind === "reading" || kind === "listening" }))}`;
 
 // ── Schemas de resposta (JSON estruturado) ────────────────────
 const QUESTION_SCHEMA = {
@@ -111,7 +116,11 @@ const QUESTION_SCHEMA = {
 };
 const QUIZ_SCHEMA = { type: "OBJECT", properties: { questions: QUESTION_SCHEMA }, required: ["questions"] };
 const READING_SCHEMA = { type: "OBJECT", properties: { readingText: { type: "STRING" }, questions: QUESTION_SCHEMA }, required: ["readingText", "questions"] };
-const LISTENING_SCHEMA = { type: "OBJECT", properties: { listeningScript: { type: "STRING" }, questions: QUESTION_SCHEMA }, required: ["listeningScript", "questions"] };
+// "speakers": a IA declara o nome e o gênero de cada personagem do
+// diálogo. É isso que decide a voz (masculina/feminina) de cada um no
+// áudio — adivinhar pelo nome falhava com Gustavo, Murilo, Kai...
+const SPEAKERS_SCHEMA = { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, gender: { type: "STRING", enum: ["male", "female"] } }, required: ["name", "gender"] } };
+const LISTENING_SCHEMA = { type: "OBJECT", properties: { listeningScript: { type: "STRING" }, speakers: SPEAKERS_SCHEMA, questions: QUESTION_SCHEMA }, required: ["listeningScript", "questions"] };
 const GAP_SCHEMA = {
   type: "OBJECT",
   properties: {
@@ -148,7 +157,7 @@ const buildRequest = ({ journeyId, seasonIndex, node, kind }) => {
   const sys = `Você é o professor-autor da Freedom, escola brasileira de inglês. Está escrevendo a trilha "Journey to Fluency".
 JORNADA: ${style}
 ${COMMON_RULES(level)}
-${varietyBlock(journeyId)}`;
+${varietyBlock(journeyId, `${journeyId}_s${seasonIndex}_n${node.index}_${kind}`, kind)}`;
 
   if (kind === "grammar") {
     const isReview = node.type === "review";
@@ -177,7 +186,7 @@ ${varietyBlock(journeyId)}`;
     const words = { A1: "70 a 100", A2: "100 a 140", B1: "140 a 190", B2: "190 a 250", C1: "250 a 320" }[level];
     return {
       schema: LISTENING_SCHEMA, system: sys,
-      contents: `Escreva o ROTEIRO de um áudio em inglês (será lido por vozes sintéticas, então use só texto corrido ou falas no formato "Nome: fala" no começo da linha, sem rubricas entre parênteses) de ${words} palavras, nível ${level}, sobre o tema "${vocab}", usando várias vezes a estrutura "${grammar}". Formatos possíveis: conversa entre duas pessoas, mensagem de voz, anúncio, mini-podcast. Se for conversa, use EXATAMENTE 2 personagens com primeiros nomes ingleses comuns e de gênero inequívoco (ex.: Tom, David, Sarah, Emma) — cada personagem ganhará uma voz sintética do gênero do nome. Depois crie ${QUESTIONS_PER_QUIZ} questões de compreensão auditiva de múltipla escolha (detalhes específicos, ideia geral, inferência e 2 sobre a gramática "${grammar}").`,
+      contents: `Escreva o ROTEIRO de um áudio em inglês (será lido por vozes sintéticas, então use só texto corrido ou falas no formato "Nome: fala" no começo da linha, sem rubricas entre parênteses) de ${words} palavras, nível ${level}, sobre o tema "${vocab}", usando várias vezes a estrutura "${grammar}". Formatos possíveis: conversa entre duas pessoas, mensagem de voz, anúncio, mini-podcast. Se for conversa: EXATAMENTE 2 personagens, com nomes da lista de personagens acima; CADA FALA EM UMA LINHA PRÓPRIA (quebra de linha antes de cada "Nome:"); e preencha "speakers" com o nome e o gênero ("male" ou "female") de cada personagem — é isso que define a voz de cada um no áudio. Se não for conversa, deixe "speakers" vazio. Depois crie ${QUESTIONS_PER_QUIZ} questões de compreensão auditiva de múltipla escolha (detalhes específicos, ideia geral, inferência e 2 sobre a gramática "${grammar}").`,
     };
   }
   // writing
@@ -231,7 +240,14 @@ const normalizeContent = (kind, seasonIndex, data, req) => {
   // também embaralha ao abrir, o que cobre os exercícios antigos.)
   out.questions = data.questions.slice(0, QUESTIONS_PER_QUIZ).map((q, i) => shuffleQuestion({ id: i + 1, question: q.question, questionPT: q.questionPT || "", options: q.options, correctAnswerIndex: q.correctAnswerIndex, explanation: q.explanation || "" }));
   if (kind === "reading") { if (typeof data.readingText !== "string" || data.readingText.trim().length < 80) return null; out.readingText = data.readingText.trim(); }
-  if (kind === "listening") { if (typeof data.listeningScript !== "string" || data.listeningScript.trim().length < 60) return null; out.listeningScript = data.listeningScript.trim(); }
+  if (kind === "listening") {
+    if (typeof data.listeningScript !== "string" || data.listeningScript.trim().length < 60) return null;
+    // Uma fala por linha (a IA às vezes manda o diálogo inteiro numa
+    // linha só) + personagens declarados, que decidem as vozes.
+    const speakers = cleanSpeakers(data.speakers);
+    out.listeningScript = normalizeDialogue(data.listeningScript.trim(), speakers);
+    if (speakers.length) out.speakers = speakers;
+  }
   return out;
 };
 
@@ -275,7 +291,7 @@ const generate = async (ai, req, kind, seasonIndex) => {
 // áudio da Journey nunca aparecia no Storage. A background function
 // responde 202 na hora; esperar custa poucos ms.
 const triggerAudio = async (bankId) => {
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   if (!base) return;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 5000);
@@ -290,9 +306,36 @@ const triggerAudio = async (bankId) => {
   finally { clearTimeout(t); }
 };
 
-// Exposto só para os testes (test-journey-server.mjs). Não é usado
-// pela Netlify, que chama exclusivamente exports.handler.
-exports._internals = { buildSeasonNodes, buildRequest, normalizeContent, validQuestions, parseLoose };
+// Pede a troca de um exercício antigo pelos contextos novos (em
+// segundo plano; ver journey-regen-background.js). Assinatura com
+// escopo próprio: a de áudio não serve para isto, e vice-versa.
+const triggerRegen = async (bankId) => {
+  const base = siteBaseUrl();
+  if (!base) return;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    await fetch(`${base}/.netlify/functions/journey-regen-background`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bankId, signature: signScoped("journey-regen", bankId) }),
+      signal: ctrl.signal,
+    });
+  } catch (e) { console.error("journey-content: falha ao pedir a troca do exercício", bankId, String(e?.message || e)); }
+  finally { clearTimeout(t); }
+};
+
+// O exercício gravado precisa ser refeito com os contextos novos?
+const needsRegen = (d) => {
+  if (!d || (d.contextVersion || 0) >= CONTEXT_VERSION) return false;
+  if (d.regenFailVersion === CONTEXT_VERSION && (d.regenFails || 0) >= 3) return false;
+  if (d.regenLockAt && Date.now() - d.regenLockAt < REGEN_LOCK_MS) return false;
+  return true;
+};
+
+// Exposto para os testes (test-journey-server.mjs) e para a
+// journey-regen-background, que reaproveita a mesma geração.
+exports._internals = { buildSeasonNodes, buildRequest, normalizeContent, validQuestions, parseLoose, generate, needsRegen, MODEL, CONTEXT_VERSION };
 
 exports.handler = async (event) => {
   const headers = buildHeaders(event.headers.origin || "");
@@ -355,19 +398,26 @@ exports.handler = async (event) => {
     const snap = await ref.get();
     if (snap.exists && snap.data()?.content) {
       const cachedContent = snap.data().content;
+      // Exercício das histórias antigas: entrega este agora e pede a
+      // versão nova em segundo plano (o próximo aluno já recebe ela).
+      const regen = needsRegen(snap.data());
+      if (regen) await triggerRegen(bankId);
       // Listening sem áudio (a geração falhou na primeira vez) OU
-      // com áudio de versão antiga (voz única feminina em diálogos):
-      // dispara a (re)geração em segundo plano.
+      // gravado com as vozes erradas (voz única num diálogo, mulher
+      // no lugar de homem — ver audioIsCurrent): dispara a
+      // (re)geração em segundo plano.
       if (kind === "listening" && cachedContent.listeningScript) {
-        const audioVersion = snap.data().audioVersion || 1;
-        if (!cachedContent.audioUrl || audioVersion < AUDIO_VERSION) {
-          await triggerAudio(bankId);
+        if (!audioIsCurrent(snap.data())) {
+          // Se o exercício inteiro vai ser refeito, o áudio novo sai
+          // junto com ele; refazer só o áudio agora seria gasto dobrado.
+          if (!regen) await triggerAudio(bankId);
           // Enquanto o áudio novo não fica pronto, é melhor o aluno
-          // ouvir o TTS do navegador (já com vozes por personagem)
-          // do que o arquivo antigo com a voz errada — então a URL
-          // velha não é entregue.
-          if (cachedContent.audioUrl && audioVersion < AUDIO_VERSION) delete cachedContent.audioUrl;
+          // ouvir o TTS gerado na hora (já com as vozes certas) do que
+          // o arquivo antigo com a voz errada — a URL velha não vai.
+          delete cachedContent.audioUrl;
         }
+        // Transcrição com uma fala por linha também nos exercícios antigos.
+        cachedContent.listeningScript = normalizeDialogue(cachedContent.listeningScript, cachedContent.speakers);
       }
       return { statusCode: 200, headers, body: JSON.stringify({ bankId, cached: true, content: cachedContent }) };
     }
@@ -390,7 +440,7 @@ exports.handler = async (event) => {
     const doc = {
       id: bankId, journeyId, season: seasonIndex, node: nodeIndex, kind,
       level: LEVELS[seasonIndex], grammarTopics: node.grammarTopics, vocabThemes: node.vocabThemes,
-      content, model: MODEL, createdAt: Date.now(),
+      content, model: MODEL, createdAt: Date.now(), contextVersion: CONTEXT_VERSION,
     };
     // create() falha quando outro aluno gerou no mesmo instante: aí
     // devolvemos a versão que chegou primeiro (o banco é único).

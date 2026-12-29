@@ -27,12 +27,11 @@ const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { verifyBankId } = require("./lib/journey-sign");
-const { AUDIO_VERSION, buildTts } = require("./lib/tts-speakers");
+const { AUDIO_VERSION, BANK_TTS, buildTts, audioIsCurrent } = require("./lib/tts-speakers");
+const crypto = require("crypto");
 
-// Voz usada quando o roteiro NÃO é um diálogo de 2 personagens
-// (narração, anúncio, podcast). Diálogos ganham uma voz por
-// personagem, com o gênero deduzido do nome — ver lib/tts-speakers.js.
-const VOICE = "Kore";
+// Vozes: diálogo de 2 personagens ganha uma voz por personagem;
+// narração, anúncio e podcast usam a voz única — ver lib/tts-speakers.js.
 // Quantas vezes tentar antes de desistir de um roteiro problemático.
 const MAX_FAILS = 3;
 // Janela da trava: outra tentativa do MESMO áudio só depois disso.
@@ -108,12 +107,18 @@ exports.handler = async (event) => {
     const data = snap.data();
     const script = data?.content?.listeningScript;
     if (!script) return { statusCode: 400, body: "sem roteiro" };
-    // "Já existe" só vale se o áudio for da versão atual. Áudio de
-    // versão anterior (voz única para diálogos) é regenerado — é
-    // assim que os exercícios antigos do banco são corrigidos.
-    if (data?.content?.audioUrl && (data?.audioVersion || 1) >= AUDIO_VERSION) {
+    // "Já existe" só vale se o áudio tiver as vozes que a lógica atual
+    // escolheria (audioIsCurrent). Áudio com voz única num diálogo, ou
+    // mulher no lugar de homem, é regenerado — é assim que os
+    // exercícios antigos do banco são corrigidos.
+    if (audioIsCurrent(data)) {
       return { statusCode: 200, body: "já existe" };
     }
+    // Diálogo de 2 personagens → uma voz por personagem (gênero
+    // declarado pela IA ou deduzido do nome); qualquer outro formato →
+    // voz única. A assinatura (ex.: "multi:Dylan=Puck|Gustavo=Charon")
+    // vai para o banco junto com o áudio.
+    const tts = buildTts(script, { ...BANK_TTS, speakers: data?.content?.speakers });
 
     // Trava contra duas gerações simultâneas + desistência após
     // MAX_FAILS. Sem o contador, um roteiro que o TTS não consegue
@@ -124,21 +129,17 @@ exports.handler = async (event) => {
     const claimed = await db.runTransaction(async (tx) => {
       const s = await tx.get(ref);
       const d = s.data() || {};
-      const upToDate = d.content?.audioUrl && (d.audioVersion || 1) >= AUDIO_VERSION;
-      if (upToDate) return false;
-      // Contador de falhas vale por versão: o áudio v1 pode ter
-      // desistido por um problema que o código novo não tem mais.
-      const fails = (d.audioVersion || 1) >= AUDIO_VERSION ? (d.audioFailCount || 0) : 0;
+      if (audioIsCurrent(d)) return false;
+      // Contador de falhas vale por combinação de vozes: uma tentativa
+      // antiga pode ter desistido por um problema que não existe mais.
+      const fails = d.audioFailSig === tts.signature ? (d.audioFailCount || 0) : 0;
       if (fails >= MAX_FAILS) return false;
       if (d.audioLockAt && Date.now() - d.audioLockAt < LOCK_MS) return false;
-      tx.update(ref, { audioLockAt: Date.now(), audioFailCount: fails });
+      tx.update(ref, { audioLockAt: Date.now(), audioFailCount: fails, audioFailSig: tts.signature });
       return true;
     });
     if (!claimed) return { statusCode: 200, body: "em andamento, pronto ou desistido" };
 
-    // Diálogo de 2 personagens → uma voz por personagem, gênero
-    // deduzido do nome; qualquer outro formato → voz única (VOICE).
-    const tts = buildTts(script, { accent: "American", fallbackVoice: VOICE });
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash-preview-tts",
@@ -154,7 +155,10 @@ exports.handler = async (event) => {
     // O arquivo novo vai num caminho VERSIONADO. Gravar por cima do
     // caminho antigo não daria certo: o Storage serve com cache
     // público e navegadores continuariam tocando o áudio velho.
-    const filePath = `${isXmas ? "xmas_audio" : "journey_audio"}/v${AUDIO_VERSION}/${bankId}.wav`;
+    // O nome leva um pedaço da assinatura das vozes: se o exercício for
+    // regenerado de novo um dia, o arquivo novo nunca cai no cache do velho.
+    const sigHash = crypto.createHash("sha1").update(tts.signature).digest("hex").slice(0, 8);
+    const filePath = `${isXmas ? "xmas_audio" : "journey_audio"}/v${AUDIO_VERSION}/${bankId}_${sigHash}.wav`;
     const file = bucket.file(filePath);
     await file.save(pcmToWav(Buffer.from(part.inlineData.data, "base64")), {
       metadata: { contentType: "audio/wav" },
@@ -162,7 +166,21 @@ exports.handler = async (event) => {
     });
     const audioUrl = `https://storage.googleapis.com/${bucket.name}/${filePath}`;
 
-    await ref.update({ "content.audioUrl": audioUrl, audioVersion: AUDIO_VERSION, audioLockAt: null, audioFailCount: 0, audioReadyAt: Date.now() });
+    const previousUrl = data?.content?.audioUrl || "";
+    await ref.update({
+      "content.audioUrl": audioUrl,
+      // Roteiro com uma fala por linha: a transcrição fica legível
+      // também para quem ainda está na versão atual do app.
+      "content.listeningScript": tts.text,
+      audioVersion: AUDIO_VERSION, audioVoices: tts.signature,
+      audioLockAt: null, audioFailCount: 0, audioFailSig: null, audioReadyAt: Date.now(),
+    });
+
+    // Apaga o arquivo anterior (vozes erradas). Best-effort.
+    const prefix = `https://storage.googleapis.com/${bucket.name}/`;
+    if (previousUrl.startsWith(prefix) && previousUrl !== audioUrl) {
+      await bucket.file(previousUrl.slice(prefix.length)).delete().catch(() => {});
+    }
 
     // Remove o arquivo antigo (voz errada) do Storage — pedido do
     // Matheus. Best-effort: se a exclusão falhar, o arquivo fica

@@ -14,10 +14,11 @@
 // terminar em milissegundos.
 // ============================================================
 
+const { siteBaseUrl } = require("./lib/site-url");
 const { signScoped } = require("./lib/journey-sign");
 
 const alvo = () => {
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   return base ? `${base}/.netlify/functions/ranking-snapshot-background` : null;
 };
 

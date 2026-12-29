@@ -323,13 +323,13 @@ const WRITING_TASKS = {
 // escrita. Ficaram DE FORA os nomes que a IA usa sempre (Sarah,
 // Tom, Mark, John, Emily...), que eram parte do problema.
 const NAMES = [
-  "Amara", "Kenji", "Lucía", "Tariq", "Ingrid", "Mateus", "Priya", "Oluwaseun", "Freya", "Diego",
+  "Amara", "Kenji", "Lucía", "Tariq", "Ingrid", "Mateus", "Priya", "Adebayo", "Freya", "Diego",
   "Hana", "Rafael", "Zainab", "Lars", "Camila", "Yusuf", "Mei", "Thiago", "Aisha", "Henrik",
   "Valentina", "Kwame", "Sofia", "Arjun", "Elif", "Bruno", "Nadia", "Joaquín", "Saoirse", "Kofi",
   "Yuki", "Gabriela", "Omar", "Astrid", "Renata", "Malik", "Chiara", "Tomás", "Leila", "Mikael",
   "Ximena", "Dmitri", "Imani", "Paulo", "Ananya", "Felix", "Rosa", "Hamid", "Beatriz", "Niamh",
   "Jun", "Carmen", "Emeka", "Isla", "Rodrigo", "Fatima", "Soren", "Larissa", "Kai", "Marisol",
-  "Tenzin", "Agnes", "Caio", "Noor", "Wanjiru", "Matteo", "Daniela", "Hiroshi", "Esther", "Gustavo",
+  "Rohan", "Agnes", "Caio", "Noor", "Wanjiru", "Matteo", "Daniela", "Hiroshi", "Esther", "Gustavo",
 ];
 // Para os ÁUDIOS: nomes que lib/tts-speakers.js reconhece (é assim
 // que cada personagem ganha uma voz do gênero certo), também longe

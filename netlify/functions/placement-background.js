@@ -13,6 +13,7 @@
 // upload ao Storage, carimbo de job). Adaptado para nivelamento.
 // ============================================================
 
+const { escolherContexto, blocoContexto, chavesDaJornada } = require("./lib/contextos");
 const { shuffleQuestion } = require("./lib/shuffle");
 const { buildTts } = require("./lib/tts-speakers");
 const { GoogleGenAI, Modality } = require("@google/genai");
@@ -185,14 +186,6 @@ const NAME_POOL = [
   "Rocío", "Facundo", "Gabriela", "Ignacio", "Antonella", "Tomás", "Selena", "Hugo",
 ];
 
-const SETTING_POOL = [
-  "a coworking space in São Paulo", "a night bus in Buenos Aires", "a food truck festival in Austin",
-  "a rooftop garden in Bogotá", "a hardware store in Chicago", "a beach kiosk in Recife",
-  "a mountain hostel in Cusco", "a recording studio in Los Angeles", "a farmers market in Guadalajara",
-  "a startup office in Florianópolis", "a train station in Seattle", "a family bakery in Montevideo",
-  "a dive shop in Fortaleza", "a university lab in Boston", "a car repair shop in Medellín",
-  "a community radio in Porto Alegre", "a ski lodge in Denver", "a bookshop in Santiago",
-];
 
 const pickRandom = (arr, n) => {
   const copy = [...arr];
@@ -205,11 +198,13 @@ const pickRandom = (arr, n) => {
 
 const buildVarietyInstruction = () => {
   const names = pickRandom(NAME_POOL, 6);
-  const setting = pickRandom(SETTING_POOL, 1)[0];
+  // Contexto vindo de lib/contextos.json, com situações que servem para
+  // qualquer idade (o nivelamento é feito por crianças, jovens e adultos).
+  const ctx = escolherContexto({ chaves: chavesDaJornada("nivelamento"), formato: true });
   return `CHARACTER AND SETTING VARIETY (mandatory):
 - If the content has characters, use ONLY names from this list: ${names.join(", ")}.
 - NEVER use the names Sarah, Mark, Leo, John, Mary, Anna, Emily, Michael, Tom or David.
-- Suggested setting for the context: ${setting}.
+${blocoContexto(ctx)}
 - Naturally mix characters of different backgrounds (American, Brazilian, Latino).`;
 };
 
@@ -270,7 +265,7 @@ This is a READING test at level ${level}. Write ONE short reading passage approp
 
 ${buildVarietyInstruction()}
 
-This is a LISTENING test at level ${level}. Write ONE short spoken-style script (monologue or dialogue) appropriate to ${level} (more natural/faster for higher levels), and base all ${QUESTIONS_PER_LEVEL} questions on it. Put the SAME script in a "listeningScript" field on EACH question. The student will HEAR this (not read it). Test detail, gist, inference.`;
+This is a LISTENING test at level ${level}. Write ONE short spoken-style script (monologue or dialogue) appropriate to ${level} (more natural/faster for higher levels), and base all ${QUESTIONS_PER_LEVEL} questions on it. If it is a dialogue, use EXACTLY 2 characters and put EACH line on its own line as "Name: text" (a line break before every "Name:"). Put the SAME script in a "listeningScript" field on EACH question. The student will HEAR this (not read it). Test detail, gist, inference.`;
 };
 
 const buildWritingPrompt = () => {

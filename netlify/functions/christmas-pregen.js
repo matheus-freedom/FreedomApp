@@ -16,6 +16,7 @@
 // barato (só leituras).
 // ============================================================
 
+const { siteBaseUrl } = require("./lib/site-url");
 const core = require("./lib/christmas-core");
 const { signScoped } = require("./lib/journey-sign");
 
@@ -23,7 +24,7 @@ exports.handler = async () => {
   const now = Date.now();
   const today = core.dayNumberAt(now);
   if (today > core.TOTAL_DAYS) return { statusCode: 200 };
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   if (!base) { console.error("christmas-pregen: URL indisponível"); return { statusCode: 500 }; }
 
   const days = today <= 3 ? [1, 2, 3, today + 1] : [today, today + 1];

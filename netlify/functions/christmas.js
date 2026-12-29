@@ -25,6 +25,7 @@
 // hora é sempre a do servidor.
 // ============================================================
 
+const { siteBaseUrl } = require("./lib/site-url");
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -65,7 +66,7 @@ const publicStory = (s) => ({ id: s.id, status: s.status, at: s.at, decidedAt: s
 // Dispara a pré-geração em segundo plano (assinada: a URL da
 // background function é pública).
 const triggerPregen = async (days, allCombos) => {
-  const base = process.env.URL || process.env.DEPLOY_PRIME_URL || process.env.DEPLOY_URL;
+  const base = siteBaseUrl();
   if (!base) return false;
   const ts = Date.now();
   const payload = JSON.stringify({ days, allCombos: !!allCombos, ts });
