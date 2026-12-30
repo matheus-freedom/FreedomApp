@@ -5,7 +5,7 @@
 // ============================================================
 const { montarAviso } = require("./step-da-aula");
 
-const LINK = /freedomlpg\.netlify\.app\/?#?\/?(?:lesson|classroom|worksheet)\/([a-z0-9-]{8,60})/i;
+const LINK = /(?:freedomlpg\.netlify|lpg\.freedom)\.app(?:\.br)?\/?#?\/?(?:lesson|classroom|worksheet)\/([a-z0-9-]{8,60})/i;
 const semLinks = (t) => String(t || "").replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim();
 const idDoLpg = (a) => {
   if (a.lpg && /^[a-z0-9-]{8,60}$/i.test(a.lpg.id || "")) return a.lpg.id;

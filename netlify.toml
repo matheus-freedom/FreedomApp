@@ -92,6 +92,32 @@
 [functions.christmas-pregen-background]
   timeout = 900
 
+# Atalhos do domínio único: freedom.app.br/lpg, /gestao e /alunos.
+# 302 (temporário) para o navegador não decorar o destino para sempre.
+[[redirects]]
+  from = "/lpg"
+  to = "https://lpg.freedom.app.br/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/gestao"
+  to = "https://gestao.freedom.app.br/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/gest%C3%A3o"
+  to = "https://gestao.freedom.app.br/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/alunos"
+  to = "/"
+  status = 302
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

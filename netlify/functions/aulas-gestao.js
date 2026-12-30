@@ -22,7 +22,7 @@ const { montarAulas, sugerir, idDoLpg } = require("./lib/aulas-core");
 
 const PROJETO = "freedom-gestao";
 const BANCO = `https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents`;
-const LPG = "https://freedomlpg.netlify.app/.netlify/functions/aula-aluno";
+const LPG = "https://lpg.freedom.app.br/.netlify/functions/aula-aluno";
 const ORIGENS = ["https://freedom-gestao.netlify.app", "https://gestao.freedom.app.br"];
 const GESTAO = ["dono", "secretaria"], EQUIPE = [...GESTAO, "professor"];
 
