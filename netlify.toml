@@ -100,10 +100,36 @@
   status = 200
   force = true
 
+# freedom.app.br abre o site da escola (repositório freedom-landing, outro
+# site na Netlify). As imagens dele ficam em /img.
+# O app dos alunos abre em /plataforma. Os arquivos e as functions do app
+# continuam na raiz (/assets, /fred, /.netlify/functions).
+[[redirects]]
+  from = "/"
+  to = "https://freedom-landing.netlify.app/"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/img/*"
+  to = "https://freedom-landing.netlify.app/img/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/plataforma"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/plataforma/*"
+  to = "/index.html"
+  status = 200
+
 # Atalhos (302 para o navegador não decorar o destino para sempre).
 [[redirects]]
   from = "/alunos"
-  to = "/"
+  to = "/plataforma"
   status = 302
   force = true
 
