@@ -24,7 +24,7 @@ export const minhasAulas = async (): Promise<MinhasAulas> => {
   return {
     ligado: true, atualizadoEm: Date.now(),
     turma: { nome: 'Turma Quarta 19h', nivel, professor: 'Matheus Oliveira' },
-    frequencia: vazio ? { presencas: 0, faltas: 0, justificadas: 0, total: 0, percentual: null } : { presencas: 11, faltas: 1, justificadas: 1, total: 13, percentual: 85 },
+    frequencia: vazio ? { presencas: 0, faltas: 0, justificadas: 0, total: 0, percentual: null } : (qp.get('freq') === 'baixa' ? { presencas: 4, faltas: 8, justificadas: 1, total: 13, percentual: 31 } : { presencas: 11, faltas: 1, justificadas: 1, total: 13, percentual: 85 }),
     aviso: vazio ? null : {
       id: 'aula-123', estudar: passo(nivel, step),
       emSeguida: qp.get('semseguida') ? null : passo(nivel, step + 1),

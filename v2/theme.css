@@ -1452,9 +1452,9 @@ button.v2-guia__cartao:disabled { cursor: wait; }
 .v2-aulas__grade { display: flex; flex-direction: column; gap: 8px; }
 .v2-aulas__freq { padding: 18px; }
 .v2-aulas__freq-rotulo { margin: 0; font-size: 14px; font-weight: 700; color: var(--texto-suave); }
-.v2-aulas__freq-pct { margin: 2px 0 0; font-size: 44px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.v2-aulas__freq-pct { margin: 2px 0 0; color: var(--texto); font-size: 44px; line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .v2-aulas__freq-barra { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--superficie-2); overflow: hidden; }
-.v2-aulas__freq-barra div { height: 100%; border-radius: 4px; }
+.v2-aulas__freq-barra div { height: 100%; border-radius: 4px; background: var(--laranja); }
 .v2-aulas__contas { margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .v2-aulas__contas div { padding: 10px; border-radius: 12px; background: var(--superficie-2); text-align: center; }
 .v2-aulas__contas dt { font-size: 12px; font-weight: 700; color: var(--texto-suave); }

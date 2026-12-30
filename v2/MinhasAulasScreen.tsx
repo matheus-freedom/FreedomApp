@@ -64,7 +64,11 @@ const MinhasAulasScreen: React.FC<Props> = ({ user, onVoltar, onPraticar }) => {
     ? [turma.nome, turma.nivel, turma.professor && `Teacher ${turma.professor.split(' ')[0]}`].filter(Boolean).join(', ')
     : 'Presença, homework e materiais das aulas';
   const f = dados?.ligado ? dados.frequencia : null;
-  const corFreq = f?.percentual == null ? 'var(--texto-suave)' : f.percentual >= 75 ? 'var(--verde)' : f.percentual >= 50 ? 'var(--dourado)' : 'var(--rosa)';
+  // Frequência sempre na mesma cor e com uma frase que olha para frente
+  // (decisão do Matheus, 30/12): um número vermelho desanima justamente o
+  // aluno que mais precisa voltar para as aulas.
+  const fraseFreq = !f ? '' : f.presencas === 0 ? 'Sua turma te espera na próxima aula'
+    : `${f.presencas} ${f.presencas === 1 ? 'aula' : 'aulas'} com a turma até agora`;
 
   return (
     <main className="v2 v2-tela v2-aulas">
@@ -104,9 +108,9 @@ const MinhasAulasScreen: React.FC<Props> = ({ user, onVoltar, onPraticar }) => {
               <p className="v2-aulas__freq-rotulo">Sua frequência</p>
               {f && f.total > 0 && f.percentual !== null ? (
                 <>
-                  <p className="v2-aulas__freq-pct" style={{ color: corFreq }}>{f.percentual}%</p>
-                  <div className="v2-aulas__freq-barra" aria-hidden="true"><div style={{ width: `${f.percentual}%`, background: corFreq }} /></div>
-                  <p className="v2-suave" style={{ margin: '10px 0 0', fontSize: 14, fontWeight: 600 }}>Presente em {f.presencas} de {f.total} {f.total === 1 ? 'aula' : 'aulas'}</p>
+                  <p className="v2-aulas__freq-pct">{f.percentual}%</p>
+                  <div className="v2-aulas__freq-barra" aria-hidden="true"><div style={{ width: `${f.percentual}%` }} /></div>
+                  <p className="v2-suave" style={{ margin: '10px 0 0', fontSize: 14, fontWeight: 600 }}>{fraseFreq}</p>
                   <dl className="v2-aulas__contas">
                     <div><dt>Presenças</dt><dd>{f.presencas}</dd></div>
                     <div><dt>Faltas</dt><dd>{f.faltas}</dd></div>
