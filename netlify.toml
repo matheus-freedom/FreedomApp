@@ -16,6 +16,10 @@
 [functions.placement-background]
   timeout = 900
 
+# Aulas e frequência que chegam da Freedom Gestão
+[functions.aulas-gestao]
+  timeout = 26
+
 # Journey to Fluency — entrega UM exercício da trilha. Busca no banco
 # compartilhado (journey_bank) e só chama a IA quando ninguém ainda
 # passou por aquele exercício. Uma geração de texto cabe nos 26s; por
