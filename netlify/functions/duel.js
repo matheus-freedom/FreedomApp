@@ -45,6 +45,7 @@ const { signScoped } = require("./lib/journey-sign");
 const ALLOWED_ORIGINS = [
   "https://freedom.app.br",
   "https://www.freedom.app.br",
+  "https://localhost", "capacitor://localhost", // app do Android e do iPhone
   "http://localhost:3000",
   "http://localhost:5173",
 ];

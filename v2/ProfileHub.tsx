@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Coins, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle, Volume2, VolumeX, CalendarDays } from 'lucide-react';
+import { Coins, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle, Volume2, VolumeX, CalendarDays, FileText, Trash2, Bell, BellOff } from 'lucide-react';
+import { avisosLigados, desligarAvisos, ehApp, ligarAvisos } from '../services/nativo';
+import { showToast } from '../components/Toast';
+import ExcluirConta, { contaExcluida } from './ExcluirConta';
+import { PRIVACIDADE_URL, TERMOS_URL } from '../services/enderecos';
 import { sons } from '../services/sons';
 import { gameAudio } from '../services/gameAudio';
 import { UserSession } from '../types';
@@ -69,6 +73,29 @@ const LinhaSons: React.FC = () => {
   );
 };
 
+// Lembrete na véspera da aula. Só existe no app do celular.
+const LinhaAvisos: React.FC = () => {
+  const [ligado, setLigado] = useState(avisosLigados);
+  const [mudando, setMudando] = useState(false);
+  const alternar = async () => {
+    if (mudando) return;
+    setMudando(true);
+    try { if (ligado) await desligarAvisos(); else await ligarAvisos(); setLigado(!ligado); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'Não consegui agora. Tente de novo.', 'error', 6000); }
+    finally { setMudando(false); }
+  };
+  return (
+    <button type="button" role="switch" aria-checked={ligado} disabled={mudando} className="v2-linha-lista" onClick={alternar}>
+      <span aria-hidden="true" className="v2-habilidade__icone" style={{ width: 44, height: 44, borderRadius: 12 }}>{ligado ? <Bell size={20} /> : <BellOff size={20} />}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>Lembrete de aula</span>
+        <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>{ligado ? 'Na véspera, às 18h, com o que estudar' : 'Desligado neste aparelho'}</span>
+      </span>
+      <span aria-hidden="true" className={`v2-chave${ligado ? ' v2-chave--ligada' : ''}`} />
+    </button>
+  );
+};
+
 const ProfileHub: React.FC<ProfileHubProps> = ({
   user, isAdmin, onUpdate, onOpenActivities, onOpenAulas, onOpenHallOfFame, onStartPlacement, onOpenAdmin, onOpenMessages, onLogout, backOverride,
 }) => {
@@ -84,6 +111,7 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
     return () => { vivo = false; };
   }, [user.userId]);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
 
   useEffect(() => {
     if (!editando) return;
@@ -141,8 +169,11 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
               </div>
             )}
             <LinhaSons />
+            {ehApp && <LinhaAvisos />}
             <Linha icon={<UserCog size={20} />} titulo="Editar perfil" sub="Foto, nome, usuário, e-mail e guia" onClick={() => setEditando(true)} />
             {isAdmin && <Linha icon={<Shield size={20} />} titulo="Painel do admin" sub="Alunos, acessos e conteúdo" onClick={onOpenAdmin} />}
+            <Linha icon={<FileText size={20} />} titulo="Privacidade" sub="Que dados guardamos e por quê" onClick={() => window.open(PRIVACIDADE_URL, '_blank', 'noopener')} />
+            <Linha icon={<FileText size={20} />} titulo="Termos de uso" sub="Regras do app e das mensagens" onClick={() => window.open(TERMOS_URL, '_blank', 'noopener')} />
             {!confirmarSaida ? (
               <Linha icon={<LogOut size={20} />} titulo="Sair da conta" sub="" perigo onClick={() => setConfirmarSaida(true)} />
             ) : (
@@ -154,8 +185,10 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
                 </div>
               </div>
             )}
+            {!isAdmin && <Linha icon={<Trash2 size={20} />} titulo="Excluir minha conta" sub="Apaga seus dados do app para sempre" perigo onClick={() => setExcluindo(true)} />}
         </section>
       </div>
+      {excluindo && <ExcluirConta onFechar={() => setExcluindo(false)} onExcluida={contaExcluida} />}
     </main>
   );
 };

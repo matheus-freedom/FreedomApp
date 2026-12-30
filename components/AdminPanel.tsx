@@ -1,3 +1,5 @@
+import DenunciasTab from './admin/DenunciasTab';
+import { convivioApi } from '../services/convivioApi';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, AlertTriangle, Gift, Coins, Instagram } from 'lucide-react';
 import Topo from '../v2/Topo';
@@ -33,7 +35,7 @@ import { instaApi } from '../services/instaApi';
 
 interface AdminPanelProps { onBack: () => void }
 
-type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'instagram' | 'coins' | 'christmas' | 'challenge' | 'fred';
+type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'instagram' | 'coins' | 'denuncias' | 'christmas' | 'challenge' | 'fred';
 const LOAD_DAYS = 180;
 const isStudent = (u: UserSession) => !u.isAdmin && u.username.toLowerCase() !== 'admin';
 
@@ -53,6 +55,8 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
   const [pendingCount, setPendingCount] = useState(0);
   // Prints do card do Instagram esperando aprovação (selo na aba).
   const [instaPendentes, setInstaPendentes] = useState(0);
+  const [denunciasAbertas, setDenunciasAbertas] = useState(0);
+  useEffect(() => { convivioApi.denuncias('aberta').then(r => setDenunciasAbertas(r.denuncias.length)).catch(() => {}); }, []);
   useEffect(() => { instaApi.adminLista('pending').then(r => setInstaPendentes(r.posts.length)).catch(() => {}); }, []);
 
   const load = useCallback(async (silent = false) => {
@@ -99,6 +103,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
     { key: 'access', label: 'Acessos', icon: <KeyRound className="w-4 h-4" />, badge: pendingCount },
     { key: 'instagram', label: 'Instagram', icon: <Instagram className="w-4 h-4" />, badge: instaPendentes },
     { key: 'coins', label: 'Moedas e prêmios', icon: <Coins className="w-4 h-4" /> },
+    { key: 'denuncias', label: 'Denúncias', icon: <AlertTriangle className="w-4 h-4" />, badge: denunciasAbertas },
     { key: 'christmas', label: 'Christmas', icon: <Gift className="w-4 h-4" /> },
     { key: 'challenge', label: 'Desafio (Páscoa)', icon: <Trophy className="w-4 h-4" /> },
     { key: 'fred', label: 'Fred explica', icon: <GraduationCap className="w-4 h-4" /> },
@@ -168,6 +173,8 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
           <InstagramTab onPendentes={setInstaPendentes} />
         ) : tab === 'coins' ? (
           <CoinsTab />
+        ) : tab === 'denuncias' ? (
+          <DenunciasTab onAbrirAluno={openStudent} onAbertas={setDenunciasAbertas} />
         ) : tab === 'christmas' ? (
           <ChristmasTab />
         ) : tab === 'challenge' ? (

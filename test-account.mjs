@@ -204,7 +204,10 @@ console.log('\n== Ofensiva, cota e compras ==');
 console.log('\n== Perfil, seguir e desafios ==');
 {
   DB = makeDb(seed()); AUTH = makeAuth();
-  let r = await call('updateProfile', { fullName: 'Ana S.', age: '31', gender: 'Feminino', gamification: { xp: 1e9 } }, 'u1');
+  let r = await call('updateProfile', { age: '2001-05-03' }, 'u1');
+  check('nascimento guardado inteiro', r.status === 200 && DB._data.users_private.u1.age === '2001-05-03', JSON.stringify(DB._data.users_private.u1));
+  for (const ruim of ['2001-02-31', '2999-01-01', 'abc', '2001-05']) { r = await call('updateProfile', { age: ruim }, 'u1'); check(`nascimento recusado: ${ruim}`, r.status === 400); }
+  r = await call('updateProfile', { fullName: 'Ana S.', age: '31', gender: 'Feminino', gamification: { xp: 1e9 } }, 'u1');
   check('atualiza perfil', r.status === 200 && DB._data.users.u1.fullName === 'Ana S.');
   check('XP enviado junto é ignorado', DB._data.users.u1.gamification.xp === 100);
   check('idade sai do documento público e vai para o privado', DB._data.users.u1.age === undefined && DB._data.users_private.u1.age === '31');

@@ -1,0 +1,6 @@
+/* Só no app das lojas (html.no-app, posta por services/nativo.ts): respeita
+   o recorte da câmera e tira gestos que fazem parecer página de internet. */
+.no-app body { padding-top: env(safe-area-inset-top); overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.no-app body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: env(safe-area-inset-top); background: #1B1714; z-index: 390; }
+.no-app .v2-msg { height: calc(100dvh - 22px - var(--barra-abas) - env(safe-area-inset-bottom) - env(safe-area-inset-top)); }
+.no-app button, .no-app [role='button'], .no-app nav { -webkit-user-select: none; user-select: none; }

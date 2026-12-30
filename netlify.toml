@@ -40,6 +40,10 @@
 [functions.ranking-snapshot]
   schedule = "10 3 * * *"
 
+# Lembrete da véspera da aula, no app do celular: 21:00 UTC = 18h em Brasília.
+[functions.push-aulas]
+  schedule = "0 21 * * *"
+
 # Apuração de fato: lê o histórico e grava o Top 3 de cada semana e
 # de cada mês encerrados. Background = até 15 minutos de folga.
 [functions.ranking-snapshot-background]
@@ -91,6 +95,34 @@
 # Geração de verdade (até 15 min), com trava contra rodadas paralelas.
 [functions.christmas-pregen-background]
   timeout = 900
+
+# Tudo no mesmo endereço: freedom.app.br/lpg mostra o LPG, que continua
+# sendo um site separado na Netlify. Status 200 = o endereço não muda.
+[[redirects]]
+  from = "/lpg/*"
+  to = "https://freedomlpg.netlify.app/lpg/:splat"
+  status = 200
+  force = true
+
+# Quando gestao.freedom.app.br existir na Netlify, troque o destino abaixo.
+# Atalhos (302 para o navegador não decorar o destino para sempre).
+[[redirects]]
+  from = "/alunos"
+  to = "/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/gestao"
+  to = "https://freedom-gestao.netlify.app/"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/gest%C3%A3o"
+  to = "https://freedom-gestao.netlify.app/"
+  status = 302
+  force = true
 
 [[redirects]]
   from = "/*"

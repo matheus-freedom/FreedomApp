@@ -5,6 +5,7 @@ import { DAILY_LIMIT, EXTRA_DAILY_COST, todayKey } from '../dailyLimit';
 import { deepFixEscapedText } from '../textFix';
 import { deepShuffleQuestions } from '../shuffleOptions';
 import type { XmasCompletion } from './christmasApi';
+import { convivioApi } from './convivioApi';
 import { auth, db, storage } from './firebase';
 import { signInWithEmailAndPassword, signInWithCustomToken, sendPasswordResetEmail, onAuthStateChanged, signOut } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where, deleteDoc, addDoc, onSnapshot } from 'firebase/firestore';
@@ -87,7 +88,7 @@ const accountCall = async (action: string, payload: Record<string, unknown> = {}
 // Dados pessoais (e-mail, idade, gênero, avisos e motivo de bloqueio)
 // ficam em users_private/{uid}, que só o dono e o admin leem. O resto
 // do app continua vendo um UserSession só, com tudo junto.
-const PRIVATE_FIELDS = ['email', 'age', 'gender', 'notifications', 'blockReason'] as const;
+const PRIVATE_FIELDS = ['email', 'age', 'gender', 'notifications', 'blockReason', 'bloqueados'] as const;
 const mergePrivate = (pub: any, priv: any | null): UserSession => {
   const u = { ...pub };
   if (priv) for (const f of PRIVATE_FIELDS) if (priv[f] !== undefined) u[f] = priv[f];
@@ -845,8 +846,8 @@ export const api = {
   },
 
   sendMessage: async (msg: Omit<DirectMessage, 'id' | 'timestamp' | 'read'>): Promise<void> => {
-    const id = crypto.randomUUID();
-    await setDoc(doc(db, 'messages', id), clean({ ...msg, id, timestamp: Date.now(), read: false }));
+    // Pelo servidor: ele confere bloqueio, idade e linguagem.
+    await convivioApi.enviar(msg.receiverId, msg.text);
   },
 
   markMessagesRead: async (userId: string, otherId: string): Promise<void> => {

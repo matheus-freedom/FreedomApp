@@ -1,0 +1,47 @@
+name: App Android
+# Roda só quando alguém manda: aba Actions > App Android > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      versao: { description: "Versão que o aluno vê (ex.: 1.0.0)", required: true, default: "1.0.0" }
+permissions: { contents: read }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VITE_FIREBASE_API_KEY: ${{ secrets.APP_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+      APP_VERSAO: ${{ inputs.versao }}
+      APP_BUILD: ${{ github.run_number }}
+      ANDROID_KEYSTORE_SENHA: ${{ secrets.ANDROID_KEYSTORE_SENHA }}
+      ANDROID_CHAVE_NOME: freedom
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - name: Chave que assina o app
+        env: { CHAVE: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
+        run: |
+          if [ -n "$CHAVE" ]; then
+            echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/freedom.jks"
+            echo "ANDROID_KEYSTORE=$RUNNER_TEMP/freedom.jks" >> "$GITHUB_ENV"
+          fi
+      - run: node scripts/conferir-app.mjs android
+      - run: npm run build
+      - run: npx cap sync android
+      - run: chmod +x gradlew && ./gradlew bundleRelease assembleRelease --no-daemon
+        working-directory: android
+      - uses: actions/upload-artifact@v5
+        with:
+          name: freedom-android-${{ inputs.versao }}
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/*.apk

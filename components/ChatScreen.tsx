@@ -2,7 +2,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { UserSession, DirectMessage } from '../types';
 import { api } from '../services/api';
-import { ArrowLeft, Send, Search, Check, CheckCheck } from 'lucide-react';
+import { ArrowLeft, Send, Search, Check, CheckCheck, Flag, Ban } from 'lucide-react';
+import { convivioApi } from '../services/convivioApi';
+import Denunciar from '../v2/Denunciar';
+import { showToast } from './Toast';
 import Topo, { Avatar } from '../v2/Topo';
 
 // ════════════════════════════════════════════════════════════════
@@ -47,6 +50,9 @@ const ChatScreen: React.FC<ChatScreenProps> = ({ user, onHome, activeChatUserId 
   const [searchResults, setSearchResults] = useState<UserSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [bloqueados, setBloqueados] = useState<string[]>(user.bloqueados || []);
+  const [denuncia, setDenuncia] = useState<{ mensagemId?: string } | null>(null);
   
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -137,7 +143,11 @@ const ChatScreen: React.FC<ChatScreenProps> = ({ user, onHome, activeChatUserId 
       text: newMessage.trim(),
     };
 
-    await api.sendMessage(msg);
+    if (enviando) return;
+    setEnviando(true);
+    try { await api.sendMessage(msg); }
+    catch (err) { showToast(err instanceof Error ? err.message : 'A mensagem não foi enviada.', 'error', 6000); return; }
+    finally { setEnviando(false); }
     setNewMessage('');
     
     // Refresh local messages
@@ -147,6 +157,17 @@ const ChatScreen: React.FC<ChatScreenProps> = ({ user, onHome, activeChatUserId 
       (m.senderId === selectedUser.userId && m.receiverId === user.userId)
     );
     setMessages(filtered.sort((a, b) => a.timestamp - b.timestamp));
+  };
+
+  const bloqueado = !!selectedUser && bloqueados.includes(selectedUser.userId);
+  const alternarBloqueio = async () => {
+    if (!selectedUser) return;
+    const alvo = selectedUser.userId;
+    try {
+      if (bloqueado) await convivioApi.desbloquear(alvo); else await convivioApi.bloquear(alvo);
+      setBloqueados(b => (bloqueado ? b.filter(x => x !== alvo) : [...b, alvo]));
+      showToast(bloqueado ? 'Pessoa desbloqueada.' : 'Pessoa bloqueada. Ela não consegue mais escrever para você.', 'success');
+    } catch (err) { showToast(err instanceof Error ? err.message : 'Não consegui agora. Tente de novo.', 'error'); }
   };
 
   const naoLida = (m: DirectMessage) => !m.read && m.receiverId === user.userId;
@@ -206,7 +227,9 @@ const ChatScreen: React.FC<ChatScreenProps> = ({ user, onHome, activeChatUserId 
               <div className="v2-msg__cabeca">
                 <button type="button" className="v2-redondo v2-msg__voltar-celular" onClick={() => setSelectedUser(null)} aria-label="Voltar para as conversas"><ArrowLeft size={20} /></button>
                 <Avatar foto={selectedUser.profilePhoto} nome={selectedUser.fullName || selectedUser.username} />
-                <div><strong>{selectedUser.fullName || selectedUser.username}</strong><span>{selectedUser.username}</span></div>
+                <div style={{ flex: 1 }}><strong>{selectedUser.fullName || selectedUser.username}</strong><span>{selectedUser.username}</span></div>
+                <button type="button" className="v2-redondo" onClick={() => setDenuncia({})} aria-label="Denunciar esta pessoa" title="Denunciar"><Flag size={18} /></button>
+                <button type="button" className="v2-redondo" onClick={alternarBloqueio} aria-label={bloqueado ? 'Desbloquear esta pessoa' : 'Bloquear esta pessoa'} title={bloqueado ? 'Desbloquear' : 'Bloquear'} aria-pressed={bloqueado} style={bloqueado ? { background: 'var(--rosa-fundo)', color: '#F7A8B4' } : undefined}><Ban size={18} /></button>
               </div>
 
               <div ref={scrollRef} className="v2-msg__bolhas" aria-live="polite">
@@ -222,17 +245,20 @@ const ChatScreen: React.FC<ChatScreenProps> = ({ user, onHome, activeChatUserId 
                       {item.text}
                       <span className="v2-msg__quando">
                         {hora(item.timestamp)}
+                        {item.senderId !== user.userId && <button type="button" onClick={() => setDenuncia({ mensagemId: item.id })} aria-label="Denunciar esta mensagem" style={{ border: 0, background: 'none', color: 'inherit', padding: '4px 0 4px 8px', cursor: 'pointer', verticalAlign: 'middle' }}><Flag size={12} /></button>}
                         {item.senderId === user.userId && (item.read ? <CheckCheck size={13} aria-label="lida" /> : <Check size={13} aria-label="enviada" />)}
                       </span>
                     </div>
                   ))}
               </div>
 
-              <form onSubmit={handleSendMessage} className="v2-msg__escrever">
+              {bloqueado ? (
+                <p className="v2-suave" style={{ margin: 0, padding: '14px 0', textAlign: 'center', fontSize: 15 }}>Você bloqueou esta pessoa. <button type="button" className="v2-link" onClick={alternarBloqueio}>Desbloquear</button></p>
+              ) : <form onSubmit={handleSendMessage} className="v2-msg__escrever">
                 <input type="text" className="v2-campo" value={newMessage} onChange={(e) => setNewMessage(e.target.value)}
                   placeholder="Escreva uma mensagem" aria-label="Mensagem" maxLength={2000} />
-                <button type="submit" className="v2-msg__enviar" disabled={!newMessage.trim()} aria-label="Enviar"><Send size={20} /></button>
-              </form>
+                <button type="submit" className="v2-msg__enviar" disabled={!newMessage.trim() || enviando} aria-label="Enviar"><Send size={20} /></button>
+              </form>}
             </>
           ) : (
             <div className="v2-msg__vazio-conversa">
@@ -244,6 +270,10 @@ const ChatScreen: React.FC<ChatScreenProps> = ({ user, onHome, activeChatUserId 
           )}
         </section>
       </div>
+      {denuncia && selectedUser && (
+        <Denunciar alvo={{ userId: selectedUser.userId, nome: (selectedUser.fullName || selectedUser.username).split(' ')[0] }} mensagemId={denuncia.mensagemId}
+          onFechar={() => setDenuncia(null)} onBloqueado={() => setBloqueados(b => [...new Set([...b, selectedUser.userId])])} />
+      )}
     </main>
   );
 };

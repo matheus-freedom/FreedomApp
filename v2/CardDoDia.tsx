@@ -1,3 +1,4 @@
+import { compartilharNoApp } from '../services/nativo';
 import React, { forwardRef, useEffect, useRef, useState } from 'react';
 import { AtSign, Check, Clock, Copy, Download, Upload, X } from 'lucide-react';
 import { UserSession } from '../types';
@@ -151,7 +152,8 @@ const CardDoDia: React.FC<Props> = ({ user, exerciciosHoje, onFechar, onEvento }
     return () => { vivo = false; clearTimeout(t); };
   }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const baixar = (file: File) => {
+  const baixar = async (file: File) => {
+    if (await compartilharNoApp(file, 'Meu card da Freedom').catch(() => false)) return;
     const url = URL.createObjectURL(file);
     const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);

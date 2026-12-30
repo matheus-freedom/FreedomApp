@@ -1,3 +1,4 @@
+import { PRIVACIDADE_URL, TERMOS_URL } from '../services/enderecos';
 import React, { useState, useEffect } from 'react';
 import { Mail, Lock, ArrowRight, Loader2, User, Calendar, Users, AtSign, AlertCircle, CheckCircle2, UserPlus, HelpCircle, BookOpen, Key, ArrowLeft, Send, Sparkles, Camera } from 'lucide-react';
 import { api } from '../services/api';
@@ -316,6 +317,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
                   </select>
                 </div>
               </div>
+              <p className="v2-suave" style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
+                Ao criar a conta, você aceita os <a className="v2-link" style={{ fontSize: 13 }} href={TERMOS_URL} target="_blank" rel="noopener noreferrer">Termos de uso</a> e a <a className="v2-link" style={{ fontSize: 13 }} href={PRIVACIDADE_URL} target="_blank" rel="noopener noreferrer">Política de privacidade</a>. Menor de 18 anos: quem aceita é o responsável.
+              </p>
               <button type="submit" disabled={isLoading} className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 56, fontSize: 17 }}>
                 {isLoading ? <Loader2 size={20} style={{ animation: 'spin 1s linear infinite' }} /> : mode === 'guest' ? 'Criar conta e entrar' : 'Criar conta'}
               </button>

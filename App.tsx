@@ -62,6 +62,7 @@ import ProfileHub from './v2/ProfileHub';
 import MinhasAulasScreen from './v2/MinhasAulasScreen';
 import VocabLessonScreen from './v2/vocab/VocabLessonScreen';
 import { VocabEntry, vocabDoStep } from './vocab';
+import { esquecerAparelho, renovarAvisos } from './services/nativo';
 import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
@@ -233,6 +234,7 @@ const App: React.FC = () => {
     // não aceita escrita deste aluno. (O rascunho do exercício NÃO é
     // apagado aqui, de propósito — é ele que permite a retomada.)
     await tracker.stop();
+    await esquecerAparelho();
     await api.logout();
     setState(p => ({ ...p, user: null, status: 'login', studyPlan: null, activityHistory: [], content: null, resumeProgress: null, journeyContext: null }));
   }, []);
@@ -304,6 +306,8 @@ const App: React.FC = () => {
   // ── Bloqueio em tempo real ────────────────────────────────────
   // Escuta o próprio documento: se o admin bloquear o aluno enquanto
   // ele está usando o app, a tela de aviso entra na hora.
+  const logadoId = state.user && state.status !== 'access_gate' ? state.user.userId : null;
+  useEffect(() => { if (logadoId) void renovarAvisos(); }, [logadoId]);
   const watchedUserId = state.user && !isAdminUser(state.user) && state.status !== 'access_gate' ? state.user.userId : null;
   useEffect(() => {
     if (!watchedUserId) return;
