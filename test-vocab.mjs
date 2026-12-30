@@ -299,6 +299,50 @@ console.log('\n== Geração antecipada no servidor (correntes) ==');
   check('Nada a gerar: a corrente desliga o ativo', d.length === 0 && DB._data.fred_vocab_meta.aquecimento.ativo === false && DB._data.fred_vocab_meta.aquecimento.terminadoEm > 0);
 }
 
+console.log('\n== Créditos do Gemini esgotados (erro 402) ==');
+{
+  const warm = require('./netlify/functions/lib/vocab-warm.js');
+  const MSG402 = '{"error":{"code":402,"message":"Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing.","status":"RESOURCE_EXHAUSTED"}}';
+  check('Reconhece o erro 402 de crédito do Google', warm.ehSemCredito(MSG402) && warm.ehSemCredito('Créditos do Gemini esgotados (erro 402 do Google).'));
+  check('Não confunde com outros erros', !warm.ehSemCredito('Conteúdo inválido (gemini-3.1-pro-preview, tentativa 2)') && !warm.ehSemCredito('429 Too Many Requests') && !warm.ehSemCredito(null));
+
+  // Gemini falso que sempre responde 402 (injetado antes de carregar a background).
+  let chamadas = 0;
+  require.cache[require.resolve('@google/genai')] = { id: 'genai-falso', filename: 'genai-falso', loaded: true,
+    exports: { GoogleGenAI: class { constructor() { this.models = { generateContent: async () => { chamadas++; throw new Error(MSG402); } }; } } } };
+  process.env.GEMINI_API_KEY = 'chave-de-teste';
+  const bg = require('./netlify/functions/fred-vocab-background.js');
+  const { signScoped } = require('./netlify/functions/lib/journey-sign.js');
+
+  DB = makeDb({ users: { adm: { username: 'admin', isAdmin: true, gamification: { xp: 0 } } } });
+  AUTH = makeAuth();
+  disparos.length = 0;
+  let r = await call('adminWarm', { max: 3 }, 'adm');
+  const [id1] = r.body.disparadas;
+  DB._data.fred_vocab[id1].attempts = 1;
+  disparos.length = 0;
+  const rb = await bg.handler({ httpMethod: 'POST', headers: { host: 'deploy-preview-16--webfreedom.netlify.app' }, body: JSON.stringify({ id: id1, signature: signScoped('fred-vocab', id1) }) });
+  const doc = DB._data.fred_vocab[id1];
+  const meta = DB._data.fred_vocab_meta.aquecimento;
+  check('402: para no primeiro erro (não tenta o outro modelo)', rb.statusCode === 200 && chamadas === 1, String(chamadas));
+  check('402: o tema não perde tentativa', doc.status === 'error' && doc.attempts === 1 && /Créditos do Gemini/.test(doc.lastError), JSON.stringify(doc));
+  check('402: a geração pausa sozinha e guarda o motivo', meta.ativo === false && meta.motivo === 'sem-credito' && meta.pausadoEm > 0, JSON.stringify(meta));
+  check('402: não dispara a próxima aula', disparos.length === 0);
+  r = await call('adminStatus', {}, 'adm');
+  check('Status mostra o motivo e quantos temas pararam por crédito', r.body.motivo === 'sem-credito' && r.body.semCredito === 1, JSON.stringify({ m: r.body.motivo, s: r.body.semCredito }));
+
+  // Temas que "falharam 3 vezes" por crédito (antes desta correção) voltam ao religar.
+  DB._data.fred_vocab[id1] = { ...doc, attempts: 3, lastError: MSG402 };
+  const outro = warm.CATALOGO_EM_ORDEM.find(e => !DB._data.fred_vocab[e.id]).id;
+  DB._data.fred_vocab[outro] = { status: 'error', attempts: 3, lastError: 'Conteúdo inválido' };
+  disparos.length = 0;
+  r = await call('adminWarm', { max: 8 }, 'adm');
+  check('Religar: tema que falhou por crédito volta a ter tentativas', DB._data.fred_vocab[id1].attempts === 0 && DB._data.fred_vocab_meta.aquecimento.motivo === null && DB._data.fred_vocab_meta.aquecimento.ativo === true, JSON.stringify(DB._data.fred_vocab[id1]));
+  check('Religar: falha de verdade (conteúdo inválido) continua parada', DB._data.fred_vocab[outro].attempts === 3);
+  r = await call('adminWarm', { max: 8, repetirFalhas: true }, 'adm');
+  check('"Gerar de novo as que falharam": todas voltam a ter tentativas', DB._data.fred_vocab[outro].attempts === 0);
+}
+
 console.error = errosOriginais;
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

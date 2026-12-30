@@ -29,6 +29,11 @@ const ROTULO: Record<EstadoTema, string> = {
 };
 
 const mil = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} milhões` : `${Math.round(n / 1000).toLocaleString('pt-BR')} mil`);
+// Preço do Gemini 3.1 Pro em dez/2026 (US$ por milhão de tokens): estimativa,
+// o valor cobrado de verdade está no AI Studio.
+const PRECO = { entrada: 2, saida: 12 };
+const custo = (entrada: number, saida: number) => (entrada * PRECO.entrada + saida * PRECO.saida) / 1e6;
+const dolar = (v: number) => `US$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const duracao = (min: number) => (min < 60 ? `${Math.max(1, Math.round(min))} min` : `${Math.floor(min / 60)} h ${Math.round(min % 60)} min`);
 
 const Barra: React.FC<{ valor: number; total: number; altura?: number }> = ({ valor, total, altura = 8 }) => (
@@ -73,7 +78,9 @@ const VocabTab: React.FC = () => {
         setAviso(null);
         if (!inicio.current) inicio.current = { em: Date.now(), prontas: r.contagem.pronta };
         if (!r.ativo) {
-          if (pendentes(r) === 0 && r.contagem.gerando === 0) {
+          if (r.motivo === 'sem-credito') {
+            showToast('Os créditos do Gemini acabaram: a geração pausou. Recarregue no AI Studio e continue.', 'error');
+          } else if (pendentes(r) === 0 && r.contagem.gerando === 0) {
             showToast(r.contagem.falhou ? `Terminou. ${r.contagem.falhou} temas falharam 3 vezes: use "Tentar de novo".` : 'Todas as aulas de vocabulário estão prontas.', r.contagem.falhou ? 'error' : 'success');
           }
           return;
@@ -89,10 +96,10 @@ const VocabTab: React.FC = () => {
     return () => { vivo = false; if (timer.current) window.clearTimeout(timer.current); };
   }, [rodando]);
 
-  const ligar = async (sim: boolean) => {
+  const ligar = async (sim: boolean, repetirFalhas = false) => {
     setCarregando(true);
     try {
-      const r = await fredVocabApi.adminWarm(PARALELO, sim);
+      const r = await fredVocabApi.adminWarm(PARALELO, sim, repetirFalhas);
       inicio.current = sim ? { em: Date.now(), prontas: r.contagem.pronta } : null;
       setResumo(r);
       setAviso(null);
@@ -119,7 +126,10 @@ const VocabTab: React.FC = () => {
 
   const { contagem: c, porNivel, ordemNiveis, problemas, uso } = resumo;
   const faltam = pendentes(resumo);
-  const tudoPronto = faltam === 0 && c.gerando === 0;
+  const tudoPronto = c.pronta === c.total;
+  // Nada mais anda sozinho: o que sobrou falhou 3 vezes e só volta pelo botão.
+  const soFalhas = !tudoPronto && faltam === 0 && c.gerando === 0 && c.falhou > 0;
+  const semCredito = resumo.motivo === 'sem-credito' || (resumo.semCredito || 0) > 0;
 
   // Previsão: ritmo de aulas prontas desde que esta aba começou a gerar.
   let previsao: string | null = null;
@@ -163,6 +173,12 @@ const VocabTab: React.FC = () => {
           ))}
         </div>
 
+        {semCredito && !rodando && (
+          <div className="mt-4 text-[13px] font-bold text-red-200 bg-red-500/10 border border-red-400/30 rounded-xl px-3 py-2.5 space-y-1">
+            <p className="flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" /> Os créditos do Gemini acabaram e a geração pausou sozinha.</p>
+            <p className="font-semibold text-red-100/80">Sem crédito, toda a IA do app para (exercícios, chat do Fred, correção de escrita). Recarregue em aistudio.google.com/billing e depois toque em Continuar a geração: os temas parados não perdem tentativa.</p>
+          </div>
+        )}
         {aviso && <p className="mt-4 text-[13px] font-bold text-yellow-200 bg-yellow-400/10 border border-yellow-400/30 rounded-xl px-3 py-2">{aviso}</p>}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -170,9 +186,13 @@ const VocabTab: React.FC = () => {
             <p className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--verde)' }}><CheckCircle2 className="w-5 h-5" /> Nada a gerar.</p>
           ) : rodando ? (
             <button type="button" className="v2-botao" disabled={carregando} onClick={() => ligar(false)}><Pause size={18} /> Pausar</button>
+          ) : soFalhas && !semCredito ? (
+            <button type="button" className="v2-botao v2-botao--principal" disabled={carregando} onClick={() => ligar(true, true)}>
+              <RotateCcw size={18} /> Gerar de novo as {c.falhou} que falharam
+            </button>
           ) : (
             <button type="button" className="v2-botao v2-botao--principal" disabled={carregando} onClick={() => ligar(true)}>
-              <Play size={18} /> {c.pronta > 0 ? `Gerar as ${faltam} que faltam` : `Gerar as ${faltam} aulas`}
+              <Play size={18} /> {semCredito ? `Continuar a geração (${faltam + c.falhou} temas)` : c.pronta > 0 ? `Gerar as ${faltam} que faltam` : `Gerar as ${faltam} aulas`}
             </button>
           )}
           {rodando && <span className="flex items-center gap-2 v2-suave text-sm font-bold"><Loader2 className="w-4 h-4 animate-spin" /> Gerando no servidor. Pode fechar esta aba.</span>}
@@ -181,6 +201,7 @@ const VocabTab: React.FC = () => {
         {uso.aulasComUso > 0 && (
           <p className="mt-4 v2-suave text-[13px]">
             Uso de IA nas {uso.aulasComUso} aulas que registraram: {mil(uso.entrada)} tokens de entrada e {mil(uso.saida)} de saída (média de {mil(uso.entrada / uso.aulasComUso)} e {mil(uso.saida / uso.aulasComUso)} por aula).
+            {' '}Custo estimado: {dolar(custo(uso.entrada, uso.saida))} até agora{tudoPronto ? '' : `, e cerca de ${dolar(custo(uso.entrada, uso.saida) / uso.aulasComUso * (faltam + c.falhou + c.gerando))} para as que faltam`}.
           </p>
         )}
       </Section>

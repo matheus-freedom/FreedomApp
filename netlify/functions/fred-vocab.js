@@ -26,7 +26,7 @@ const { randomUUID } = require("crypto");
 const { hasFirebaseEnv, initFirebase, buildHeaders, respond, HttpError, requireUser, isAdminDoc, FieldValue } = require("./lib/server-base");
 const { resolveVocab, scoreVocabQuiz, VOCAB_XP } = require("./lib/vocab-core");
 const { signScoped } = require("./lib/journey-sign");
-const { resumoAquecimento } = require("./lib/vocab-warm");
+const { resumoAquecimento, ehSemCredito } = require("./lib/vocab-warm");
 const { MAX_PARALELO, metaRef, dispararGeracao, lerEstados, lerAquecimento, lancarProximas } = require("./lib/vocab-aquecer");
 const { capDaily } = require("./lib/daily-cap");
 const { addXpFr } = require("./lib/economy");
@@ -149,7 +149,21 @@ const exigeAdmin = (user) => { if (!isAdminDoc(user)) throw new HttpError(403, "
 const handleAdminStatus = async (db, user) => {
   exigeAdmin(user);
   const [docs, meta] = await Promise.all([lerEstados(db), lerAquecimento(db)]);
-  return { ...resumoAquecimento(docs, Date.now()), ativo: !!meta.ativo };
+  return { ...resumoAquecimento(docs, Date.now()), ativo: !!meta.ativo, motivo: meta.motivo || null };
+};
+
+// Ao religar: temas que falharam por falta de crédito (não por culpa do tema)
+// voltam a ter tentativas. Com repetirFalhas, todos os "falhou 3 vezes" voltam.
+const devolverTentativas = async (db, docs, todas) => {
+  const ids = Object.entries(docs)
+    .filter(([, d]) => d && d.status === "error" && (todas || ehSemCredito(d.lastError)))
+    .map(([id]) => id);
+  for (let i = 0; i < ids.length; i += 400) {
+    const lote = db.batch();
+    ids.slice(i, i + 400).forEach((id) => lote.set(db.collection("fred_vocab").doc(id), { attempts: 0, lastError: null }, { merge: true }));
+    await lote.commit();
+  }
+  return ids.length;
 };
 
 const handleAdminWarm = async (db, uid, user, body) => {
@@ -157,12 +171,13 @@ const handleAdminWarm = async (db, uid, user, body) => {
   const now = Date.now();
   if (body.ligar === false) {
     await metaRef(db).set({ ativo: false, pausadoEm: now }, { merge: true });
-    return { ...resumoAquecimento(await lerEstados(db), now), ativo: false, disparadas: [] };
+    return { ...resumoAquecimento(await lerEstados(db), now), ativo: false, motivo: null, disparadas: [] };
   }
   const max = Math.min(MAX_PARALELO, Math.max(1, parseInt(body.max, 10) || 4));
-  await metaRef(db).set({ ativo: true, max, porUid: uid, iniciadoEm: now }, { merge: true });
+  await devolverTentativas(db, await lerEstados(db), body.repetirFalhas === true);
+  await metaRef(db).set({ ativo: true, max, porUid: uid, iniciadoEm: now, motivo: null }, { merge: true });
   const { docs, disparar } = await lancarProximas(db, BASE_DO_PEDIDO || siteBaseUrl(), max, uid);
-  return { ...resumoAquecimento(docs, now), ativo: true, disparadas: disparar };
+  return { ...resumoAquecimento(docs, now), ativo: true, motivo: null, disparadas: disparar };
 };
 
 exports.handler = async (event) => {

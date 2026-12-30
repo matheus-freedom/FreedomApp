@@ -12,7 +12,8 @@
 const { GoogleGenAI } = require("@google/genai");
 const { hasFirebaseEnv, initFirebase } = require("./lib/server-base");
 const { verifyScoped } = require("./lib/journey-sign");
-const { continuarAquecimento } = require("./lib/vocab-aquecer");
+const { continuarAquecimento, metaRef } = require("./lib/vocab-aquecer");
+const { ehSemCredito } = require("./lib/vocab-warm");
 const { baseDoPedido } = require("./lib/site-url");
 const { FRED_PERSONA } = require("./lib/fred-core");
 const { resolveVocab, buildVocabPrompt, VOCAB_SCHEMA, normalizeVocabLesson, MODELS } = require("./lib/vocab-core");
@@ -58,6 +59,8 @@ const generateVocab = async (ai, entry, log = console.log) => {
       } catch (e) {
         lastErr = e;
         log(`fred-vocab-background: ${entry.id} erro com ${model} (tentativa ${attempt}): ${String(e?.message || e).slice(0, 200)}`);
+        // Sem crédito no Google: a mesma chave serve aos dois modelos, então nem tenta o resto.
+        if (ehSemCredito(e?.message)) { e.semCredito = true; throw e; }
         if (/not found|NOT_FOUND|permission|PERMISSION_DENIED|not supported/i.test(String(e?.message || ""))) break;
       }
     }
@@ -94,6 +97,15 @@ exports.handler = async (event) => {
     }, { merge: true });
   } catch (e) {
     console.error("fred-vocab-background: falhou", id, e);
+    if (e?.semCredito || ehSemCredito(e?.message)) {
+      // Créditos do Gemini esgotados (402). O tema não perde tentativa e a
+      // geração antecipada pausa sozinha: continuar só queimaria a lista
+      // inteira com o mesmo erro. O painel mostra o aviso para recarregar.
+      const now = Date.now();
+      await ref.set({ status: "error", attempts: current.attempts || 0, lastError: "Créditos do Gemini esgotados (erro 402 do Google). Recarregue no AI Studio.", updatedAt: now }, { merge: true }).catch(() => {});
+      await metaRef(db).set({ ativo: false, pausadoEm: now, motivo: "sem-credito" }, { merge: true }).catch(() => {});
+      return { statusCode: 200, body: "" };
+    }
     await ref.set({ status: "error", attempts: (current.attempts || 0) + 1, lastError: String(e?.message || e).slice(0, 500), updatedAt: Date.now() }, { merge: true }).catch(() => {});
   }
   await seguir();

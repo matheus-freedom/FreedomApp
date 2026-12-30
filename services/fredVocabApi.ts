@@ -30,6 +30,10 @@ export interface VocabAdminResumo {
   ordemNiveis: string[];
   problemas: { id: string; level: string; theme: string; estado: EstadoTema; tentativas: number; erro: string | null }[];
   uso: { entrada: number; saida: number; aulasComUso: number };
+  // Temas parados por falta de crédito no Google (erro 402).
+  semCredito?: number;
+  // Por que a geração pausou sozinha ('sem-credito'), se pausou.
+  motivo?: string | null;
   disparadas?: string[];
   ativo?: boolean;
 }
@@ -56,5 +60,5 @@ export const fredVocabApi = {
   complete: (id: string, answers: number[]) => call<VocabResultado>({ action: 'complete', id, answers }),
   regenerate: (id: string) => call<{ status: string }>({ action: 'regenerate', id }),
   adminStatus: () => call<VocabAdminResumo>({ action: 'adminStatus' }),
-  adminWarm: (max: number, ligar = true) => call<VocabAdminResumo>({ action: 'adminWarm', max, ligar }),
+  adminWarm: (max: number, ligar = true, repetirFalhas = false) => call<VocabAdminResumo>({ action: 'adminWarm', max, ligar, repetirFalhas }),
 };

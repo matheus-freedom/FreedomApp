@@ -48,12 +48,12 @@ export const fredVocabApi = {
     return { score, total: 5, pct, passed: pct >= 60, xpGained: pct >= 60 ? 40 : 0, totalXp: 2380, alreadyCompleted: false, progress: {} };
   },
   regenerate: async () => ({ status: 'generating' }),
-  // Painel › Vocabulário: ?vocabadm=meio (parte pronta e com problemas) ou =fim
+  // Painel › Vocabulário: ?vocabadm=meio (parte pronta e com problemas), =fim ou =credito (créditos do Gemini acabaram)
   adminStatus: async () => resumoAdm(),
   adminWarm: async (_max: number, ligar = true) => { ativoMock = ligar; if (ligar) prontasMock = Math.min(461, prontasMock + 4); return resumoAdm(); },
 };
 let ativoMock = false;
-let prontasMock = qp.get('vocabadm') === 'fim' ? 461 : qp.get('vocabadm') === 'meio' ? 187 : 0;
+let prontasMock = qp.get('vocabadm') === 'fim' ? 461 : qp.get('vocabadm') === 'meio' ? 187 : qp.get('vocabadm') === 'credito' ? 282 : 0;
 const resumoAdm = () => {
   const p = prontasMock;
   const niveis: [string, number][] = [['A1', 60], ['A2', 67], ['B1', 102], ['B2', 120], ['C1', 112]];
@@ -65,6 +65,16 @@ const resumoAdm = () => {
     { id: 'V_A2_x', level: 'A2', theme: 'Business travel basics', estado: 'falhou' as const, tentativas: 3, erro: 'Conteúdo inválido (gemini-3.5-flash, tentativa 2)' },
     { id: 'V_B1_y', level: 'B1', theme: 'Interruptions & turn-taking', estado: 'erro' as const, tentativas: 1, erro: 'deadline exceeded' },
   ] : [];
+  if (qp.get('vocabadm') === 'credito' && !ativoMock) {
+    const msg = 'Créditos do Gemini esgotados (erro 402 do Google). Recarregue no AI Studio.';
+    return {
+      contagem: { total: 461, pronta: p, gerando: 0, parada: 0, erro: 0, falhou: 461 - p, falta: 0 },
+      porNivel, ordemNiveis: niveis.map(n => n[0]),
+      problemas: [{ id: 'V_B2_p', level: 'B2', theme: 'Productivity', estado: 'falhou' as const, tentativas: 3, erro: msg }],
+      uso: { entrada: 1.8e6, saida: 1.4e6, aulasComUso: p }, semCredito: 461 - p, motivo: 'sem-credito',
+      disparadas: [], ativo: false,
+    };
+  }
   const gerando = p >= 461 ? 0 : 5;
   return {
     contagem: { total: 461, pronta: p, gerando, parada: 0, erro: meio ? 1 : 0, falhou: meio ? 1 : 0, falta: Math.max(0, 461 - p - gerando - (meio ? 2 : 0)) },

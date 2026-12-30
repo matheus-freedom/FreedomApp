@@ -33,6 +33,10 @@ const CATALOGO_EM_ORDEM = VOCAB_CATALOG
 //   erro    → falhou, mas ainda pode tentar de novo
 //   falhou  → falhou 3 vezes; só volta pelo botão "Tentar de novo"
 //   falta   → ninguém abriu ainda
+// Erro do Google por falta de crédito (402 / "prepayment credits are depleted").
+// Não é culpa do tema: a geração pausa e o tema não perde tentativa.
+const ehSemCredito = (msg) => /prepayment credits|credits are depleted|"code"\s*:\s*402|RESOURCE_EXHAUSTED.*(billing|credit)|sem cr[eé]dito|cr[eé]ditos do gemini esgotados/i.test(String(msg || ""));
+
 const estadoDoTema = (doc, now) => {
   if (!doc) return "falta";
   if (doc.status === "ready") return "pronta";
@@ -48,6 +52,7 @@ const resumoAquecimento = (docs, now, catalogo = CATALOGO_EM_ORDEM) => {
   const porNivel = {};
   const problemas = [];
   const uso = { entrada: 0, saida: 0, aulasComUso: 0 };
+  let semCredito = 0;
   for (const e of catalogo) {
     const doc = docs[e.id];
     const estado = estadoDoTema(doc, now);
@@ -57,6 +62,7 @@ const resumoAquecimento = (docs, now, catalogo = CATALOGO_EM_ORDEM) => {
     if (estado === "pronta") n.prontas++;
     if (estado === "erro" || estado === "falhou" || estado === "parada") {
       problemas.push({ id: e.id, level: e.level, theme: e.theme, estado, tentativas: doc?.attempts || 0, erro: doc?.lastError || null });
+      if (estado !== "parada" && ehSemCredito(doc?.lastError)) semCredito++;
     }
     if (doc?.usage && estado === "pronta") {
       uso.entrada += doc.usage.entrada || 0;
@@ -64,7 +70,7 @@ const resumoAquecimento = (docs, now, catalogo = CATALOGO_EM_ORDEM) => {
       uso.aulasComUso++;
     }
   }
-  return { contagem, porNivel, problemas, uso, ordemNiveis: ORDEM_NIVEIS };
+  return { contagem, porNivel, problemas, uso, semCredito, ordemNiveis: ORDEM_NIVEIS };
 };
 
 // Temas a disparar agora: os que faltam, com erro (ainda com tentativas)
@@ -81,4 +87,4 @@ const planoAquecimento = (docs, now, max, catalogo = CATALOGO_EM_ORDEM) => {
   return candidatos.slice(0, vagas);
 };
 
-module.exports = { estadoDoTema, resumoAquecimento, planoAquecimento, CATALOGO_EM_ORDEM, MAX_TENTATIVAS, PARADA_MS };
+module.exports = { ehSemCredito, estadoDoTema, resumoAquecimento, planoAquecimento, CATALOGO_EM_ORDEM, MAX_TENTATIVAS, PARADA_MS };
