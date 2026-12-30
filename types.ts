@@ -325,6 +325,7 @@ export interface UserSession {
   guide: GuideCharacter;
   gamification: UserGamification;
   notifications?: AdminNotification[];
+  bloqueados?: string[]; // colegas que ele bloqueou (users_private)
   accessType?: AccessType;
   isAdmin?: boolean;
   // ── Liberação de acesso (ver AccessStatus acima) ──────────

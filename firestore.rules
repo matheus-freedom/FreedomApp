@@ -180,17 +180,17 @@ service cloud.firestore {
     // ── Mensagens entre alunos ─────────────────────────────────
     match /messages/{doc} {
       allow read: if logado() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
-      allow create: if aprovado()
-        && request.resource.data.senderId == request.auth.uid
-        && request.resource.data.receiverId is string && request.resource.data.receiverId != request.auth.uid
-        && request.resource.data.keys().hasOnly(['id', 'senderId', 'receiverId', 'text', 'timestamp', 'read'])
-        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
-        && request.resource.data.read == false;
+      // Enviar passa pela function convivio (bloqueio, idade e linguagem).
+      allow create: if false;
       // Só quem recebeu marca como lida, e só esse campo muda.
       allow update: if logado() && resource.data.receiverId == request.auth.uid
         && soMuda(['read']) && request.resource.data.read == true;
       allow delete: if false;
     }
+
+    // ── Denúncias e avisos no celular: só o servidor ──────────
+    match /denuncias/{doc} { allow read, write: if false; }
+    match /push_tokens/{doc} { allow read, write: if false; }
 
     // ── Ranking (Hall da Fama): servidor apura e grava ────────
     match /ranking_snapshots/{doc} {

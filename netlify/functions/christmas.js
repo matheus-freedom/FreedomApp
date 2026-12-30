@@ -34,7 +34,7 @@ const core = require("./lib/christmas-core");
 const store = require("./lib/christmas-store");
 const { signScoped } = require("./lib/journey-sign");
 
-const ALLOWED_ORIGINS = ["https://freedom.app.br", "https://www.freedom.app.br", "http://localhost:3000", "http://localhost:5173"];
+const ALLOWED_ORIGINS = ["https://freedom.app.br", "https://www.freedom.app.br", "https://localhost", "capacitor://localhost", "http://localhost:3000", "http://localhost:5173"];
 const buildHeaders = (origin) => ({
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
   "Access-Control-Allow-Headers": "Content-Type, Authorization",

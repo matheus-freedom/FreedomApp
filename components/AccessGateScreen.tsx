@@ -1,3 +1,4 @@
+import ExcluirConta, { contaExcluida } from '../v2/ExcluirConta';
 import React, { useEffect, useState } from 'react';
 import { Send, MessageCircle } from 'lucide-react';
 import { Avatar } from '../v2/Topo';
@@ -26,6 +27,7 @@ interface Props {
 }
 
 const AccessGateScreen: React.FC<Props> = ({ user, onApproved, onLogout }) => {
+  const [excluindo, setExcluindo] = useState(false);
   const [status, setStatus] = useState<AccessStatus>(user.accessStatus ?? 'new');
   const [sending, setSending] = useState(false);
 
@@ -140,8 +142,10 @@ const AccessGateScreen: React.FC<Props> = ({ user, onApproved, onLogout }) => {
           )}
 
           <button type="button" onClick={onLogout} className="v2-link" style={{ alignSelf: 'center', marginTop: 6 }}>Sair da conta</button>
+          <button type="button" onClick={() => setExcluindo(true)} className="v2-link" style={{ alignSelf: 'center', fontSize: 13 }}>Excluir minha conta</button>
         </div>
       </div>
+      {excluindo && <ExcluirConta onFechar={() => setExcluindo(false)} onExcluida={contaExcluida} />}
     </main>
   );
 };
