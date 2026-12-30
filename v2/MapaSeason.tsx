@@ -14,7 +14,7 @@ const MAPAS: Record<JourneyId, (string | null)[]> = {
   freedom: [1, 2, 3, 4, 5].map(n => `/v2/mapas/season-${n}.webp`),
   business: [1, 2, 3, 4, 5].map(n => `/v2/mapas/business-${n}.webp`),
   young: [1, 2, 3, 4, 5].map(n => `/v2/mapas/young-${n}.webp`),
-  traveler: ['/v2/mapas/traveler-1.webp', '/v2/mapas/traveler-2.webp', null, null, null],
+  traveler: [1, 2, 3, 4, 5].map(n => `/v2/mapas/traveler-${n}.webp`),
 };
 
 export const mapaDa = (jornada: JourneyId, season: number): string | null =>

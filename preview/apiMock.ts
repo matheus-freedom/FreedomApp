@@ -33,7 +33,7 @@ export const api: any = {
   },
   // v2: progresso de exemplo na Freedom Journey (season B1, step 7, 3 de 5 feitos)
   getJourneyProgress: async () => ({
-    activeJourney: 'freedom',
+    activeJourney: (new URLSearchParams(location.search).get('jornada') as any) || 'freedom',
     journeys: {
       freedom: { startedAt: Date.now() - 30 * 864e5, nodes: Object.fromEntries([...Array(8).keys()].map(i => [`s2_n${i}`, { exercises: i < 7 ? { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 }, reading: { bestPct: 80 }, listening: { bestPct: 70 }, writing: { bestPct: 75 } } : { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 }, reading: { bestPct: 70 } } }])) },
       business: { startedAt: Date.now() - 9 * 864e5, nodes: { s1_n0: { exercises: { grammar: { bestPct: 80 } } } } },
