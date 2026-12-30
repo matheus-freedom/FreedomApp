@@ -323,14 +323,16 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
               const bloqueado = ns.state === 'locked';
               const x = ZIGUE[i % ZIGUE.length];
               const feitos = ns.doneKinds.length;
-              const rotulo = `${revisao ? `Revisão ${node.stepNumber}` : `Step ${node.stepNumber}, ${node.grammarTopic}`}. ${feito ? 'Aprovado' : bloqueado ? 'Bloqueado' : `${feitos} de ${node.kinds.length} feitos`}`;
+              const rotulo = `${revisao ? `Revisão ${node.stepNumber}` : `Step ${node.stepNumber}, ${node.vocabTheme || node.grammarTopic}`}. ${feito ? 'Aprovado' : bloqueado ? 'Bloqueado' : `${feitos} de ${node.kinds.length} feitos`}`;
               const selecionadoAgora = i === idxPainel;
               return (
                 <li key={ns.key} className="v2-caminho__item" style={{ transform: `translateX(${x}px)` }}>
                   {atual && (
                     <button type="button" className="v2-caminho__balao" onClick={() => { setSelecionado(i); setAberto(i); }}>
                       <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#5A4E43' }}>{revisao ? `Revisão ${node.stepNumber}` : `Step ${node.stepNumber}`}, {feitos} de {node.kinds.length} feitos</span>
-                      <span style={{ display: 'block', fontSize: 15, fontWeight: 900 }}>{revisao ? 'Revisão' : node.grammarTopic}</span>
+                      {/* Decisão do Matheus (30/12): o balão destaca o tema de vocabulário do step; o tema gramatical vem embaixo, discreto. */}
+                      <span style={{ display: 'block', fontSize: 15, fontWeight: 900 }} lang={revisao ? undefined : 'en'}>{revisao ? 'Revisão' : (node.vocabTheme || node.grammarTopic)}</span>
+                      {!revisao && node.vocabTheme && node.grammarTopic && <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#5A4E43' }}>{node.grammarTopic}</span>}
                     </button>
                   )}
                   <button type="button" ref={atual ? atualRef : undefined} aria-label={atual && next ? `${rotulo}. Começar o próximo exercício` : rotulo}
