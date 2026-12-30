@@ -9,8 +9,9 @@ import { useMinhasAulas, mesPorExtenso, diaDaSemana, diaDoMes } from './aulas';
 // ════════════════════════════════════════════════════════════════
 // MINHAS AULAS (v2) — as aulas que o aluno teve na Freedom.
 // ────────────────────────────────────────────────────────────────
-// Frequência no topo (no computador, numa coluna à esquerda) e a lista
-// por mês: data, tema, presença, homework e recado do professor. Tudo
+// Frequência no topo (no computador, numa coluna à direita) e a lista
+// por mês: data, título da aula no LPG (tema gramatical embaixo), presença,
+// homework e recado do professor. Tudo
 // vem da chamada que o professor preenche na Freedom Gestão; a
 // apresentação e o worksheet abrem no LPG, em outra aba, só quando a
 // aula tem código. Abre pelo Início e pelo Perfil.
@@ -134,8 +135,11 @@ const MinhasAulasScreen: React.FC<Props> = ({ user, onVoltar, onPraticar }) => {
                     const mais = temConteudo(a);
                     const nivel = nivelDoApp(a.nivel);
                     const homework = a.homework && !SEM_HOMEWORK.test(a.homework.trim()) ? a.homework : '';
-                    const titulo = a.tema || a.titulo || (a.reposicao ? 'Aula de reposição' : 'Aula sem conteúdo registrado');
-                    const detalhes = [a.tema && a.titulo && a.titulo !== a.tema ? a.titulo : '', a.reposicao ? 'Reposição' : '', a.sessao === 2 ? '2ª aula do dia' : ''].filter(Boolean).join(', ');
+                    // O título da aula no LPG vem em destaque; o tema gramatical fica na
+                    // linha de baixo (pedido do Matheus, 30/12: para a maioria dos alunos
+                    // o tema gramatical importa pouco). Sem título, o tema sobe.
+                    const titulo = a.titulo || a.tema || (a.reposicao ? 'Aula de reposição' : 'Aula sem conteúdo registrado');
+                    const detalhes = [a.titulo && a.tema && a.tema !== a.titulo ? a.tema : '', a.reposicao ? 'Reposição' : '', a.sessao === 2 ? '2ª aula do dia' : ''].filter(Boolean).join(', ');
                     return (
                       <li key={a.id} className={`v2-aula-item${abre ? ' v2-aula-item--aberta' : ''}`}>
                         <button type="button" className="v2-aula-item__topo" onClick={() => mais && setAberta(abre ? '' : a.id)} aria-expanded={mais ? abre : undefined} disabled={!mais}>
