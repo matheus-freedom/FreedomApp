@@ -100,7 +100,6 @@
   status = 200
   force = true
 
-# Quando gestao.freedom.app.br existir na Netlify, troque o destino abaixo.
 # Atalhos (302 para o navegador não decorar o destino para sempre).
 [[redirects]]
   from = "/alunos"
@@ -110,13 +109,13 @@
 
 [[redirects]]
   from = "/gestao"
-  to = "https://freedom-gestao.netlify.app/"
+  to = "https://gestao.freedom.app.br/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/gest%C3%A3o"
-  to = "https://freedom-gestao.netlify.app/"
+  to = "https://gestao.freedom.app.br/"
   status = 302
   force = true
 
