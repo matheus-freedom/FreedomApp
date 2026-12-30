@@ -126,7 +126,16 @@ Object.assign(api, {
   admin_getAllPlans: async () => ({}),
   admin_getSessionsSince: async () => Array.from({ length: 160 }, (_, i) => ({ userId: __pessoas[i % 5].userId, startedAt: __agora - (i * 7.3 % 30) * 864e5 - (i % 13) * 3600e3, lastSeenAt: __agora - (i * 7.3 % 30) * 864e5 - (i % 13) * 3600e3 + 900e3, durationSec: 900, screens: { quiz: 4 } })),
   admin_getHistorySince: async () => Array.from({ length: 120 }, (_, i) => ({ userId: __pessoas[i % 5].userId, date: __agora - (i * 5.1 % 30) * 864e5, theme: ['Gramática', 'Vocabulário', 'Reading', 'Listening', 'Escrita'][i % 5], level: 'B1', score: 6 + (i % 5), total: 10, xpGained: 60, topic: 'Present perfect' })),
-  subscribePendingAccess: (cb: any) => { cb([{}, {}]); return () => {}; },
+  subscribePendingAccess: (cb: any) => {
+    const n = Number(new URLSearchParams(location.search).get('pedidos') || 0);
+    const gente = [
+      { userId: 'p1', fullName: 'Beatriz Lima', username: '@bia.lima', email: 'bia.lima@gmail.com', accessRequestedAt: Date.now() - 40 * 60000 },
+      { userId: 'p2', fullName: 'Carlos Eduardo Ramos', username: '@cadu', email: 'carlos.ramos@empresa.com.br', accessRequestedAt: Date.now() - 26 * 3600000 },
+      { userId: 'p3', fullName: 'Júlia Martins', username: '@juliam', email: 'juliamartins@hotmail.com', accessRequestedAt: Date.now() - 3 * 86400000 },
+      { userId: 'p4', fullName: 'Rafael Souza', username: '@rafa', email: 'rafa@gmail.com', accessRequestedAt: Date.now() - 4 * 86400000 },
+    ];
+    cb(gente.slice(0, n)); return () => {};
+  },
 });
 
 // v2: XP do aluno no período (versão simples para a prévia)

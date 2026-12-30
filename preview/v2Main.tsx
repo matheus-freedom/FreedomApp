@@ -159,7 +159,7 @@ const Preview = () => {
         onOpenFredExplains={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onBuyExtra={() => alert('modal extra')} backOverride={back} />}
       {tab === 'jornada' && <JourneyMap user={user} onStartExercise={async () => { alert('iria para o exercício'); return false; }} onExplain={() => alert('Fred explica')} backOverride={back} />}
       {tab === 'perfil' && <ProfileHub user={user} isAdmin onUpdate={() => {}} onOpenActivities={() => {}} onOpenAulas={() => alert('minhas aulas')} onOpenHallOfFame={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onOpenMessages={() => {}} onLogout={() => alert('sair')} backOverride={back} />}
-      {tab === 'inicio' && <HomeScreen user={user} isGuest={false} duelBadge={2} onOpenAulas={() => alert('minhas aulas')}
+      {tab === 'inicio' && <HomeScreen user={user} isGuest={false} duelBadge={2} onOpenAulas={() => alert('minhas aulas')} onOpenAdmin={qp.get('pedidos') ? () => alert('painel') : undefined}
         onStartJourney={async () => { alert('iria para o exercício'); return false; }}
         onOpenJourney={() => setTab('jornada')} onOpenPractice={() => setTab('praticar')}
         onOpenFredExplains={() => {}} onOpenGames={() => setTab('games')} />}

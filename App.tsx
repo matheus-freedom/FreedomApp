@@ -5,7 +5,6 @@ import WritingScreen from './components/WritingScreen';
 import ResultsScreen from './components/ResultsScreen';
 import LoginScreen from './components/LoginScreen';
 import AccessGateScreen from './components/AccessGateScreen';
-import AccessRequestsBanner from './components/AccessRequestsBanner';
 import AdminMessageModal from './components/AdminMessageModal';
 import StudyPlanSetup from './components/StudyPlanSetup';
 import DashboardScreen from './components/DashboardScreen';
@@ -985,6 +984,7 @@ const App: React.FC = () => {
           exerciciosHoje={exerciciosHoje}
           onOpenCard={() => setCardAberto(true)}
           onOpenAulas={isGuest ? undefined : () => abrirAulas('home')}
+          onOpenAdmin={isAdminUser(state.user) ? () => setState(p => ({ ...p, status: 'admin_panel' })) : undefined}
         />
       )}
       {/* Telas novas das abas: ficam fora do <main> antigo (que tem container e margens da v1). */}
@@ -1076,9 +1076,6 @@ const App: React.FC = () => {
           const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
           setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
         }} />}
-        {(state.status === 'home' || state.status === 'selection') && state.user && isAdminUser(state.user) && (
-          <AccessRequestsBanner onOpenPanel={() => setState(p => ({ ...p, status: 'admin_panel' }))} />
-        )}
         {CHRISTMAS_ACTIVE && state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <ChristmasStoriesBanner />
         )}

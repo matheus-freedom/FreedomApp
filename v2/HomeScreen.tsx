@@ -11,6 +11,7 @@ import {
 } from '../journeys';
 import FreedomIcon from './FreedomIcon';
 import AvisoMoedas from './AvisoMoedas';
+import PedidosDeAcesso from './PedidosDeAcesso';
 import { useMinhasAulas, nodeDaAula, exercicioDoStep, quandoEhAAula, stepAnterior } from './aulas';
 
 // ════════════════════════════════════════════════════════════════
@@ -53,6 +54,8 @@ interface HomeScreenProps {
   onOpenCard?: () => void;
   // Aulas da turma (Freedom Gestão + LPG): abre a tela "Minhas aulas".
   onOpenAulas?: () => void;
+  // Só para o admin: pedidos de acesso no topo, com atalho para o painel.
+  onOpenAdmin?: () => void;
 }
 
 // Foto de cada jornada (geradas no Gemini em 29/12, no lugar do Fred):
@@ -74,7 +77,7 @@ const primeiroNome = (u: UserSession): string =>
 
 const HomeScreen: React.FC<HomeScreenProps> = ({
   user, isGuest, duelBadge, onStartJourney, onOpenJourney, onOpenPractice, onOpenFredExplains, onOpenGames, retomada, onRetomar,
-  exerciciosHoje, onOpenCard, onOpenAulas,
+  exerciciosHoje, onOpenCard, onOpenAulas, onOpenAdmin,
 }) => {
   const [progress, setProgress] = useState<JourneyProgressDoc | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -168,6 +171,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
         <span className="v2-pilula" aria-label={`${(g.frBalance || 0).toFixed(2)} Freedom Coins`}><FreedomIcon nome="moeda" tamanho={20} />{Math.floor(g.frBalance || 0)}</span>
       </header>
 
+      {onOpenAdmin && <PedidosDeAcesso onOpenPanel={onOpenAdmin} />}
       {!isGuest && <AvisoMoedas />}
 
       {isGuest ? (
