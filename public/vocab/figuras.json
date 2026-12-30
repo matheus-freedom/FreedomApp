@@ -8,6 +8,14 @@
 ]
 },
 {
+"id": "airport",
+"en": [
+"airport",
+"airport terminal",
+"terminal"
+]
+},
+{
 "id": "alarm_clock",
 "en": [
 "alarm clock",
@@ -53,6 +61,23 @@
 ]
 },
 {
+"id": "astronaut",
+"en": [
+"astronaut",
+"astronaut helmet",
+"space exploration",
+"spaceship"
+]
+},
+{
+"id": "athlete",
+"en": [
+"athlete",
+"jogging",
+"runner"
+]
+},
+{
 "id": "atm",
 "en": [
 "atm",
@@ -71,6 +96,14 @@
 "id": "avocado",
 "en": [
 "avocado"
+]
+},
+{
+"id": "baggage_claim",
+"en": [
+"baggage carousel",
+"baggage claim",
+"luggage carousel"
 ]
 },
 {
@@ -110,6 +143,13 @@
 ]
 },
 {
+"id": "baseball",
+"en": [
+"baseball",
+"baseball bat"
+]
+},
+{
 "id": "basketball",
 "en": [
 "basketball"
@@ -139,6 +179,13 @@
 "en": [
 "bicycle",
 "cycling"
+]
+},
+{
+"id": "bike_helmet",
+"en": [
+"bike helmet",
+"cycling helmet"
 ]
 },
 {
@@ -194,9 +241,26 @@
 ]
 },
 {
+"id": "boss",
+"en": [
+"boss",
+"director",
+"manager",
+"supervisor"
+]
+},
+{
 "id": "bottle",
 "en": [
 "bottle"
+]
+},
+{
+"id": "bowling",
+"en": [
+"bowling",
+"bowling alley",
+"bowling ball"
 ]
 },
 {
@@ -204,10 +268,16 @@
 "en": [
 "boxes",
 "package",
-"parcel",
 "stock",
 "supplies",
 "warehouse"
+]
+},
+{
+"id": "boxing_gloves",
+"en": [
+"boxing",
+"boxing gloves"
 ]
 },
 {
@@ -263,6 +333,13 @@
 ]
 },
 {
+"id": "cable_car",
+"en": [
+"cable car",
+"gondola"
+]
+},
+{
 "id": "cactus",
 "en": [
 "cactus",
@@ -312,6 +389,14 @@
 ]
 },
 {
+"id": "carnival_mask",
+"en": [
+"carnival",
+"carnival mask",
+"masquerade"
+]
+},
+{
 "id": "cash_register",
 "en": [
 "cash register",
@@ -333,6 +418,15 @@
 ]
 },
 {
+"id": "chalkboard",
+"en": [
+"blackboard",
+"chalkboard",
+"classroom",
+"lesson"
+]
+},
+{
 "id": "charger",
 "en": [
 "charger",
@@ -340,9 +434,27 @@
 ]
 },
 {
+"id": "checklist",
+"en": [
+"check list",
+"checklist",
+"quality control",
+"tasks",
+"to-do list"
+]
+},
+{
 "id": "chef",
 "en": [
 "chef"
+]
+},
+{
+"id": "chess",
+"en": [
+"chess",
+"chess board",
+"play chess"
 ]
 },
 {
@@ -374,6 +486,18 @@
 ]
 },
 {
+"id": "city_skyline",
+"en": [
+"city",
+"city center",
+"city centre",
+"city skyline",
+"downtown",
+"skyscraper",
+"skyscrapers"
+]
+},
+{
 "id": "clapperboard",
 "en": [
 "clapperboard",
@@ -382,9 +506,37 @@
 ]
 },
 {
+"id": "climbing",
+"en": [
+"carabiner",
+"climb",
+"climbing",
+"rock climbing",
+"rope"
+]
+},
+{
 "id": "clipboard",
 "en": [
 "clipboard"
+]
+},
+{
+"id": "clothes_rack",
+"en": [
+"boutique",
+"clothes rack",
+"clothes shop",
+"clothing store"
+]
+},
+{
+"id": "cloud_upload",
+"en": [
+"cloud storage",
+"cloud upload",
+"the cloud",
+"upload"
 ]
 },
 {
@@ -425,6 +577,15 @@
 ]
 },
 {
+"id": "computer_chip",
+"en": [
+"chip",
+"computer chip",
+"microchip",
+"processor"
+]
+},
+{
 "id": "computer_monitor",
 "en": [
 "computer",
@@ -440,6 +601,25 @@
 ]
 },
 {
+"id": "concert",
+"en": [
+"concert",
+"gig",
+"live music",
+"show",
+"stage"
+]
+},
+{
+"id": "confetti",
+"en": [
+"celebrate",
+"celebration",
+"confetti",
+"streamers"
+]
+},
+{
 "id": "contract",
 "en": [
 "contract",
@@ -448,11 +628,38 @@
 ]
 },
 {
+"id": "control_tower",
+"en": [
+"air traffic control",
+"control tower"
+]
+},
+{
 "id": "cough_syrup",
 "en": [
 "cough medicine",
 "cough syrup",
 "syrup"
+]
+},
+{
+"id": "couple",
+"en": [
+"boyfriend",
+"couple",
+"date",
+"dating",
+"girlfriend",
+"partner",
+"relationship"
+]
+},
+{
+"id": "courthouse",
+"en": [
+"court",
+"courthouse",
+"courtroom"
 ]
 },
 {
@@ -471,6 +678,25 @@
 ]
 },
 {
+"id": "crosswalk",
+"en": [
+"cross the road",
+"cross the street",
+"crosswalk",
+"pedestrian crossing",
+"zebra crossing"
+]
+},
+{
+"id": "crutches",
+"en": [
+"broken leg",
+"crutches",
+"injured",
+"injury"
+]
+},
+{
 "id": "cupcake",
 "en": [
 "cupcake",
@@ -482,6 +708,23 @@
 "en": [
 "curtain",
 "curtains"
+]
+},
+{
+"id": "customer",
+"en": [
+"client",
+"customer",
+"customers",
+"shopper"
+]
+},
+{
+"id": "dancer",
+"en": [
+"dance",
+"dancer",
+"dancing"
 ]
 },
 {
@@ -500,6 +743,16 @@
 ]
 },
 {
+"id": "departure_board",
+"en": [
+"arrivals",
+"departure board",
+"departures",
+"departures board",
+"flight board"
+]
+},
+{
 "id": "desk_phone",
 "en": [
 "desk phone",
@@ -513,6 +766,35 @@
 "en": [
 "dice",
 "die"
+]
+},
+{
+"id": "disco_ball",
+"en": [
+"club",
+"disco",
+"disco ball",
+"nightclub",
+"party night"
+]
+},
+{
+"id": "discount",
+"en": [
+"bargain",
+"discount",
+"on sale",
+"percent off",
+"sale",
+"special offer"
+]
+},
+{
+"id": "dj",
+"en": [
+"dj",
+"dj set",
+"turntable"
 ]
 },
 {
@@ -552,6 +834,12 @@
 ]
 },
 {
+"id": "drone",
+"en": [
+"drone"
+]
+},
+{
 "id": "drum",
 "en": [
 "drum",
@@ -577,6 +865,21 @@
 "en": [
 "easter",
 "easter egg"
+]
+},
+{
+"id": "electric_car",
+"en": [
+"charging station",
+"electric car",
+"electric vehicle"
+]
+},
+{
+"id": "electric_scooter",
+"en": [
+"e-scooter",
+"electric scooter"
 ]
 },
 {
@@ -611,6 +914,14 @@
 "en": [
 "eye",
 "eyes"
+]
+},
+{
+"id": "face_mask",
+"en": [
+"face mask",
+"mask on",
+"surgical mask"
 ]
 },
 {
@@ -661,6 +972,14 @@
 ]
 },
 {
+"id": "fingerprint",
+"en": [
+"evidence",
+"fingerprint",
+"fingerprints"
+]
+},
+{
 "id": "fire_truck",
 "en": [
 "fire engine",
@@ -686,6 +1005,22 @@
 "en": [
 "first aid kit",
 "first-aid kit"
+]
+},
+{
+"id": "fishing_rod",
+"en": [
+"fishing",
+"fishing rod",
+"go fishing"
+]
+},
+{
+"id": "fitting_room",
+"en": [
+"changing room",
+"fitting room",
+"try on"
 ]
 },
 {
@@ -725,12 +1060,36 @@
 ]
 },
 {
+"id": "forest",
+"en": [
+"forest",
+"trees",
+"woods"
+]
+},
+{
 "id": "fork_knife",
 "en": [
 "cutlery",
 "fork",
 "fork knife",
 "knife"
+]
+},
+{
+"id": "forklift",
+"en": [
+"forklift",
+"forklift truck",
+"logistics"
+]
+},
+{
+"id": "fountain",
+"en": [
+"fountain",
+"main square",
+"town square"
 ]
 },
 {
@@ -745,6 +1104,16 @@
 "id": "fridge",
 "en": [
 "fridge"
+]
+},
+{
+"id": "friends",
+"en": [
+"best friend",
+"friend",
+"friends",
+"friendship",
+"high five"
 ]
 },
 {
@@ -768,6 +1137,15 @@
 ]
 },
 {
+"id": "gardening",
+"en": [
+"garden",
+"gardening",
+"plant flowers",
+"vegetable garden"
+]
+},
+{
 "id": "gas_pump",
 "en": [
 "fuel",
@@ -784,11 +1162,48 @@
 ]
 },
 {
+"id": "gate_seats",
+"en": [
+"boarding gate",
+"departure lounge",
+"gate",
+"gate seats",
+"waiting area"
+]
+},
+{
+"id": "gavel",
+"en": [
+"gavel",
+"judge",
+"sentence",
+"trial"
+]
+},
+{
+"id": "gears",
+"en": [
+"gears",
+"mechanism",
+"operations",
+"process",
+"system"
+]
+},
+{
 "id": "gift_box",
 "en": [
 "gift",
 "gift box",
 "present"
+]
+},
+{
+"id": "gift_card",
+"en": [
+"gift card",
+"gift voucher",
+"voucher"
 ]
 },
 {
@@ -842,10 +1257,40 @@
 ]
 },
 {
+"id": "gps",
+"en": [
+"gps",
+"location",
+"map app",
+"navigation"
+]
+},
+{
+"id": "graduation",
+"en": [
+"degree",
+"diploma",
+"graduate",
+"graduation",
+"graduation cap"
+]
+},
+{
 "id": "grapes",
 "en": [
 "grape",
 "grapes"
+]
+},
+{
+"id": "green_planet",
+"en": [
+"earth",
+"environment",
+"green planet",
+"planet",
+"save the planet",
+"the earth"
 ]
 },
 {
@@ -902,6 +1347,14 @@
 ]
 },
 {
+"id": "handcuffs",
+"en": [
+"arrest",
+"arrested",
+"handcuffs"
+]
+},
+{
 "id": "handshake",
 "en": [
 "agreement",
@@ -948,6 +1401,21 @@
 ]
 },
 {
+"id": "heartbeat",
+"en": [
+"heart",
+"heart rate",
+"heartbeat",
+"pulse"
+]
+},
+{
+"id": "helicopter",
+"en": [
+"helicopter"
+]
+},
+{
 "id": "helmet",
 "en": [
 "helmet"
@@ -963,9 +1431,26 @@
 ]
 },
 {
+"id": "home_office",
+"en": [
+"home office",
+"remote",
+"remote work",
+"work from home",
+"working from home"
+]
+},
+{
 "id": "hospital",
 "en": [
 "hospital"
+]
+},
+{
+"id": "hot_air_balloon",
+"en": [
+"balloon ride",
+"hot air balloon"
 ]
 },
 {
@@ -977,9 +1462,22 @@
 ]
 },
 {
+"id": "hot_water_bottle",
+"en": [
+"hot water bottle"
+]
+},
+{
 "id": "hotel",
 "en": [
 "hotel"
+]
+},
+{
+"id": "hourglass",
+"en": [
+"hourglass",
+"sand timer"
 ]
 },
 {
@@ -995,6 +1493,14 @@
 "id": "husband",
 "en": [
 "husband"
+]
+},
+{
+"id": "ice_pack",
+"en": [
+"bruise",
+"ice pack",
+"swelling"
 ]
 },
 {
@@ -1023,9 +1529,27 @@
 ]
 },
 {
+"id": "jail",
+"en": [
+"cell",
+"jail",
+"prison",
+"prisoner"
+]
+},
+{
 "id": "jeans",
 "en": [
 "jeans"
+]
+},
+{
+"id": "jewelry",
+"en": [
+"jewellery",
+"jewelry",
+"jewelry box",
+"necklace"
 ]
 },
 {
@@ -1039,6 +1563,16 @@
 "id": "kangaroo",
 "en": [
 "kangaroo"
+]
+},
+{
+"id": "kayak",
+"en": [
+"canoe",
+"canoeing",
+"kayak",
+"kayaking",
+"paddle"
 ]
 },
 {
@@ -1694,6 +2228,15 @@
 ]
 },
 {
+"id": "knitting",
+"en": [
+"knit",
+"knitting",
+"wool",
+"yarn"
+]
+},
+{
 "id": "ladder",
 "en": [
 "ladder"
@@ -1787,6 +2330,13 @@
 ]
 },
 {
+"id": "luggage_tag",
+"en": [
+"bag tag",
+"luggage tag"
+]
+},
+{
 "id": "lunch_plate",
 "en": [
 "beans",
@@ -1799,6 +2349,17 @@
 "en": [
 "lunch box",
 "lunchbox"
+]
+},
+{
+"id": "magnifying_glass",
+"en": [
+"clue",
+"detective",
+"investigate",
+"investigation",
+"magnifying glass",
+"search"
 ]
 },
 {
@@ -1904,6 +2465,17 @@
 ]
 },
 {
+"id": "mobile_payment",
+"en": [
+"card machine",
+"card reader",
+"contactless",
+"mobile payment",
+"pay by phone",
+"tap to pay"
+]
+},
+{
 "id": "money_bag",
 "en": [
 "budget",
@@ -1917,6 +2489,13 @@
 "en": [
 "mop",
 "mop bucket"
+]
+},
+{
+"id": "motorcycle",
+"en": [
+"motorbike rider",
+"motorcycle"
 ]
 },
 {
@@ -1979,6 +2558,13 @@
 ]
 },
 {
+"id": "neck_pillow",
+"en": [
+"neck pillow",
+"travel pillow"
+]
+},
+{
 "id": "nervous",
 "en": [
 "anxious",
@@ -2036,6 +2622,16 @@
 "en": [
 "onion",
 "onions"
+]
+},
+{
+"id": "online_shopping",
+"en": [
+"buy online",
+"e-commerce",
+"online shopping",
+"online store",
+"shop online"
 ]
 },
 {
@@ -2114,6 +2710,31 @@
 ]
 },
 {
+"id": "paper_lantern",
+"en": [
+"festival",
+"lantern festival",
+"paper lantern"
+]
+},
+{
+"id": "parachute",
+"en": [
+"parachute",
+"parachuting",
+"skydiving"
+]
+},
+{
+"id": "parcel_delivery",
+"en": [
+"doorstep",
+"home delivery",
+"parcel",
+"parcel delivery"
+]
+},
+{
 "id": "parents",
 "en": [
 "parents"
@@ -2123,6 +2744,23 @@
 "id": "park",
 "en": [
 "park"
+]
+},
+{
+"id": "park_bench",
+"en": [
+"bench",
+"park bench"
+]
+},
+{
+"id": "parking_lot",
+"en": [
+"car park",
+"park the car",
+"parking",
+"parking lot",
+"parking space"
 ]
 },
 {
@@ -2142,6 +2780,15 @@
 "id": "passport",
 "en": [
 "passport"
+]
+},
+{
+"id": "passport_control",
+"en": [
+"border control",
+"customs",
+"immigration",
+"passport control"
 ]
 },
 {
@@ -2190,6 +2837,15 @@
 ]
 },
 {
+"id": "pie_chart",
+"en": [
+"percentage",
+"pie chart",
+"statistics",
+"survey results"
+]
+},
+{
 "id": "piggy_bank",
 "en": [
 "piggy bank",
@@ -2226,6 +2882,14 @@
 ]
 },
 {
+"id": "ping_pong",
+"en": [
+"ping pong",
+"ping-pong",
+"table tennis"
+]
+},
+{
 "id": "plane_seat",
 "en": [
 "aisle seat",
@@ -2237,11 +2901,45 @@
 ]
 },
 {
+"id": "plane_window",
+"en": [
+"plane window",
+"window seat view"
+]
+},
+{
+"id": "planet_rings",
+"en": [
+"planet rings",
+"planets",
+"saturn",
+"solar system",
+"universe"
+]
+},
+{
+"id": "plastic_waste",
+"en": [
+"litter",
+"plastic",
+"plastic waste",
+"waste"
+]
+},
+{
 "id": "playground_slide",
 "en": [
 "playground",
 "playground slide",
 "slide"
+]
+},
+{
+"id": "police_badge",
+"en": [
+"badge of a police officer",
+"police badge",
+"sheriff"
 ]
 },
 {
@@ -2255,6 +2953,15 @@
 "id": "police_officer",
 "en": [
 "police officer"
+]
+},
+{
+"id": "pollution",
+"en": [
+"air pollution",
+"emissions",
+"pollution",
+"smoke"
 ]
 },
 {
@@ -2293,6 +3000,14 @@
 ]
 },
 {
+"id": "pottery",
+"en": [
+"ceramics",
+"clay",
+"pottery"
+]
+},
+{
 "id": "presentation",
 "en": [
 "presentation",
@@ -2322,6 +3037,16 @@
 "developer",
 "programmer",
 "software developer"
+]
+},
+{
+"id": "puzzle_pieces",
+"en": [
+"cooperation",
+"fit together",
+"merger",
+"partnership",
+"puzzle pieces"
 ]
 },
 {
@@ -2385,6 +3110,15 @@
 ]
 },
 {
+"id": "robot_arm",
+"en": [
+"ai",
+"artificial intelligence",
+"automation",
+"robot arm"
+]
+},
+{
 "id": "rocket",
 "en": [
 "launch",
@@ -2402,9 +3136,25 @@
 ]
 },
 {
+"id": "roller_skates",
+"en": [
+"roller skates",
+"roller skating",
+"skates",
+"skating"
+]
+},
+{
 "id": "room_service",
 "en": [
 "room service"
+]
+},
+{
+"id": "roundabout",
+"en": [
+"roundabout",
+"traffic circle"
 ]
 },
 {
@@ -2415,10 +3165,54 @@
 ]
 },
 {
+"id": "ruins",
+"en": [
+"ancient",
+"ancient ruins",
+"archaeology",
+"heritage site",
+"ruins"
+]
+},
+{
+"id": "running_track",
+"en": [
+"athletics",
+"finish line",
+"race",
+"running",
+"running track"
+]
+},
+{
 "id": "sad",
 "en": [
 "sad",
 "unhappy"
+]
+},
+{
+"id": "safari",
+"en": [
+"jeep",
+"safari",
+"safari jeep"
+]
+},
+{
+"id": "safe",
+"en": [
+"safe",
+"safe deposit",
+"vault"
+]
+},
+{
+"id": "sailboat",
+"en": [
+"sailboat",
+"sailing",
+"yacht"
 ]
 },
 {
@@ -2431,6 +3225,24 @@
 "id": "sandwich",
 "en": [
 "sandwich"
+]
+},
+{
+"id": "satellite",
+"en": [
+"satellite",
+"space"
+]
+},
+{
+"id": "scales_of_justice",
+"en": [
+"fair",
+"justice",
+"law",
+"lawyer",
+"legal",
+"scales of justice"
 ]
 },
 {
@@ -2481,12 +3293,39 @@
 ]
 },
 {
+"id": "seat_belt_buckle",
+"en": [
+"buckle up",
+"fasten your seat belt",
+"seat belt buckle"
+]
+},
+{
+"id": "security_camera",
+"en": [
+"camera surveillance",
+"cctv",
+"security camera",
+"surveillance"
+]
+},
+{
 "id": "security_gate",
 "en": [
 "airport security",
 "metal detector",
 "security check",
 "security gate"
+]
+},
+{
+"id": "seedling",
+"en": [
+"grow",
+"growth of a plant",
+"seedling",
+"sustainability",
+"sustainable"
 ]
 },
 {
@@ -2497,11 +3336,33 @@
 ]
 },
 {
+"id": "shield",
+"en": [
+"online safety",
+"privacy",
+"protection",
+"safe online",
+"security",
+"shield"
+]
+},
+{
 "id": "ship",
 "en": [
 "cruise ship",
 "ferry",
 "ship"
+]
+},
+{
+"id": "shipping_container",
+"en": [
+"container",
+"export",
+"freight",
+"import",
+"shipping container",
+"supply chain"
 ]
 },
 {
@@ -2537,6 +3398,17 @@
 ]
 },
 {
+"id": "signpost",
+"en": [
+"directions",
+"go straight",
+"signpost",
+"turn left",
+"turn right",
+"which way"
+]
+},
+{
 "id": "singer",
 "en": [
 "sing",
@@ -2555,6 +3427,34 @@
 "id": "skateboard",
 "en": [
 "skateboard"
+]
+},
+{
+"id": "sketchbook",
+"en": [
+"colored pencils",
+"coloured pencils",
+"draw",
+"drawing",
+"sketch",
+"sketchbook"
+]
+},
+{
+"id": "skis",
+"en": [
+"ski",
+"skiing",
+"skis"
+]
+},
+{
+"id": "sleep_moon",
+"en": [
+"asleep",
+"bedtime",
+"sleep",
+"sleep moon"
 ]
 },
 {
@@ -2590,6 +3490,16 @@
 "sneakers",
 "tennis shoes",
 "trainers"
+]
+},
+{
+"id": "snorkel",
+"en": [
+"diving",
+"scuba diving",
+"snorkel",
+"snorkeling",
+"snorkelling"
 ]
 },
 {
@@ -2637,6 +3547,15 @@
 "soda",
 "soda can",
 "soft drink"
+]
+},
+{
+"id": "solar_panel",
+"en": [
+"renewable energy",
+"solar energy",
+"solar panel",
+"solar power"
 ]
 },
 {
@@ -2713,6 +3632,14 @@
 ]
 },
 {
+"id": "stopwatch",
+"en": [
+"on time",
+"stopwatch",
+"timer"
+]
+},
+{
 "id": "storm",
 "en": [
 "storm",
@@ -2731,6 +3658,23 @@
 "en": [
 "strawberries",
 "strawberry"
+]
+},
+{
+"id": "street_corner",
+"en": [
+"corner",
+"on the corner",
+"street",
+"street corner"
+]
+},
+{
+"id": "street_lamp",
+"en": [
+"lamppost",
+"street lamp",
+"streetlight"
 ]
 },
 {
@@ -2785,6 +3729,14 @@
 ]
 },
 {
+"id": "surfboard",
+"en": [
+"surf",
+"surfboard",
+"surfing"
+]
+},
+{
 "id": "surprised",
 "en": [
 "amazed",
@@ -2804,6 +3756,15 @@
 "jumper",
 "pullover",
 "sweater"
+]
+},
+{
+"id": "swimming_pool",
+"en": [
+"pool",
+"swim",
+"swimming",
+"swimming pool"
 ]
 },
 {
@@ -2872,6 +3833,35 @@
 ]
 },
 {
+"id": "team",
+"en": [
+"co-workers",
+"colleagues",
+"coworkers",
+"staff",
+"team",
+"teamwork"
+]
+},
+{
+"id": "teenager",
+"en": [
+"teen",
+"teenage",
+"teenager",
+"teenagers"
+]
+},
+{
+"id": "telescope",
+"en": [
+"astronomy",
+"stargazing",
+"stars at night",
+"telescope"
+]
+},
+{
 "id": "tennis_racket",
 "en": [
 "tennis racket"
@@ -2925,6 +3915,17 @@
 "exhausted",
 "sleepy",
 "tired"
+]
+},
+{
+"id": "tissue_box",
+"en": [
+"have a cold",
+"runny nose",
+"sneeze",
+"tissue",
+"tissue box",
+"tissues"
 ]
 },
 {
@@ -2990,6 +3991,16 @@
 ]
 },
 {
+"id": "tourist",
+"en": [
+"sightseeing",
+"tourist",
+"tourists",
+"traveler",
+"traveller"
+]
+},
+{
 "id": "towel",
 "en": [
 "beach towel",
@@ -3000,6 +4011,15 @@
 "id": "tractor",
 "en": [
 "tractor"
+]
+},
+{
+"id": "traffic_jam",
+"en": [
+"congestion",
+"rush hour",
+"traffic",
+"traffic jam"
 ]
 },
 {
@@ -3015,6 +4035,13 @@
 "railway station",
 "station",
 "train station"
+]
+},
+{
+"id": "tram",
+"en": [
+"streetcar",
+"tram"
 ]
 },
 {
@@ -3065,6 +4092,14 @@
 ]
 },
 {
+"id": "university",
+"en": [
+"campus",
+"college",
+"university"
+]
+},
+{
 "id": "usb_stick",
 "en": [
 "flash drive",
@@ -3103,6 +4138,29 @@
 ]
 },
 {
+"id": "vitamins",
+"en": [
+"supplements",
+"vitamin",
+"vitamin c",
+"vitamins"
+]
+},
+{
+"id": "volleyball",
+"en": [
+"volleyball"
+]
+},
+{
+"id": "vr_headset",
+"en": [
+"virtual reality",
+"vr",
+"vr headset"
+]
+},
+{
 "id": "waiter",
 "en": [
 "waiter"
@@ -3130,6 +4188,14 @@
 ]
 },
 {
+"id": "water_drop",
+"en": [
+"drop of water",
+"save water",
+"water drop"
+]
+},
+{
 "id": "waterfall",
 "en": [
 "waterfall"
@@ -3145,6 +4211,33 @@
 "id": "watermelon",
 "en": [
 "watermelon"
+]
+},
+{
+"id": "wedding_cake",
+"en": [
+"wedding cake"
+]
+},
+{
+"id": "wedding_rings",
+"en": [
+"get married",
+"married",
+"ring",
+"rings",
+"wedding",
+"wedding rings"
+]
+},
+{
+"id": "weighing_scale",
+"en": [
+"scale",
+"scales",
+"weigh",
+"weighing scale",
+"weight"
 ]
 },
 {
@@ -3189,10 +4282,29 @@
 ]
 },
 {
+"id": "wind_turbine",
+"en": [
+"wind energy",
+"wind farm",
+"wind power",
+"wind turbine"
+]
+},
+{
 "id": "windsock",
 "en": [
 "windsock",
 "windy"
+]
+},
+{
+"id": "world_network",
+"en": [
+"global",
+"global team",
+"international",
+"world network",
+"worldwide"
 ]
 },
 {
@@ -3201,6 +4313,14 @@
 "yo yo",
 "yo-yo",
 "yoyo"
+]
+},
+{
+"id": "yoga_mat",
+"en": [
+"stretching",
+"yoga",
+"yoga mat"
 ]
 },
 {
