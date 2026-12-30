@@ -13,6 +13,11 @@
 //   complete  → corrige o quiz final NO SERVIDOR e dá +40 XP na primeira
 //               aprovação (60%), dentro do teto diário.
 //   regenerate→ (admin) descarta a aula e gera outra.
+//   adminStatus → (admin) quantas aulas estão prontas, gerando, com erro
+//               e faltando (painel, aba Vocabulário).
+//   adminWarm → (admin) dispara a geração dos próximos temas que faltam,
+//               sem passar de `max` ao mesmo tempo. O painel chama de
+//               novo a cada poucos segundos enquanto a aba está aberta.
 // O progresso fica no mesmo fred_progress/{uid}, com a chave V_...
 // ============================================================
 
@@ -21,6 +26,7 @@ const { randomUUID } = require("crypto");
 const { hasFirebaseEnv, initFirebase, buildHeaders, respond, HttpError, requireUser, isAdminDoc, FieldValue } = require("./lib/server-base");
 const { resolveVocab, scoreVocabQuiz, VOCAB_XP } = require("./lib/vocab-core");
 const { signScoped } = require("./lib/journey-sign");
+const { resumoAquecimento, planoAquecimento } = require("./lib/vocab-warm");
 const { capDaily } = require("./lib/daily-cap");
 const { addXpFr } = require("./lib/economy");
 
@@ -146,6 +152,51 @@ const handleRegenerate = async (db, user, entry) => {
   return { status: "generating", id: entry.id };
 };
 
+// ── Geração antecipada (painel admin) ──────────────────────────
+// Lê só os campos de controle de fred_vocab (sem o conteúdo da aula).
+const lerEstados = async (db) => {
+  const snap = await db.collection("fred_vocab").select("status", "attempts", "updatedAt", "createdAt", "lastError", "model", "usage").get();
+  const docs = {};
+  snap.docs.forEach((d) => { docs[d.id] = d.data(); });
+  return docs;
+};
+
+const exigeAdmin = (user) => { if (!isAdminDoc(user)) throw new HttpError(403, "Só o administrador pode fazer isso."); };
+
+const handleAdminStatus = async (db, user) => {
+  exigeAdmin(user);
+  return resumoAquecimento(await lerEstados(db), Date.now());
+};
+
+const MAX_PARALELO = 8;
+const handleAdminWarm = async (db, uid, user, body) => {
+  exigeAdmin(user);
+  const max = Math.min(MAX_PARALELO, Math.max(1, parseInt(body.max, 10) || 4));
+  const now = Date.now();
+  const docs = await lerEstados(db);
+  const alvo = planoAquecimento(docs, now, max);
+  const disparar = [];
+  for (const e of alvo) {
+    const ref = db.collection("fred_vocab").doc(e.id);
+    if (!docs[e.id]) {
+      try {
+        await ref.create({ id: e.id, level: e.level, theme: e.theme, status: "generating", attempts: 0, requestedBy: uid, prewarm: true, createdAt: now, updatedAt: now });
+      } catch (err) {
+        // Um aluno abriu o tema neste instante: a geração dele já foi disparada.
+        const corrida = err?.code === 6 || err?.code === "already-exists" || String(err?.message || "").includes("already exists");
+        if (!corrida) throw err;
+        continue;
+      }
+    } else {
+      await ref.set({ status: "generating", updatedAt: now }, { merge: true });
+    }
+    docs[e.id] = { ...(docs[e.id] || {}), status: "generating", updatedAt: now };
+    disparar.push(e.id);
+  }
+  await Promise.all(disparar.map((id) => triggerGeneration(id)));
+  return { ...resumoAquecimento(docs, now), disparadas: disparar };
+};
+
 exports.handler = async (event) => {
   const headers = buildHeaders(event.headers.origin);
   const reply = respond(headers);
@@ -159,6 +210,8 @@ exports.handler = async (event) => {
     try { body = JSON.parse(event.body || "{}") || {}; } catch { return reply(400, { error: "Pedido inválido." }); }
     // Visitante (só desafios): o Fred explica é dos alunos, e gerar aula custa IA.
     if (user.accessType === "challenge_only" && !isAdminDoc(user)) return reply(403, { error: "Exclusivo para alunos Freedom." });
+    if (body.action === "adminStatus") return reply(200, await handleAdminStatus(db, user));
+    if (body.action === "adminWarm") return reply(200, await handleAdminWarm(db, uid, user, body));
     const entry = resolveVocab({ id: body.id });
     if (!entry) return reply(400, { error: "Tema não encontrado." });
     switch (body.action || "get") {

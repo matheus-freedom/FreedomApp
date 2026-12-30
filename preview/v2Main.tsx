@@ -39,6 +39,7 @@ import NovaPatente from '../v2/NovaPatente';
 import { MetaConcluida, MetaCumprida, PacoteExtra, TetoAtingido } from '../v2/LimiteDoDia';
 import CardDoDia from '../v2/CardDoDia';
 import InstagramTab from '../components/admin/InstagramTab';
+import VocabTab from '../components/admin/VocabTab';
 import AdminMessageModal from '../components/AdminMessageModal';
 import GuideSelectionScreen from '../components/GuideSelectionScreen';
 import { AulaVocab, ExercicioVocab, CatalogoVocab } from '../v2/vocab/VocabLesson';
@@ -99,6 +100,7 @@ const Preview = () => {
   if (telaQ === 'meta3') return <>{resultadoFundo}<MetaCumprida meta={3} cheio={10} arroba="@instafreedom_" onFechar={() => alert('fechar')} onCriarCard={() => alert('card')} /></>;
   if (telaQ === 'meta10') return <>{resultadoFundo}<MetaConcluida feitos={10} custo={10} onFechar={() => alert('fechar')} onQueroMais={() => alert('mais')} onCriarCard={() => alert('card')} /></>;
   if (telaQ === 'inicio-meta') return comAbas('inicio', <HomeScreen user={userHoje} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} exerciciosHoje={nHoje} onOpenCard={() => alert('card')} />);
+  if (telaQ === 'admin-vocab') return <div className="v2 v2-admin" style={{ minHeight: '100vh', padding: 20, color: 'var(--texto)' }}><VocabTab /></div>;
   if (telaQ === 'admin-insta') return <div className="v2 v2-admin" style={{ minHeight: '100vh', padding: 20, color: 'var(--texto)' }}><InstagramTab /></div>;
   if (telaQ === 'aulas') return comAbas('perfil', <MinhasAulasScreen user={user} onVoltar={() => alert('voltar')} onPraticar={(l, t, tp) => alert(`praticar ${l} ${tp}`)} />);
   if (telaQ === 'vaula') return <div className="container mx-auto px-4"><VocabLessonScreen user={user} entry={findVocab(qp.get('id') || 'V_A1_family')!} onBack={() => alert('voltar')} onStartJourneyExercise={qp.get('trilha') ? async () => { alert('exercício do step'); return false; } : undefined} /></div>;

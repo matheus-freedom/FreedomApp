@@ -48,4 +48,27 @@ export const fredVocabApi = {
     return { score, total: 5, pct, passed: pct >= 60, xpGained: pct >= 60 ? 40 : 0, totalXp: 2380, alreadyCompleted: false, progress: {} };
   },
   regenerate: async () => ({ status: 'generating' }),
+  // Painel › Vocabulário: ?vocabadm=meio (parte pronta e com problemas) ou =fim
+  adminStatus: async () => resumoAdm(),
+  adminWarm: async (_max: number) => { prontasMock = Math.min(461, prontasMock + 4); return resumoAdm(); },
+};
+let prontasMock = qp.get('vocabadm') === 'fim' ? 461 : qp.get('vocabadm') === 'meio' ? 187 : 0;
+const resumoAdm = () => {
+  const p = prontasMock;
+  const niveis: [string, number][] = [['A1', 60], ['A2', 67], ['B1', 102], ['B2', 120], ['C1', 112]];
+  let resto = p;
+  const porNivel: Record<string, { total: number; prontas: number }> = {};
+  for (const [n, t] of niveis) { const x = Math.min(t, resto); porNivel[n] = { total: t, prontas: x }; resto -= x; }
+  const meio = qp.get('vocabadm') === 'meio';
+  const problemas = meio ? [
+    { id: 'V_A2_x', level: 'A2', theme: 'Business travel basics', estado: 'falhou' as const, tentativas: 3, erro: 'Conteúdo inválido (gemini-3.5-flash, tentativa 2)' },
+    { id: 'V_B1_y', level: 'B1', theme: 'Interruptions & turn-taking', estado: 'erro' as const, tentativas: 1, erro: 'deadline exceeded' },
+  ] : [];
+  const gerando = p >= 461 ? 0 : 5;
+  return {
+    contagem: { total: 461, pronta: p, gerando, parada: 0, erro: meio ? 1 : 0, falhou: meio ? 1 : 0, falta: Math.max(0, 461 - p - gerando - (meio ? 2 : 0)) },
+    porNivel, ordemNiveis: niveis.map(n => n[0]), problemas,
+    uso: { entrada: p * 9200, saida: p * 5100, aulasComUso: p },
+    disparadas: [],
+  };
 };

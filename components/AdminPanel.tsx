@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, AlertTriangle, Gift, Coins, Instagram } from 'lucide-react';
+import { Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, AlertTriangle, Gift, Coins, Instagram, BookA } from 'lucide-react';
 import Topo from '../v2/Topo';
 import { UserSession, StudyPlan } from '../types';
 import { api } from '../services/api';
@@ -14,6 +14,7 @@ import FredAdminSection from './FredAdminSection';
 import ChristmasTab from './admin/ChristmasTab';
 import CoinsTab from './admin/CoinsTab';
 import InstagramTab from './admin/InstagramTab';
+import VocabTab from './admin/VocabTab';
 import { instaApi } from '../services/instaApi';
 
 // ════════════════════════════════════════════════════════════════
@@ -33,7 +34,7 @@ import { instaApi } from '../services/instaApi';
 
 interface AdminPanelProps { onBack: () => void }
 
-type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'instagram' | 'coins' | 'christmas' | 'challenge' | 'fred';
+type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'instagram' | 'coins' | 'christmas' | 'challenge' | 'fred' | 'vocab';
 const LOAD_DAYS = 180;
 const isStudent = (u: UserSession) => !u.isAdmin && u.username.toLowerCase() !== 'admin';
 
@@ -102,6 +103,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
     { key: 'christmas', label: 'Christmas', icon: <Gift className="w-4 h-4" /> },
     { key: 'challenge', label: 'Desafio (Páscoa)', icon: <Trophy className="w-4 h-4" /> },
     { key: 'fred', label: 'Fred explica', icon: <GraduationCap className="w-4 h-4" /> },
+    { key: 'vocab', label: 'Vocabulário', icon: <BookA className="w-4 h-4" /> },
   ];
 
   return (
@@ -172,6 +174,8 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
           <ChristmasTab />
         ) : tab === 'challenge' ? (
           <ChallengeTab users={users} plans={plans} onSelect={openStudent} />
+        ) : tab === 'vocab' ? (
+          <VocabTab />
         ) : (
           <FredAdminSection />
         )}

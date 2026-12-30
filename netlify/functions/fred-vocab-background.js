@@ -46,7 +46,10 @@ const generateVocab = async (ai, entry, log = console.log) => {
         const lesson = normalizeVocabLesson(parseLoose(response.text), entry);
         if (lesson) {
           log(`fred-vocab-background: ${entry.id} OK com ${model} (tentativa ${attempt}, ${Math.round((Date.now() - t0) / 1000)}s)`);
-          return { lesson, model };
+          // Tokens da chamada que deu certo (o painel soma para mostrar o custo).
+          const u = response.usageMetadata || {};
+          const usage = { entrada: u.promptTokenCount || 0, saida: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), segundos: Math.round((Date.now() - t0) / 1000) };
+          return { lesson, model, usage };
         }
         lastErr = new Error(`Conteúdo inválido (${model}, tentativa ${attempt})`);
         log(`fred-vocab-background: ${entry.id} conteúdo inválido com ${model} (tentativa ${attempt})`);
@@ -80,9 +83,9 @@ exports.handler = async (event) => {
 
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   try {
-    const { lesson, model } = await generateVocab(ai, entry);
+    const { lesson, model, usage } = await generateVocab(ai, entry);
     await ref.set({
-      id, level: entry.level, theme: entry.theme, status: "ready", content: lesson, model,
+      id, level: entry.level, theme: entry.theme, status: "ready", content: lesson, model, usage: usage || null,
       generatedAt: Date.now(), updatedAt: Date.now(), attempts: (current.attempts || 0) + 1, lastError: null,
     }, { merge: true });
   } catch (e) {

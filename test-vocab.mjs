@@ -44,6 +44,7 @@ const makeDb = (seed = {}) => {
   const query = (n, filtros = [], lim = Infinity) => ({
     where: (c, op, v) => query(n, [...filtros, [c, op, v]], lim),
     limit: (l) => query(n, filtros, l),
+    select: () => query(n, filtros, lim),
     async get() {
       const docs = Object.entries(col(n)).filter(([, d]) => filtros.every(([c, , v]) => d[c] === v)).slice(0, lim)
         .map(([id, d]) => ({ id, ref: ref(n, id), data: () => JSON.parse(JSON.stringify(d)) }));
@@ -206,6 +207,56 @@ const seed = () => ({ users: {
   DB._data.fred_vocab[ID] = { status: 'error', attempts: 3 };
   r = await call('get', { id: ID }, 'u1');
   check('Depois de 3 falhas: avisa para chamar o professor', r.body.status === 'failed');
+}
+
+console.log('\n== Geração antecipada (painel admin) ==');
+{
+  const warm = require('./netlify/functions/lib/vocab-warm.js');
+  const agora = Date.now();
+  const ordem = warm.CATALOGO_EM_ORDEM;
+  check('Ordem: A1 primeiro, C1 por último', ordem[0].level === 'A1' && ordem[ordem.length - 1].level === 'C1' && ordem.length === 461);
+  const niveis = ordem.map(e => ['A1', 'A2', 'B1', 'B2', 'C1'].indexOf(e.level));
+  check('Ordem: nenhum nível volta para trás', niveis.every((n, i) => i === 0 || n >= niveis[i - 1]));
+  check('Estados: falta, pronta, gerando, parada, erro, falhou',
+    warm.estadoDoTema(undefined, agora) === 'falta'
+    && warm.estadoDoTema({ status: 'ready' }, agora) === 'pronta'
+    && warm.estadoDoTema({ status: 'generating', updatedAt: agora - 60000 }, agora) === 'gerando'
+    && warm.estadoDoTema({ status: 'generating', updatedAt: agora - 11 * 60000 }, agora) === 'parada'
+    && warm.estadoDoTema({ status: 'error', attempts: 1 }, agora) === 'erro'
+    && warm.estadoDoTema({ status: 'error', attempts: 3 }, agora) === 'falhou');
+  const [a, b, c, d, e2] = ordem;
+  const docs = {
+    [a.id]: { status: 'ready', usage: { entrada: 1000, saida: 500 } },
+    [b.id]: { status: 'generating', updatedAt: agora - 1000 },
+    [c.id]: { status: 'error', attempts: 3, lastError: 'quota' },
+    [d.id]: { status: 'error', attempts: 1 },
+  };
+  const plano = warm.planoAquecimento(docs, agora, 3);
+  check('Plano: respeita o máximo contando as que já estão gerando (3 - 1 = 2)', plano.length === 2, JSON.stringify(plano.map(x => x.id)));
+  check('Plano: tenta de novo a que deu erro e pula a que falhou 3 vezes', plano[0].id === d.id && plano[1].id === e2.id && !plano.some(x => x.id === c.id || x.id === a.id));
+  check('Plano: nada a disparar quando o máximo já está gerando', warm.planoAquecimento(docs, agora, 1).length === 0);
+  const res = warm.resumoAquecimento(docs, agora);
+  check('Resumo: contagem certa', res.contagem.pronta === 1 && res.contagem.gerando === 1 && res.contagem.falhou === 1 && res.contagem.erro === 1 && res.contagem.falta === 457, JSON.stringify(res.contagem));
+  check('Resumo: por nível e uso de IA somado', res.porNivel.A1.total === 60 && res.porNivel.A1.prontas === 1 && res.uso.entrada === 1000 && res.uso.saida === 500);
+  check('Resumo: lista os problemas com o erro', res.problemas.length === 2 && res.problemas.some(p => p.id === c.id && p.erro === 'quota' && p.estado === 'falhou'));
+
+  DB = makeDb({ users: { u1: { username: 'ana', gamification: { xp: 0 } }, adm: { username: 'admin', isAdmin: true, gamification: { xp: 0 } } }, fred_vocab: { [a.id]: { status: 'ready' } } });
+  AUTH = makeAuth();
+  disparos.length = 0;
+  let r = await call('adminStatus', {}, 'u1');
+  check('Status: só o admin', r.status === 403);
+  r = await call('adminWarm', { max: 4 }, 'u1');
+  check('Gerar: só o admin', r.status === 403 && disparos.length === 0);
+  r = await call('adminStatus', {}, 'adm');
+  check('Status do admin: 1 pronta, 460 faltando', r.status === 200 && r.body.contagem.pronta === 1 && r.body.contagem.falta === 460, JSON.stringify(r.body.contagem));
+  r = await call('adminWarm', { max: 4 }, 'adm');
+  check('Gerar: dispara 4 e marca como gerando', r.status === 200 && r.body.disparadas.length === 4 && disparos.length === 4 && r.body.disparadas.every(id => DB._data.fred_vocab[id].status === 'generating' && DB._data.fred_vocab[id].prewarm === true), JSON.stringify(r.body.disparadas));
+  check('Gerar: começa pelo A1 e pula a pronta', r.body.disparadas.every(id => id.startsWith('V_A1_')) && !r.body.disparadas.includes(a.id));
+  check('Gerar: assinatura da background em cada disparo', disparos.every(x => x.url.endsWith('/fred-vocab-background') && x.body.signature));
+  r = await call('adminWarm', { max: 4 }, 'adm');
+  check('Gerar de novo logo depois: nada (4 já gerando)', r.body.disparadas.length === 0 && disparos.length === 4);
+  r = await call('adminWarm', { max: 99 }, 'adm');
+  check('Máximo limitado a 8 ao mesmo tempo', r.body.disparadas.length === 4 && r.body.contagem.gerando === 8, JSON.stringify(r.body.contagem));
 }
 
 console.error = errosOriginais;

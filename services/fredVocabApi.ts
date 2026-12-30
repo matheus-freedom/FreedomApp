@@ -22,6 +22,17 @@ export interface VocabResultado {
   xpGained: number; totalXp: number | null; alreadyCompleted: boolean; dailyCapped?: boolean; progress: VocabProgress;
 }
 
+// Painel admin › Vocabulário (geração antecipada das 461 aulas).
+export type EstadoTema = 'pronta' | 'gerando' | 'parada' | 'erro' | 'falhou' | 'falta';
+export interface VocabAdminResumo {
+  contagem: { total: number; pronta: number; gerando: number; parada: number; erro: number; falhou: number; falta: number };
+  porNivel: Record<string, { total: number; prontas: number }>;
+  ordemNiveis: string[];
+  problemas: { id: string; level: string; theme: string; estado: EstadoTema; tentativas: number; erro: string | null }[];
+  uso: { entrada: number; saida: number; aulasComUso: number };
+  disparadas?: string[];
+}
+
 const call = async <T = any>(payload: Record<string, unknown>): Promise<T> => {
   const token = await auth.currentUser?.getIdToken();
   if (!token) throw new Error('Sua sessão expirou. Faça login novamente.');
@@ -43,4 +54,6 @@ export const fredVocabApi = {
   },
   complete: (id: string, answers: number[]) => call<VocabResultado>({ action: 'complete', id, answers }),
   regenerate: (id: string) => call<{ status: string }>({ action: 'regenerate', id }),
+  adminStatus: () => call<VocabAdminResumo>({ action: 'adminStatus' }),
+  adminWarm: (max: number) => call<VocabAdminResumo>({ action: 'adminWarm', max }),
 };

@@ -1,0 +1,203 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BookA, CheckCircle2, Clock, AlertTriangle, Hourglass, Loader2, RefreshCw, Play, Pause, RotateCcw } from 'lucide-react';
+import { fredVocabApi } from '../../services/fredVocabApi';
+import type { VocabAdminResumo, EstadoTema } from '../../services/fredVocabApi';
+import { showToast } from '../Toast';
+import { Section, KpiCard } from './ui';
+
+// ════════════════════════════════════════════════════════════════
+// ABA "VOCABULÁRIO" do painel admin.
+//
+// Cada uma das 461 aulas de vocabulário (4 jornadas × 117 steps, sem
+// repetir tema) é gerada uma vez e fica pronta para todos os alunos.
+// Sem gerar antes, o primeiro aluno que abre cada tema espera cerca de
+// um minuto. Esta aba gera as que faltam, poucas por vez:
+//   - a cada 15 s pede ao servidor para disparar as próximas
+//     (fred-vocab, ação adminWarm), sem passar de 5 ao mesmo tempo;
+//   - a geração só anda com a aba aberta. Ao fechar, as que já
+//     começaram terminam sozinhas e o resto continua ao voltar;
+//   - A1 primeiro, C1 por último.
+// ════════════════════════════════════════════════════════════════
+
+const PARALELO = 5;
+const INTERVALO_MS = 15000;
+
+const ROTULO: Record<EstadoTema, string> = {
+  pronta: 'Pronta', gerando: 'Gerando', parada: 'Travou (mais de 10 min)', erro: 'Deu erro, vai tentar de novo', falhou: 'Falhou 3 vezes', falta: 'Falta',
+};
+
+const mil = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} milhões` : `${Math.round(n / 1000).toLocaleString('pt-BR')} mil`);
+const duracao = (min: number) => (min < 60 ? `${Math.max(1, Math.round(min))} min` : `${Math.floor(min / 60)} h ${Math.round(min % 60)} min`);
+
+const Barra: React.FC<{ valor: number; total: number; altura?: number }> = ({ valor, total, altura = 8 }) => (
+  <div style={{ height: altura, background: 'var(--superficie-2)', borderRadius: 999, overflow: 'hidden' }}>
+    <div style={{ height: '100%', width: `${total ? Math.round((valor / total) * 100) : 0}%`, background: valor >= total ? 'var(--verde)' : 'var(--laranja)', borderRadius: 999, transition: 'width .4s' }} />
+  </div>
+);
+
+const VocabTab: React.FC = () => {
+  const [resumo, setResumo] = useState<VocabAdminResumo | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [rodando, setRodando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [tentando, setTentando] = useState<string | null>(null);
+  const inicio = useRef<{ em: number; prontas: number } | null>(null);
+  const falhasSeguidas = useRef(0);
+  const timer = useRef<number | null>(null);
+  const trava = useRef<any>(null);
+
+  const atualizar = useCallback(async () => {
+    setCarregando(true);
+    try { setResumo(await fredVocabApi.adminStatus()); setAviso(null); }
+    catch (e) { setAviso((e as Error).message); }
+    finally { setCarregando(false); }
+  }, []);
+  useEffect(() => { atualizar(); }, [atualizar]);
+
+  const pendentes = (r: VocabAdminResumo | null) => (r ? r.contagem.falta + r.contagem.erro + r.contagem.parada : 0);
+
+  // Laço da geração: um passo agora e outro a cada 15 s enquanto `rodando`.
+  useEffect(() => {
+    if (!rodando) return;
+    let vivo = true;
+    // Mantém a tela acesa enquanto gera (no celular a aba dorme e o laço para).
+    (navigator as any).wakeLock?.request?.('screen').then((t: any) => { trava.current = t; }).catch(() => {});
+    const passo = async () => {
+      try {
+        const r = await fredVocabApi.adminWarm(PARALELO);
+        if (!vivo) return;
+        falhasSeguidas.current = 0;
+        setResumo(r);
+        setAviso(null);
+        if (!inicio.current) inicio.current = { em: Date.now(), prontas: r.contagem.pronta };
+        if (pendentes(r) === 0 && r.contagem.gerando === 0) {
+          setRodando(false);
+          showToast(r.contagem.falhou ? `Terminou. ${r.contagem.falhou} temas falharam 3 vezes: use "Tentar de novo".` : 'Todas as aulas de vocabulário estão prontas.', r.contagem.falhou ? 'error' : 'success');
+          return;
+        }
+      } catch (e) {
+        if (!vivo) return;
+        falhasSeguidas.current++;
+        setAviso(`Não consegui falar com o servidor (${(e as Error).message}). Tento de novo em 15 s.`);
+        if (falhasSeguidas.current >= 4) { setRodando(false); setAviso('Parei depois de 4 falhas seguidas de conexão. Confira a internet e aperte Continuar.'); return; }
+      }
+      if (vivo) timer.current = window.setTimeout(passo, INTERVALO_MS);
+    };
+    passo();
+    return () => {
+      vivo = false;
+      if (timer.current) window.clearTimeout(timer.current);
+      trava.current?.release?.().catch(() => {});
+      trava.current = null;
+    };
+  }, [rodando]);
+
+  const tentarDeNovo = async (id: string) => {
+    setTentando(id);
+    try { await fredVocabApi.regenerate(id); showToast('Geração pedida de novo. Em cerca de 1 minuto deve ficar pronta.', 'success'); await atualizar(); }
+    catch (e) { showToast((e as Error).message, 'error'); }
+    finally { setTentando(null); }
+  };
+
+  if (!resumo) {
+    return (
+      <Section title="Aulas de vocabulário" icon={<BookA className="w-4 h-4" />}>
+        {aviso
+          ? <div className="py-8 text-center space-y-3"><p className="text-sm text-gray-300">{aviso}</p><button type="button" className="v2-botao" onClick={atualizar}>Tentar de novo</button></div>
+          : <div className="py-10 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-[#f7931e]" /></div>}
+      </Section>
+    );
+  }
+
+  const { contagem: c, porNivel, ordemNiveis, problemas, uso } = resumo;
+  const faltam = pendentes(resumo);
+  const tudoPronto = faltam === 0 && c.gerando === 0;
+
+  // Previsão: ritmo de aulas prontas desde que esta aba começou a gerar.
+  let previsao: string | null = null;
+  if (rodando && inicio.current) {
+    const feitas = c.pronta - inicio.current.prontas;
+    const minutos = (Date.now() - inicio.current.em) / 60000;
+    if (feitas >= 3 && minutos > 1) previsao = `cerca de ${duracao((faltam + c.gerando) / (feitas / minutos))} para terminar`;
+  }
+
+  return (
+    <div className="space-y-6">
+      <Section
+        title="Aulas de vocabulário"
+        icon={<BookA className="w-4 h-4" />}
+        hint={`Cada tema é gerado uma vez e fica pronto para todos os alunos. Gere as que faltam antes do lançamento: assim nenhum aluno espera o minuto da primeira abertura. A geração anda só com esta aba aberta, ${PARALELO} aulas por vez, do A1 ao C1. Se fechar, as que já começaram terminam e o resto continua quando você voltar.`}
+        right={<button type="button" onClick={atualizar} disabled={carregando} className="flex items-center gap-2 text-[11px] font-bold text-gray-300 bg-[#333333] hover:bg-[#3a3a3a] rounded-xl px-3 py-2 disabled:opacity-50">
+          {carregando ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Atualizar
+        </button>}
+      >
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <KpiCard label={`prontas de ${c.total}`} value={String(c.pronta)} icon={<CheckCircle2 className="w-5 h-5" />} showDelta={false} />
+          <KpiCard label="gerando agora" value={String(c.gerando)} icon={<Clock className="w-5 h-5" />} showDelta={false} />
+          <KpiCard label="faltam" value={String(faltam)} icon={<Hourglass className="w-5 h-5" />} showDelta={false} />
+          <KpiCard label="falharam 3 vezes" value={String(c.falhou)} icon={<AlertTriangle className="w-5 h-5" />} showDelta={false} />
+        </div>
+
+        <div className="mt-5 space-y-2">
+          <div className="flex items-baseline justify-between text-sm font-bold">
+            <span>{tudoPronto ? 'Todas as aulas prontas' : `${Math.round((c.pronta / c.total) * 100)}% prontas`}</span>
+            {previsao && <span className="v2-suave" style={{ fontSize: 13 }}>{previsao}</span>}
+          </div>
+          <Barra valor={c.pronta} total={c.total} altura={12} />
+        </div>
+
+        <div className="mt-5" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
+          {ordemNiveis.filter(n => porNivel[n]).map(n => (
+            <div key={n} className="bg-[#222222] rounded-2xl p-3 border border-white/5">
+              <div className="flex items-baseline justify-between mb-2"><b className="text-sm">{n}</b><span className="v2-suave text-xs font-bold tabular-nums">{porNivel[n].prontas}/{porNivel[n].total}</span></div>
+              <Barra valor={porNivel[n].prontas} total={porNivel[n].total} />
+            </div>
+          ))}
+        </div>
+
+        {aviso && <p className="mt-4 text-[13px] font-bold text-yellow-200 bg-yellow-400/10 border border-yellow-400/30 rounded-xl px-3 py-2">{aviso}</p>}
+
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {tudoPronto ? (
+            <p className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--verde)' }}><CheckCircle2 className="w-5 h-5" /> Nada a gerar.</p>
+          ) : rodando ? (
+            <button type="button" className="v2-botao" onClick={() => setRodando(false)}><Pause size={18} /> Pausar</button>
+          ) : (
+            <button type="button" className="v2-botao v2-botao--principal" onClick={() => { inicio.current = null; falhasSeguidas.current = 0; setRodando(true); }}>
+              <Play size={18} /> {c.pronta > 0 ? `Gerar as ${faltam} que faltam` : `Gerar as ${faltam} aulas`}
+            </button>
+          )}
+          {rodando && <span className="flex items-center gap-2 v2-suave text-sm font-bold"><Loader2 className="w-4 h-4 animate-spin" /> Gerando. Deixe esta aba aberta.</span>}
+        </div>
+
+        {uso.aulasComUso > 0 && (
+          <p className="mt-4 v2-suave text-[13px]">
+            Uso de IA nas {uso.aulasComUso} aulas que registraram: {mil(uso.entrada)} tokens de entrada e {mil(uso.saida)} de saída (média de {mil(uso.entrada / uso.aulasComUso)} e {mil(uso.saida / uso.aulasComUso)} por aula).
+          </p>
+        )}
+      </Section>
+
+      {problemas.length > 0 && (
+        <Section title="Temas com problema" icon={<AlertTriangle className="w-4 h-4" />} hint={'"Deu erro" e "Travou" entram de novo sozinhos na próxima rodada da geração. "Falhou 3 vezes" só volta pelo botão Tentar de novo.'}>
+          <div className="divide-y divide-white/5">
+            {problemas.map(p => (
+              <div key={p.id} className="flex items-center gap-3 py-3">
+                <span className="w-10 text-center text-[11px] font-black text-[#f7931e] bg-[#f7931e]/10 rounded-lg py-1">{p.level}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold truncate">{p.theme}</p>
+                  <p className="text-[12px] v2-suave truncate">{ROTULO[p.estado]}{p.tentativas ? ` · ${p.tentativas} tentativa${p.tentativas > 1 ? 's' : ''}` : ''}{p.erro ? ` · ${p.erro}` : ''}</p>
+                </div>
+                <button type="button" disabled={tentando === p.id} onClick={() => tentarDeNovo(p.id)}
+                  className="flex items-center gap-1.5 text-[12px] font-bold text-gray-300 bg-[#333333] hover:bg-[#3a3a3a] rounded-xl px-3 py-2 disabled:opacity-50">
+                  {tentando === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />} Tentar de novo
+                </button>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+    </div>
+  );
+};
+
+export default VocabTab;
