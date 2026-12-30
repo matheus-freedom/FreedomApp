@@ -12,7 +12,7 @@
 // abre) e guardada em fred_vocab/{id}; todos os outros abrem na hora.
 // A Freedom A1 usa as palavras do piloto (lib/vocab-piloto.json), já
 // com figura; a IA escreve só o gancho, as combinações e o quiz.
-// Figura: só das ~170 que existem (lib/vocab-figuras.json). A IA pode
+// Figura: só das que existem (mais de 400) (lib/vocab-figuras.json). A IA pode
 // escolher uma da lista e, se não escolher, a palavra igual ao nome
 // da figura ganha a figura. Palavra abstrata fica sem figura (cartão
 // de texto no app), de propósito.
@@ -102,6 +102,7 @@ O QUE A AULA TEM
   - "ex": uma frase de exemplo em inglês, natural, do nível ${entry.level}, que USE a palavra exatamente como escrita em "en". Frases diferentes entre si.
   - "dica": só quando houver um erro típico de brasileiro, um falso amigo ou uma diferença importante. Uma frase em português. Nos outros casos, string vazia.
   - "img": o id de uma figura da lista abaixo SÓ se ela mostrar exatamente essa palavra. Na dúvida, ou para palavras abstratas, string vazia.
+  - Entre duas palavras igualmente úteis para o tema, prefira a que tem figura na lista: o aluno aprende melhor com a imagem.
 - "combinacoes": de 3 a 6 combinações que caem na conversa com essas palavras ("make a decision", não "do a decision"), cada uma com "en" e "pt". Se o nível for A1, pode ser lista vazia.
 - "falsosAmigos": de 0 a 3 falsos amigos do tema, quando existirem, cada um com "en", "pareceMas" (o que o brasileiro acha que é) e "significa".
 - "finalQuiz": 5 questões de múltipla escolha com 4 opções, sobre as palavras desta aula (significado, uso na frase, combinação certa). "question" e "explanation" em português; as opções podem ser em inglês. Uma única opção certa, sem ambiguidade.

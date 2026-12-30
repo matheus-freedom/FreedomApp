@@ -1,9 +1,64 @@
 [
 {
+"id": "airplane",
+"en": [
+"aeroplane",
+"airplane",
+"plane"
+]
+},
+{
 "id": "alarm_clock",
 "en": [
 "alarm clock",
 "wake up"
+]
+},
+{
+"id": "ambulance",
+"en": [
+"ambulance"
+]
+},
+{
+"id": "angry",
+"en": [
+"angry",
+"annoyed",
+"furious",
+"mad"
+]
+},
+{
+"id": "apartment",
+"en": [
+"apartment",
+"apartment building",
+"flat",
+"for rent",
+"rent"
+]
+},
+{
+"id": "arm",
+"en": [
+"arm",
+"arms"
+]
+},
+{
+"id": "armchair",
+"en": [
+"armchair"
+]
+},
+{
+"id": "atm",
+"en": [
+"atm",
+"cash machine",
+"cash point",
+"cashpoint"
 ]
 },
 {
@@ -13,15 +68,57 @@
 ]
 },
 {
+"id": "avocado",
+"en": [
+"avocado"
+]
+},
+{
 "id": "bakery",
 "en": [
 "bakery"
 ]
 },
 {
+"id": "balloons",
+"en": [
+"balloon",
+"balloons"
+]
+},
+{
+"id": "bandage",
+"en": [
+"band-aid",
+"bandage",
+"plaster"
+]
+},
+{
 "id": "bank",
 "en": [
 "bank"
+]
+},
+{
+"id": "banknote",
+"en": [
+"banknote",
+"cash",
+"money",
+"note"
+]
+},
+{
+"id": "basketball",
+"en": [
+"basketball"
+]
+},
+{
+"id": "battery",
+"en": [
+"battery"
 ]
 },
 {
@@ -32,6 +129,88 @@
 ]
 },
 {
+"id": "belt",
+"en": [
+"belt"
+]
+},
+{
+"id": "bicycle",
+"en": [
+"bicycle",
+"cycling"
+]
+},
+{
+"id": "binoculars",
+"en": [
+"binoculars"
+]
+},
+{
+"id": "board_game",
+"en": [
+"board game",
+"board games"
+]
+},
+{
+"id": "boarding_pass",
+"en": [
+"boarding card",
+"boarding pass",
+"plane ticket"
+]
+},
+{
+"id": "books",
+"en": [
+"books",
+"literature",
+"novels",
+"reading"
+]
+},
+{
+"id": "bookshelf",
+"en": [
+"bookcase",
+"bookshelf",
+"shelf",
+"shelves"
+]
+},
+{
+"id": "boots",
+"en": [
+"boot",
+"boots"
+]
+},
+{
+"id": "bored",
+"en": [
+"bored"
+]
+},
+{
+"id": "bottle",
+"en": [
+"bottle"
+]
+},
+{
+"id": "boxes",
+"en": [
+"boxes",
+"package",
+"parcel",
+"stock",
+"supplies",
+"warehouse"
+]
+},
+{
 "id": "breakfast",
 "en": [
 "breakfast",
@@ -39,9 +218,61 @@
 ]
 },
 {
+"id": "bridge",
+"en": [
+"bridge"
+]
+},
+{
+"id": "briefcase",
+"en": [
+"briefcase"
+]
+},
+{
+"id": "broom",
+"en": [
+"broom"
+]
+},
+{
+"id": "bunk_bed",
+"en": [
+"bunk bed",
+"dorm",
+"dormitory",
+"hostel"
+]
+},
+{
 "id": "bus_stop",
 "en": [
 "bus stop"
+]
+},
+{
+"id": "business_card",
+"en": [
+"business card"
+]
+},
+{
+"id": "butterfly",
+"en": [
+"butterfly"
+]
+},
+{
+"id": "cactus",
+"en": [
+"cactus",
+"desert"
+]
+},
+{
+"id": "calculator",
+"en": [
+"calculator"
 ]
 },
 {
@@ -60,6 +291,55 @@
 ]
 },
 {
+"id": "campfire",
+"en": [
+"bonfire",
+"campfire"
+]
+},
+{
+"id": "candles",
+"en": [
+"candle",
+"candles"
+]
+},
+{
+"id": "car_key",
+"en": [
+"car key",
+"car keys"
+]
+},
+{
+"id": "cash_register",
+"en": [
+"cash register",
+"checkout",
+"till"
+]
+},
+{
+"id": "castle",
+"en": [
+"castle"
+]
+},
+{
+"id": "cereal",
+"en": [
+"cereal",
+"cereal bowl"
+]
+},
+{
+"id": "charger",
+"en": [
+"charger",
+"phone charger"
+]
+},
+{
 "id": "chef",
 "en": [
 "chef"
@@ -73,10 +353,46 @@
 ]
 },
 {
+"id": "chocolate_bar",
+"en": [
+"chocolate",
+"chocolate bar"
+]
+},
+{
+"id": "christmas_tree",
+"en": [
+"christmas",
+"christmas tree"
+]
+},
+{
 "id": "cinema",
 "en": [
 "cinema",
 "movie theater"
+]
+},
+{
+"id": "clapperboard",
+"en": [
+"clapperboard",
+"film",
+"movie"
+]
+},
+{
+"id": "clipboard",
+"en": [
+"clipboard"
+]
+},
+{
+"id": "coat",
+"en": [
+"coat",
+"overcoat",
+"winter coat"
 ]
 },
 {
@@ -86,9 +402,86 @@
 ]
 },
 {
+"id": "coffee_mug",
+"en": [
+"coffee mug",
+"cup",
+"cup of coffee",
+"mug"
+]
+},
+{
+"id": "coins",
+"en": [
+"change",
+"coin",
+"coins"
+]
+},
+{
+"id": "compass",
+"en": [
+"compass"
+]
+},
+{
+"id": "computer_monitor",
+"en": [
+"computer",
+"computer monitor",
+"monitor",
+"screen"
+]
+},
+{
+"id": "computer_mouse",
+"en": [
+"computer mouse"
+]
+},
+{
+"id": "contract",
+"en": [
+"contract",
+"sign a contract",
+"signature"
+]
+},
+{
+"id": "cough_syrup",
+"en": [
+"cough medicine",
+"cough syrup",
+"syrup"
+]
+},
+{
 "id": "cousin",
 "en": [
 "cousin"
+]
+},
+{
+"id": "credit_card",
+"en": [
+"bank card",
+"card",
+"credit card",
+"debit card"
+]
+},
+{
+"id": "cupcake",
+"en": [
+"cupcake",
+"cupcakes"
+]
+},
+{
+"id": "curtains",
+"en": [
+"curtain",
+"curtains"
 ]
 },
 {
@@ -98,9 +491,99 @@
 ]
 },
 {
+"id": "delivery_truck",
+"en": [
+"delivery",
+"delivery truck",
+"shipping",
+"van"
+]
+},
+{
+"id": "desk_phone",
+"en": [
+"desk phone",
+"landline",
+"office phone",
+"telephone"
+]
+},
+{
+"id": "dice",
+"en": [
+"dice",
+"die"
+]
+},
+{
 "id": "doctor",
 "en": [
 "doctor"
+]
+},
+{
+"id": "document",
+"en": [
+"document",
+"form",
+"paper",
+"report"
+]
+},
+{
+"id": "dolphin",
+"en": [
+"dolphin"
+]
+},
+{
+"id": "donut",
+"en": [
+"donut",
+"donuts",
+"doughnut"
+]
+},
+{
+"id": "door_sign",
+"en": [
+"do not disturb",
+"door sign"
+]
+},
+{
+"id": "drum",
+"en": [
+"drum",
+"drums"
+]
+},
+{
+"id": "dumbbell",
+"en": [
+"dumbbell",
+"go to the gym"
+]
+},
+{
+"id": "ear",
+"en": [
+"ear",
+"ears"
+]
+},
+{
+"id": "easter_egg",
+"en": [
+"easter",
+"easter egg"
+]
+},
+{
+"id": "elevator",
+"en": [
+"elevator",
+"lift"
 ]
 },
 {
@@ -110,9 +593,78 @@
 ]
 },
 {
+"id": "envelope",
+"en": [
+"envelope",
+"mail"
+]
+},
+{
+"id": "excited",
+"en": [
+"excited",
+"thrilled"
+]
+},
+{
+"id": "eye",
+"en": [
+"eye",
+"eyes"
+]
+},
+{
+"id": "factory",
+"en": [
+"factory",
+"manufacturing",
+"production"
+]
+},
+{
+"id": "farm_barn",
+"en": [
+"barn",
+"farm",
+"farm barn"
+]
+},
+{
 "id": "farmer",
 "en": [
 "farmer"
+]
+},
+{
+"id": "faucet",
+"en": [
+"dripping",
+"faucet",
+"leak",
+"leaking",
+"plumber",
+"tap"
+]
+},
+{
+"id": "ferris_wheel",
+"en": [
+"big wheel",
+"ferris wheel"
+]
+},
+{
+"id": "filing_cabinet",
+"en": [
+"file cabinet",
+"filing cabinet"
+]
+},
+{
+"id": "fire_truck",
+"en": [
+"fire engine",
+"fire truck"
 ]
 },
 {
@@ -122,10 +674,71 @@
 ]
 },
 {
+"id": "fireworks",
+"en": [
+"firework",
+"fireworks",
+"new year"
+]
+},
+{
+"id": "first_aid_kit",
+"en": [
+"first aid kit",
+"first-aid kit"
+]
+},
+{
+"id": "flashlight",
+"en": [
+"flashlight",
+"torch"
+]
+},
+{
 "id": "fog",
 "en": [
 "fog",
 "foggy"
+]
+},
+{
+"id": "folder",
+"en": [
+"file",
+"folder",
+"paper folder"
+]
+},
+{
+"id": "food_truck",
+"en": [
+"food truck",
+"street food"
+]
+},
+{
+"id": "foot",
+"en": [
+"feet",
+"foot"
+]
+},
+{
+"id": "fork_knife",
+"en": [
+"cutlery",
+"fork",
+"fork knife",
+"knife"
+]
+},
+{
+"id": "french_fries",
+"en": [
+"chips",
+"french fries",
+"fries"
 ]
 },
 {
@@ -143,10 +756,210 @@
 ]
 },
 {
+"id": "game_controller",
+"en": [
+"controller",
+"game controller",
+"gamepad",
+"joystick",
+"play video games",
+"video game",
+"video games"
+]
+},
+{
+"id": "gas_pump",
+"en": [
+"fuel",
+"gas",
+"gas pump",
+"petrol"
+]
+},
+{
+"id": "gas_station",
+"en": [
+"gas station",
+"petrol station"
+]
+},
+{
+"id": "gift_box",
+"en": [
+"gift",
+"gift box",
+"present"
+]
+},
+{
+"id": "giraffe",
+"en": [
+"giraffe"
+]
+},
+{
+"id": "glass_of_water",
+"en": [
+"glass",
+"glass of water"
+]
+},
+{
+"id": "globe",
+"en": [
+"globe",
+"world"
+]
+},
+{
+"id": "gloves",
+"en": [
+"glove",
+"gloves"
+]
+},
+{
+"id": "glue_stick",
+"en": [
+"glue",
+"glue stick"
+]
+},
+{
+"id": "goggles",
+"en": [
+"goggles",
+"swim",
+"swimming goggles"
+]
+},
+{
+"id": "goldfish",
+"en": [
+"fish bowl",
+"fishbowl",
+"goldfish"
+]
+},
+{
+"id": "grapes",
+"en": [
+"grape",
+"grapes"
+]
+},
+{
+"id": "growth_chart",
+"en": [
+"chart",
+"graph",
+"growth",
+"growth chart",
+"increase",
+"sales figures"
+]
+},
+{
+"id": "guitar",
+"en": [
+"acoustic guitar",
+"guitar",
+"play the guitar"
+]
+},
+{
+"id": "hair_salon",
+"en": [
+"barber",
+"hair salon",
+"hairdresser",
+"salon"
+]
+},
+{
+"id": "hamburger",
+"en": [
+"hamburger"
+]
+},
+{
+"id": "hammer",
+"en": [
+"hammer"
+]
+},
+{
+"id": "hamster",
+"en": [
+"hamster"
+]
+},
+{
+"id": "hand",
+"en": [
+"hand",
+"hands"
+]
+},
+{
+"id": "handshake",
+"en": [
+"agreement",
+"deal",
+"handshake",
+"nice to meet you",
+"shake hands"
+]
+},
+{
 "id": "hanger",
 "en": [
 "get dressed",
 "hanger"
+]
+},
+{
+"id": "happy",
+"en": [
+"cheerful",
+"glad",
+"happy"
+]
+},
+{
+"id": "head",
+"en": [
+"head"
+]
+},
+{
+"id": "headphones",
+"en": [
+"headphones"
+]
+},
+{
+"id": "headset",
+"en": [
+"call center",
+"call centre",
+"customer service",
+"headset"
+]
+},
+{
+"id": "helmet",
+"en": [
+"helmet"
+]
+},
+{
+"id": "hiking_backpack",
+"en": [
+"backpacking",
+"hiking",
+"hiking backpack",
+"rucksack"
 ]
 },
 {
@@ -156,9 +969,26 @@
 ]
 },
 {
+"id": "hot_dog",
+"en": [
+"hot dog",
+"hot dogs",
+"hotdog"
+]
+},
+{
 "id": "hotel",
 "en": [
 "hotel"
+]
+},
+{
+"id": "house_key",
+"en": [
+"house key",
+"house keys",
+"keyring",
+"keys"
 ]
 },
 {
@@ -183,6 +1013,46 @@
 "id": "icone:maleta",
 "en": [
 "go to work"
+]
+},
+{
+"id": "iron",
+"en": [
+"iron",
+"ironing"
+]
+},
+{
+"id": "jeans",
+"en": [
+"jeans"
+]
+},
+{
+"id": "jump_rope",
+"en": [
+"jump rope",
+"skipping rope"
+]
+},
+{
+"id": "kangaroo",
+"en": [
+"kangaroo"
+]
+},
+{
+"id": "key_card",
+"en": [
+"key card",
+"keycard",
+"room key"
+]
+},
+{
+"id": "keyboard",
+"en": [
+"keyboard"
 ]
 },
 {
@@ -824,9 +1694,96 @@
 ]
 },
 {
+"id": "ladder",
+"en": [
+"ladder"
+]
+},
+{
+"id": "lake",
+"en": [
+"lake"
+]
+},
+{
+"id": "lantern",
+"en": [
+"camping",
+"lantern"
+]
+},
+{
+"id": "laptop",
+"en": [
+"laptop",
+"laptop computer"
+]
+},
+{
+"id": "laundry_basket",
+"en": [
+"do the laundry",
+"laundry",
+"laundry basket"
+]
+},
+{
+"id": "leaf",
+"en": [
+"leaf",
+"leaves"
+]
+},
+{
+"id": "leg",
+"en": [
+"leg",
+"legs"
+]
+},
+{
+"id": "lemon",
+"en": [
+"lemon",
+"lemons"
+]
+},
+{
 "id": "library",
 "en": [
 "library"
+]
+},
+{
+"id": "light_bulb",
+"en": [
+"bulb",
+"idea",
+"light bulb",
+"lightbulb"
+]
+},
+{
+"id": "lighthouse",
+"en": [
+"lighthouse"
+]
+},
+{
+"id": "lightning",
+"en": [
+"lightning",
+"lightning bolt",
+"thunder",
+"thunderstorm"
+]
+},
+{
+"id": "luggage_cart",
+"en": [
+"luggage cart",
+"luggage trolley",
+"porter"
 ]
 },
 {
@@ -838,10 +1795,55 @@
 ]
 },
 {
+"id": "lunchbox",
+"en": [
+"lunch box",
+"lunchbox"
+]
+},
+{
+"id": "mail_carrier",
+"en": [
+"mail carrier",
+"mailman",
+"postman"
+]
+},
+{
+"id": "map",
+"en": [
+"city map",
+"map",
+"road map"
+]
+},
+{
 "id": "maple_leaf",
 "en": [
 "autumn",
 "maple leaf"
+]
+},
+{
+"id": "market_stall",
+"en": [
+"market",
+"market stall",
+"stall",
+"street market"
+]
+},
+{
+"id": "mechanic",
+"en": [
+"mechanic"
+]
+},
+{
+"id": "medal",
+"en": [
+"gold medal",
+"medal"
 ]
 },
 {
@@ -851,15 +1853,169 @@
 ]
 },
 {
+"id": "meeting_table",
+"en": [
+"boardroom",
+"conference room",
+"meeting",
+"meeting room",
+"meeting table"
+]
+},
+{
+"id": "megaphone",
+"en": [
+"advertising",
+"announcement",
+"marketing",
+"megaphone"
+]
+},
+{
+"id": "menu",
+"en": [
+"menu"
+]
+},
+{
+"id": "microphone",
+"en": [
+"mic",
+"microphone"
+]
+},
+{
+"id": "microscope",
+"en": [
+"microscope"
+]
+},
+{
+"id": "microwave",
+"en": [
+"microwave",
+"microwave oven"
+]
+},
+{
 "id": "mirror",
 "en": [
 "mirror"
 ]
 },
 {
+"id": "money_bag",
+"en": [
+"budget",
+"money bag",
+"profit",
+"revenue"
+]
+},
+{
+"id": "mop_bucket",
+"en": [
+"mop",
+"mop bucket"
+]
+},
+{
+"id": "mountain",
+"en": [
+"mountain"
+]
+},
+{
+"id": "mouth",
+"en": [
+"lips",
+"mouth",
+"smile"
+]
+},
+{
+"id": "movie_ticket",
+"en": [
+"cinema ticket",
+"movie ticket"
+]
+},
+{
+"id": "moving_box",
+"en": [
+"move house",
+"move in",
+"move out",
+"moving",
+"moving box"
+]
+},
+{
 "id": "museum",
 "en": [
 "museum"
+]
+},
+{
+"id": "mushroom",
+"en": [
+"mushroom"
+]
+},
+{
+"id": "name_badge",
+"en": [
+"badge",
+"lanyard",
+"my name is",
+"name badge",
+"name tag"
+]
+},
+{
+"id": "napkin",
+"en": [
+"napkin"
+]
+},
+{
+"id": "nervous",
+"en": [
+"anxious",
+"nervous",
+"worried"
+]
+},
+{
+"id": "news_tv",
+"en": [
+"news",
+"news tv",
+"television news",
+"the news",
+"tv news"
+]
+},
+{
+"id": "newspaper",
+"en": [
+"newspaper",
+"newspapers",
+"press"
+]
+},
+{
+"id": "noodles",
+"en": [
+"noodle",
+"noodles",
+"ramen"
+]
+},
+{
+"id": "nose",
+"en": [
+"nose"
 ]
 },
 {
@@ -876,10 +2032,85 @@
 ]
 },
 {
+"id": "onion",
+"en": [
+"onion",
+"onions"
+]
+},
+{
+"id": "orange_juice",
+"en": [
+"fruit juice",
+"orange juice"
+]
+},
+{
+"id": "oven",
+"en": [
+"cooker",
+"oven"
+]
+},
+{
+"id": "owl",
+"en": [
+"owl"
+]
+},
+{
+"id": "padlock",
+"en": [
+"lock",
+"padlock",
+"password"
+]
+},
+{
+"id": "paint_roller",
+"en": [
+"decorate",
+"decorating",
+"paint roller",
+"paint the wall"
+]
+},
+{
+"id": "painter",
+"en": [
+"artist",
+"paint",
+"painter",
+"painting"
+]
+},
+{
+"id": "pajamas",
+"en": [
+"pajamas",
+"pjs",
+"pyjamas"
+]
+},
+{
 "id": "palette",
 "en": [
 "paint",
 "palette"
+]
+},
+{
+"id": "pancakes",
+"en": [
+"pancakes"
+]
+},
+{
+"id": "paper_clip",
+"en": [
+"clip",
+"paper clip",
+"paperclip"
 ]
 },
 {
@@ -895,9 +2126,129 @@
 ]
 },
 {
+"id": "parrot",
+"en": [
+"parrot"
+]
+},
+{
+"id": "party_hat",
+"en": [
+"party",
+"party hat"
+]
+},
+{
+"id": "passport",
+"en": [
+"passport"
+]
+},
+{
+"id": "pasta",
+"en": [
+"pasta"
+]
+},
+{
+"id": "pencil_sharpener",
+"en": [
+"pencil sharpener",
+"sharpener"
+]
+},
+{
+"id": "penguin",
+"en": [
+"penguin"
+]
+},
+{
 "id": "pharmacy",
 "en": [
 "pharmacy"
+]
+},
+{
+"id": "photographer",
+"en": [
+"photographer",
+"photography"
+]
+},
+{
+"id": "piano",
+"en": [
+"piano"
+]
+},
+{
+"id": "picnic_basket",
+"en": [
+"picnic",
+"picnic basket"
+]
+},
+{
+"id": "piggy_bank",
+"en": [
+"piggy bank",
+"savings"
+]
+},
+{
+"id": "pillow",
+"en": [
+"pillow",
+"pillows"
+]
+},
+{
+"id": "pills",
+"en": [
+"painkiller",
+"pill",
+"pills",
+"tablets"
+]
+},
+{
+"id": "pilot",
+"en": [
+"airline pilot",
+"pilot"
+]
+},
+{
+"id": "pineapple",
+"en": [
+"pineapple"
+]
+},
+{
+"id": "plane_seat",
+"en": [
+"aisle seat",
+"plane seat",
+"seat",
+"seat belt",
+"seatbelt",
+"window seat"
+]
+},
+{
+"id": "playground_slide",
+"en": [
+"playground",
+"playground slide",
+"slide"
+]
+},
+{
+"id": "police_car",
+"en": [
+"police",
+"police car"
 ]
 },
 {
@@ -907,9 +2258,167 @@
 ]
 },
 {
+"id": "popcorn",
+"en": [
+"popcorn",
+"watch movies"
+]
+},
+{
+"id": "post_office",
+"en": [
+"post office"
+]
+},
+{
+"id": "postcard",
+"en": [
+"postcard"
+]
+},
+{
+"id": "potato",
+"en": [
+"potato",
+"potatoes"
+]
+},
+{
+"id": "potted_plant",
+"en": [
+"houseplant",
+"plant",
+"pot plant",
+"potted plant"
+]
+},
+{
+"id": "presentation",
+"en": [
+"presentation",
+"projector",
+"slides"
+]
+},
+{
+"id": "price_tag",
+"en": [
+"label",
+"price",
+"price tag",
+"tag"
+]
+},
+{
+"id": "printer",
+"en": [
+"printer"
+]
+},
+{
+"id": "programmer",
+"en": [
+"coding",
+"developer",
+"programmer",
+"software developer"
+]
+},
+{
+"id": "radio",
+"en": [
+"radio"
+]
+},
+{
+"id": "receipt",
+"en": [
+"receipt",
+"till receipt"
+]
+},
+{
+"id": "reception_desk",
+"en": [
+"check in",
+"check-in",
+"front desk",
+"reception",
+"reception desk",
+"receptionist"
+]
+},
+{
+"id": "recording",
+"en": [
+"filming",
+"record a video",
+"recording",
+"vlog"
+]
+},
+{
+"id": "recycling_bin",
+"en": [
+"recycle",
+"recycling",
+"recycling bin"
+]
+},
+{
 "id": "restaurant",
 "en": [
 "restaurant"
+]
+},
+{
+"id": "river",
+"en": [
+"river"
+]
+},
+{
+"id": "road_sign",
+"en": [
+"road sign",
+"street sign"
+]
+},
+{
+"id": "rocket",
+"en": [
+"launch",
+"rocket",
+"start-up",
+"startup"
+]
+},
+{
+"id": "roller_coaster",
+"en": [
+"amusement park",
+"roller coaster",
+"theme park"
+]
+},
+{
+"id": "room_service",
+"en": [
+"room service"
+]
+},
+{
+"id": "rug",
+"en": [
+"carpet",
+"rug"
+]
+},
+{
+"id": "sad",
+"en": [
+"sad",
+"unhappy"
 ]
 },
 {
@@ -919,9 +2428,105 @@
 ]
 },
 {
+"id": "sandwich",
+"en": [
+"sandwich"
+]
+},
+{
+"id": "scared",
+"en": [
+"afraid",
+"frightened",
+"scared"
+]
+},
+{
+"id": "scarf",
+"en": [
+"scarf"
+]
+},
+{
 "id": "school",
 "en": [
 "school"
+]
+},
+{
+"id": "school_bus",
+"en": [
+"school bus"
+]
+},
+{
+"id": "scientist",
+"en": [
+"lab",
+"laboratory",
+"science",
+"scientist"
+]
+},
+{
+"id": "scooter",
+"en": [
+"scooter"
+]
+},
+{
+"id": "screwdriver",
+"en": [
+"screwdriver"
+]
+},
+{
+"id": "security_gate",
+"en": [
+"airport security",
+"metal detector",
+"security check",
+"security gate"
+]
+},
+{
+"id": "service_bell",
+"en": [
+"bell",
+"service bell"
+]
+},
+{
+"id": "ship",
+"en": [
+"cruise ship",
+"ferry",
+"ship"
+]
+},
+{
+"id": "shopping_bag",
+"en": [
+"bag of shopping",
+"shopping bag"
+]
+},
+{
+"id": "shopping_cart",
+"en": [
+"cart",
+"shopping cart",
+"shopping trolley",
+"trolley"
+]
+},
+{
+"id": "shopping_mall",
+"en": [
+"mall",
+"shopping center",
+"shopping centre",
+"shopping mall"
 ]
 },
 {
@@ -932,10 +2537,106 @@
 ]
 },
 {
+"id": "singer",
+"en": [
+"sing",
+"singer",
+"singing"
+]
+},
+{
+"id": "sink",
+"en": [
+"sink",
+"washbasin"
+]
+},
+{
+"id": "skateboard",
+"en": [
+"skateboard"
+]
+},
+{
+"id": "sleeping_bag",
+"en": [
+"sleeping bag"
+]
+},
+{
+"id": "smartphone",
+"en": [
+"cell phone",
+"cellphone",
+"mobile",
+"mobile phone",
+"phone",
+"smartphone"
+]
+},
+{
+"id": "smartwatch",
+"en": [
+"smart watch",
+"smartwatch"
+]
+},
+{
+"id": "sneakers",
+"en": [
+"foot",
+"on foot",
+"running shoes",
+"sneakers",
+"tennis shoes",
+"trainers"
+]
+},
+{
+"id": "snow_globe",
+"en": [
+"snow globe",
+"souvenir"
+]
+},
+{
+"id": "snowflake",
+"en": [
+"freezing",
+"snowflake"
+]
+},
+{
 "id": "snowman",
 "en": [
 "snowman",
 "winter"
+]
+},
+{
+"id": "soccer_ball",
+"en": [
+"football",
+"soccer",
+"soccer ball"
+]
+},
+{
+"id": "social_media",
+"en": [
+"followers",
+"likes",
+"social media",
+"social network",
+"social networks"
+]
+},
+{
+"id": "soda_can",
+"en": [
+"soda",
+"soda can",
+"soft drink"
 ]
 },
 {
@@ -945,9 +2646,70 @@
 ]
 },
 {
+"id": "soup",
+"en": [
+"soup"
+]
+},
+{
+"id": "sponge",
+"en": [
+"do the dishes",
+"sponge",
+"wash the dishes"
+]
+},
+{
+"id": "spoon",
+"en": [
+"spoon"
+]
+},
+{
+"id": "stadium",
+"en": [
+"arena",
+"stadium"
+]
+},
+{
 "id": "stairs",
 "en": [
 "stairs"
+]
+},
+{
+"id": "stapler",
+"en": [
+"stapler"
+]
+},
+{
+"id": "statue",
+"en": [
+"monument",
+"sculpture",
+"statue"
+]
+},
+{
+"id": "steak",
+"en": [
+"steak"
+]
+},
+{
+"id": "stethoscope",
+"en": [
+"stethoscope"
+]
+},
+{
+"id": "sticky_notes",
+"en": [
+"post-it",
+"sticky note",
+"sticky notes"
 ]
 },
 {
@@ -965,6 +2727,13 @@
 ]
 },
 {
+"id": "strawberry",
+"en": [
+"strawberries",
+"strawberry"
+]
+},
+{
 "id": "student",
 "en": [
 "student"
@@ -977,9 +2746,111 @@
 ]
 },
 {
+"id": "suitcase",
+"en": [
+"baggage",
+"luggage",
+"suitcase"
+]
+},
+{
+"id": "sunglasses",
+"en": [
+"shades",
+"sunglasses"
+]
+},
+{
+"id": "sunscreen",
+"en": [
+"sun cream",
+"sunblock",
+"sunscreen"
+]
+},
+{
+"id": "superhero",
+"en": [
+"cape",
+"hero",
+"mask",
+"superhero",
+"superheroes"
+]
+},
+{
 "id": "supermarket",
 "en": [
 "supermarket"
+]
+},
+{
+"id": "surprised",
+"en": [
+"amazed",
+"shocked",
+"surprised"
+]
+},
+{
+"id": "sushi",
+"en": [
+"sushi"
+]
+},
+{
+"id": "sweater",
+"en": [
+"jumper",
+"pullover",
+"sweater"
+]
+},
+{
+"id": "swimsuit",
+"en": [
+"bathing suit",
+"swim shorts",
+"swimming trunks",
+"swimsuit",
+"swimwear"
+]
+},
+{
+"id": "swing",
+"en": [
+"swing",
+"swings"
+]
+},
+{
+"id": "syringe",
+"en": [
+"injection",
+"syringe",
+"vaccine"
+]
+},
+{
+"id": "tablet",
+"en": [
+"tablet"
+]
+},
+{
+"id": "taco",
+"en": [
+"taco",
+"tacos"
+]
+},
+{
+"id": "target",
+"en": [
+"aim",
+"goal",
+"objective",
+"target"
 ]
 },
 {
@@ -1001,6 +2872,18 @@
 ]
 },
 {
+"id": "tennis_racket",
+"en": [
+"tennis racket"
+]
+},
+{
+"id": "tent",
+"en": [
+"tent"
+]
+},
+{
 "id": "thermometer_cold",
 "en": [
 "cold",
@@ -1016,11 +2899,157 @@
 ]
 },
 {
+"id": "ticket_office",
+"en": [
+"box office",
+"ticket booth",
+"ticket office"
+]
+},
+{
+"id": "tie",
+"en": [
+"necktie",
+"tie"
+]
+},
+{
+"id": "tiger",
+"en": [
+"tiger"
+]
+},
+{
+"id": "tired",
+"en": [
+"exhausted",
+"sleepy",
+"tired"
+]
+},
+{
+"id": "toast",
+"en": [
+"toast"
+]
+},
+{
+"id": "toilet",
+"en": [
+"loo",
+"restroom",
+"toilet"
+]
+},
+{
+"id": "tomato",
+"en": [
+"tomato",
+"tomatoes"
+]
+},
+{
+"id": "toolbox",
+"en": [
+"tool kit",
+"toolbox",
+"toolkit",
+"tools"
+]
+},
+{
+"id": "tooth",
+"en": [
+"dentist",
+"tooth",
+"toothache"
+]
+},
+{
 "id": "toothbrush",
 "en": [
 "brush your teeth",
 "teeth",
 "toothbrush"
+]
+},
+{
+"id": "tour_bus",
+"en": [
+"double-decker",
+"sightseeing bus",
+"tour bus"
+]
+},
+{
+"id": "tour_guide",
+"en": [
+"guide",
+"guided tour",
+"tour guide"
+]
+},
+{
+"id": "towel",
+"en": [
+"beach towel",
+"towel"
+]
+},
+{
+"id": "tractor",
+"en": [
+"tractor"
+]
+},
+{
+"id": "traffic_light",
+"en": [
+"traffic light",
+"traffic lights"
+]
+},
+{
+"id": "train_station",
+"en": [
+"railway station",
+"station",
+"train station"
+]
+},
+{
+"id": "trash_bag",
+"en": [
+"garbage bag",
+"rubbish",
+"take out the trash",
+"trash bag"
+]
+},
+{
+"id": "trash_can",
+"en": [
+"bin",
+"garbage can",
+"rubbish bin",
+"trash",
+"trash can",
+"wastebasket"
+]
+},
+{
+"id": "trophy",
+"en": [
+"prize",
+"trophy"
+]
+},
+{
+"id": "turtle",
+"en": [
+"sea turtle",
+"tortoise",
+"turtle"
 ]
 },
 {
@@ -1036,9 +3065,104 @@
 ]
 },
 {
+"id": "usb_stick",
+"en": [
+"flash drive",
+"pen drive",
+"usb",
+"usb stick"
+]
+},
+{
+"id": "vacuum_cleaner",
+"en": [
+"hoover",
+"vacuum",
+"vacuum cleaner"
+]
+},
+{
+"id": "vet",
+"en": [
+"vet",
+"veterinarian"
+]
+},
+{
+"id": "video_call",
+"en": [
+"online meeting",
+"video call",
+"video conference"
+]
+},
+{
+"id": "violin",
+"en": [
+"violin"
+]
+},
+{
 "id": "waiter",
 "en": [
 "waiter"
+]
+},
+{
+"id": "wallet",
+"en": [
+"purse",
+"wallet"
+]
+},
+{
+"id": "wardrobe",
+"en": [
+"closet",
+"cupboard",
+"wardrobe"
+]
+},
+{
+"id": "washing_machine",
+"en": [
+"washing machine"
+]
+},
+{
+"id": "waterfall",
+"en": [
+"waterfall"
+]
+},
+{
+"id": "watering_can",
+"en": [
+"watering can"
+]
+},
+{
+"id": "watermelon",
+"en": [
+"watermelon"
+]
+},
+{
+"id": "wheelchair",
+"en": [
+"wheelchair"
+]
+},
+{
+"id": "whistle",
+"en": [
+"whistle"
+]
+},
+{
+"id": "whiteboard",
+"en": [
+"whiteboard"
 ]
 },
 {
@@ -1048,10 +3172,41 @@
 ]
 },
 {
+"id": "wifi_router",
+"en": [
+"internet",
+"router",
+"wi-fi",
+"wifi",
+"wifi router"
+]
+},
+{
+"id": "wind",
+"en": [
+"wind",
+"windy"
+]
+},
+{
 "id": "windsock",
 "en": [
 "windsock",
 "windy"
+]
+},
+{
+"id": "yo_yo",
+"en": [
+"yo yo",
+"yo-yo",
+"yoyo"
+]
+},
+{
+"id": "zebra",
+"en": [
+"zebra"
 ]
 }
 ]
