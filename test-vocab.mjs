@@ -269,6 +269,36 @@ console.log('\n== Geração antecipada (painel admin) ==');
   check('Máximo limitado a 8 ao mesmo tempo', r.body.disparadas.length === 6 && r.body.contagem.gerando === 8, JSON.stringify(r.body.contagem));
 }
 
+console.log('\n== Geração antecipada no servidor (correntes) ==');
+{
+  const aq = require('./netlify/functions/lib/vocab-aquecer.js');
+  const warm = require('./netlify/functions/lib/vocab-warm.js');
+  DB = makeDb({ users: { adm: { username: 'admin', isAdmin: true, gamification: { xp: 0 } } } });
+  AUTH = makeAuth();
+  disparos.length = 0;
+  let r = await call('adminWarm', { max: 3 }, 'adm');
+  check('Ligar: grava ativo e dispara 3', r.body.ativo === true && DB._data.fred_vocab_meta.aquecimento.ativo === true && disparos.length === 3);
+  r = await call('adminStatus', {}, 'adm');
+  check('Status mostra que está ligada', r.body.ativo === true && r.body.contagem.gerando === 3);
+  // Uma aula termina: a corrente dispara a próxima
+  const primeira = r.body && Object.keys(DB._data.fred_vocab)[0];
+  DB._data.fred_vocab[primeira].status = 'ready';
+  disparos.length = 0;
+  let d = await aq.continuarAquecimento(DB, 'https://deploy-preview-16--webfreedom.netlify.app');
+  check('Corrente: uma pronta, dispara mais uma (volta a 3 gerando)', d.length === 1 && disparos.length === 1 && disparos[0].url.startsWith('https://deploy-preview-16--'), JSON.stringify(d));
+  r = await call('adminWarm', { ligar: false }, 'adm');
+  check('Pausar: ativo false e nada disparado', r.body.ativo === false && DB._data.fred_vocab_meta.aquecimento.ativo === false && r.body.disparadas.length === 0);
+  disparos.length = 0;
+  d = await aq.continuarAquecimento(DB, 'https://x--webfreedom.netlify.app');
+  check('Pausada: a corrente para', d.length === 0 && disparos.length === 0);
+  // Tudo pronto: a última corrente desliga sozinha
+  DB._data.fred_vocab = {};
+  for (const e of warm.CATALOGO_EM_ORDEM) DB._data.fred_vocab[e.id] = { status: 'ready' };
+  DB._data.fred_vocab_meta.aquecimento.ativo = true;
+  d = await aq.continuarAquecimento(DB, 'https://x--webfreedom.netlify.app');
+  check('Nada a gerar: a corrente desliga o ativo', d.length === 0 && DB._data.fred_vocab_meta.aquecimento.ativo === false && DB._data.fred_vocab_meta.aquecimento.terminadoEm > 0);
+}
+
 console.error = errosOriginais;
 console.log(`\n${pass} passaram, ${fail} falharam`);
 process.exit(fail ? 1 : 0);

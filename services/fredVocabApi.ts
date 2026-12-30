@@ -31,6 +31,7 @@ export interface VocabAdminResumo {
   problemas: { id: string; level: string; theme: string; estado: EstadoTema; tentativas: number; erro: string | null }[];
   uso: { entrada: number; saida: number; aulasComUso: number };
   disparadas?: string[];
+  ativo?: boolean;
 }
 
 const call = async <T = any>(payload: Record<string, unknown>): Promise<T> => {
@@ -55,5 +56,5 @@ export const fredVocabApi = {
   complete: (id: string, answers: number[]) => call<VocabResultado>({ action: 'complete', id, answers }),
   regenerate: (id: string) => call<{ status: string }>({ action: 'regenerate', id }),
   adminStatus: () => call<VocabAdminResumo>({ action: 'adminStatus' }),
-  adminWarm: (max: number) => call<VocabAdminResumo>({ action: 'adminWarm', max }),
+  adminWarm: (max: number, ligar = true) => call<VocabAdminResumo>({ action: 'adminWarm', max, ligar }),
 };

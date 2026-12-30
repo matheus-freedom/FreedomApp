@@ -26,7 +26,8 @@ const { randomUUID } = require("crypto");
 const { hasFirebaseEnv, initFirebase, buildHeaders, respond, HttpError, requireUser, isAdminDoc, FieldValue } = require("./lib/server-base");
 const { resolveVocab, scoreVocabQuiz, VOCAB_XP } = require("./lib/vocab-core");
 const { signScoped } = require("./lib/journey-sign");
-const { resumoAquecimento, planoAquecimento } = require("./lib/vocab-warm");
+const { resumoAquecimento } = require("./lib/vocab-warm");
+const { MAX_PARALELO, metaRef, dispararGeracao, lerEstados, lerAquecimento, lancarProximas } = require("./lib/vocab-aquecer");
 const { capDaily } = require("./lib/daily-cap");
 const { addXpFr } = require("./lib/economy");
 
@@ -40,25 +41,7 @@ const STALE_MS = 10 * 60 * 1000;
 // atende um pedido por vez, então guardar aqui é seguro.
 let BASE_DO_PEDIDO = null;
 
-const triggerGeneration = async (id, force = false) => {
-  const base = BASE_DO_PEDIDO || siteBaseUrl();
-  if (!base) { console.error("fred-vocab: sem URL base para disparar a geração"); return false; }
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 5000);
-  try {
-    const res = await fetch(`${base}/.netlify/functions/fred-vocab-background`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, force, signature: signScoped("fred-vocab", id) }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok && res.status !== 202) console.error("fred-vocab: disparo respondeu", res.status, id);
-    return true;
-  } catch (e) {
-    console.error("fred-vocab: falha ao disparar a geração", id, String(e?.message || e));
-    return false;
-  } finally { clearTimeout(t); }
-};
+const triggerGeneration = (id, force = false) => dispararGeracao(BASE_DO_PEDIDO || siteBaseUrl(), id, force);
 
 const handleGet = async (db, uid, entry) => {
   const ref = db.collection("fred_vocab").doc(entry.id);
@@ -158,48 +141,28 @@ const handleRegenerate = async (db, user, entry) => {
 };
 
 // ── Geração antecipada (painel admin) ──────────────────────────
-// Lê só os campos de controle de fred_vocab (sem o conteúdo da aula).
-const lerEstados = async (db) => {
-  const snap = await db.collection("fred_vocab").select("status", "attempts", "updatedAt", "createdAt", "lastError", "model", "usage").get();
-  const docs = {};
-  snap.docs.forEach((d) => { docs[d.id] = d.data(); });
-  return docs;
-};
-
+// Ligar: grava fred_vocab_meta/aquecimento { ativo: true } e dispara as
+// primeiras aulas; dali em diante cada aula que termina dispara a próxima
+// (lib/vocab-aquecer.js), com a aba do painel aberta ou não.
 const exigeAdmin = (user) => { if (!isAdminDoc(user)) throw new HttpError(403, "Só o administrador pode fazer isso."); };
 
 const handleAdminStatus = async (db, user) => {
   exigeAdmin(user);
-  return resumoAquecimento(await lerEstados(db), Date.now());
+  const [docs, meta] = await Promise.all([lerEstados(db), lerAquecimento(db)]);
+  return { ...resumoAquecimento(docs, Date.now()), ativo: !!meta.ativo };
 };
 
-const MAX_PARALELO = 8;
 const handleAdminWarm = async (db, uid, user, body) => {
   exigeAdmin(user);
-  const max = Math.min(MAX_PARALELO, Math.max(1, parseInt(body.max, 10) || 4));
   const now = Date.now();
-  const docs = await lerEstados(db);
-  const alvo = planoAquecimento(docs, now, max);
-  const disparar = [];
-  for (const e of alvo) {
-    const ref = db.collection("fred_vocab").doc(e.id);
-    if (!docs[e.id]) {
-      try {
-        await ref.create({ id: e.id, level: e.level, theme: e.theme, status: "generating", attempts: 0, requestedBy: uid, prewarm: true, createdAt: now, updatedAt: now });
-      } catch (err) {
-        // Um aluno abriu o tema neste instante: a geração dele já foi disparada.
-        const corrida = err?.code === 6 || err?.code === "already-exists" || String(err?.message || "").includes("already exists");
-        if (!corrida) throw err;
-        continue;
-      }
-    } else {
-      await ref.set({ status: "generating", updatedAt: now }, { merge: true });
-    }
-    docs[e.id] = { ...(docs[e.id] || {}), status: "generating", updatedAt: now };
-    disparar.push(e.id);
+  if (body.ligar === false) {
+    await metaRef(db).set({ ativo: false, pausadoEm: now }, { merge: true });
+    return { ...resumoAquecimento(await lerEstados(db), now), ativo: false, disparadas: [] };
   }
-  await Promise.all(disparar.map((id) => triggerGeneration(id)));
-  return { ...resumoAquecimento(docs, now), disparadas: disparar };
+  const max = Math.min(MAX_PARALELO, Math.max(1, parseInt(body.max, 10) || 4));
+  await metaRef(db).set({ ativo: true, max, porUid: uid, iniciadoEm: now }, { merge: true });
+  const { docs, disparar } = await lancarProximas(db, BASE_DO_PEDIDO || siteBaseUrl(), max, uid);
+  return { ...resumoAquecimento(docs, now), ativo: true, disparadas: disparar };
 };
 
 exports.handler = async (event) => {

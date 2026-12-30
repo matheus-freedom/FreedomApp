@@ -50,8 +50,9 @@ export const fredVocabApi = {
   regenerate: async () => ({ status: 'generating' }),
   // Painel › Vocabulário: ?vocabadm=meio (parte pronta e com problemas) ou =fim
   adminStatus: async () => resumoAdm(),
-  adminWarm: async (_max: number) => { prontasMock = Math.min(461, prontasMock + 4); return resumoAdm(); },
+  adminWarm: async (_max: number, ligar = true) => { ativoMock = ligar; if (ligar) prontasMock = Math.min(461, prontasMock + 4); return resumoAdm(); },
 };
+let ativoMock = false;
 let prontasMock = qp.get('vocabadm') === 'fim' ? 461 : qp.get('vocabadm') === 'meio' ? 187 : 0;
 const resumoAdm = () => {
   const p = prontasMock;
@@ -69,6 +70,6 @@ const resumoAdm = () => {
     contagem: { total: 461, pronta: p, gerando, parada: 0, erro: meio ? 1 : 0, falhou: meio ? 1 : 0, falta: Math.max(0, 461 - p - gerando - (meio ? 2 : 0)) },
     porNivel, ordemNiveis: niveis.map(n => n[0]), problemas,
     uso: { entrada: p * 9200, saida: p * 5100, aulasComUso: p },
-    disparadas: [],
+    disparadas: [], ativo: ativoMock,
   };
 };

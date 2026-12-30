@@ -11,11 +11,13 @@ import { Section, KpiCard } from './ui';
 // Cada uma das 461 aulas de vocabulário (4 jornadas × 117 steps, sem
 // repetir tema) é gerada uma vez e fica pronta para todos os alunos.
 // Sem gerar antes, o primeiro aluno que abre cada tema espera cerca de
-// um minuto. Esta aba gera as que faltam, poucas por vez:
-//   - a cada 15 s pede ao servidor para disparar as próximas
-//     (fred-vocab, ação adminWarm), sem passar de 5 ao mesmo tempo;
-//   - a geração só anda com a aba aberta. Ao fechar, as que já
-//     começaram terminam sozinhas e o resto continua ao voltar;
+// um minuto. Esta aba liga a geração das que faltam, 5 por vez:
+//   - "Gerar" grava no servidor que a geração está ligada e dispara as
+//     primeiras; cada aula que termina dispara a próxima sozinha
+//     (lib/vocab-aquecer.js), com esta aba aberta ou fechada;
+//   - "Pausar" desliga: as em andamento terminam, nenhuma nova começa;
+//   - a aba só mostra o andamento (a cada 15 s) e, se a corrente parar
+//     com tudo ligado (nenhuma gerando e ainda faltando), dá um empurrão;
 //   - A1 primeiro, C1 por último.
 // ════════════════════════════════════════════════════════════════
 
@@ -44,7 +46,6 @@ const VocabTab: React.FC = () => {
   const inicio = useRef<{ em: number; prontas: number } | null>(null);
   const falhasSeguidas = useRef(0);
   const timer = useRef<number | null>(null);
-  const trava = useRef<any>(null);
 
   const atualizar = useCallback(async () => {
     setCarregando(true);
@@ -56,41 +57,48 @@ const VocabTab: React.FC = () => {
 
   const pendentes = (r: VocabAdminResumo | null) => (r ? r.contagem.falta + r.contagem.erro + r.contagem.parada : 0);
 
-  // Laço da geração: um passo agora e outro a cada 15 s enquanto `rodando`.
+  // Ligada no servidor = rodando. Acompanha a cada 15 s enquanto ligada.
+  useEffect(() => { setRodando(!!resumo?.ativo); }, [resumo?.ativo]);
   useEffect(() => {
     if (!rodando) return;
     let vivo = true;
-    // Mantém a tela acesa enquanto gera (no celular a aba dorme e o laço para).
-    (navigator as any).wakeLock?.request?.('screen').then((t: any) => { trava.current = t; }).catch(() => {});
     const passo = async () => {
       try {
-        const r = await fredVocabApi.adminWarm(PARALELO);
+        let r = await fredVocabApi.adminStatus();
+        // A corrente parou com a geração ligada (nenhuma gerando e ainda faltando): empurra.
+        if (r.ativo && r.contagem.gerando === 0 && pendentes(r) > 0) r = await fredVocabApi.adminWarm(PARALELO);
         if (!vivo) return;
         falhasSeguidas.current = 0;
         setResumo(r);
         setAviso(null);
         if (!inicio.current) inicio.current = { em: Date.now(), prontas: r.contagem.pronta };
-        if (pendentes(r) === 0 && r.contagem.gerando === 0) {
-          setRodando(false);
-          showToast(r.contagem.falhou ? `Terminou. ${r.contagem.falhou} temas falharam 3 vezes: use "Tentar de novo".` : 'Todas as aulas de vocabulário estão prontas.', r.contagem.falhou ? 'error' : 'success');
+        if (!r.ativo) {
+          if (pendentes(r) === 0 && r.contagem.gerando === 0) {
+            showToast(r.contagem.falhou ? `Terminou. ${r.contagem.falhou} temas falharam 3 vezes: use "Tentar de novo".` : 'Todas as aulas de vocabulário estão prontas.', r.contagem.falhou ? 'error' : 'success');
+          }
           return;
         }
       } catch (e) {
         if (!vivo) return;
         falhasSeguidas.current++;
-        setAviso(`Não consegui falar com o servidor (${(e as Error).message}). Tento de novo em 15 s.`);
-        if (falhasSeguidas.current >= 4) { setRodando(false); setAviso('Parei depois de 4 falhas seguidas de conexão. Confira a internet e aperte Continuar.'); return; }
+        setAviso(`Não consegui atualizar o andamento (${(e as Error).message}). A geração continua no servidor.`);
       }
       if (vivo) timer.current = window.setTimeout(passo, INTERVALO_MS);
     };
-    passo();
-    return () => {
-      vivo = false;
-      if (timer.current) window.clearTimeout(timer.current);
-      trava.current?.release?.().catch(() => {});
-      trava.current = null;
-    };
+    timer.current = window.setTimeout(passo, 2000);
+    return () => { vivo = false; if (timer.current) window.clearTimeout(timer.current); };
   }, [rodando]);
+
+  const ligar = async (sim: boolean) => {
+    setCarregando(true);
+    try {
+      const r = await fredVocabApi.adminWarm(PARALELO, sim);
+      inicio.current = sim ? { em: Date.now(), prontas: r.contagem.pronta } : null;
+      setResumo(r);
+      setAviso(null);
+    } catch (e) { showToast((e as Error).message, 'error'); }
+    finally { setCarregando(false); }
+  };
 
   const tentarDeNovo = async (id: string) => {
     setTentando(id);
@@ -126,7 +134,7 @@ const VocabTab: React.FC = () => {
       <Section
         title="Aulas de vocabulário"
         icon={<BookA className="w-4 h-4" />}
-        hint={`Cada tema é gerado uma vez e fica pronto para todos os alunos. Gere as que faltam antes do lançamento: assim nenhum aluno espera o minuto da primeira abertura. A geração anda só com esta aba aberta, ${PARALELO} aulas por vez, do A1 ao C1. Se fechar, as que já começaram terminam e o resto continua quando você voltar.`}
+        hint={`Cada tema é gerado uma vez e fica pronto para todos os alunos. Gere as que faltam antes do lançamento: assim nenhum aluno espera o minuto da primeira abertura. A geração roda no servidor, ${PARALELO} aulas por vez, do A1 ao C1, e continua mesmo com esta aba fechada.`}
         right={<button type="button" onClick={atualizar} disabled={carregando} className="flex items-center gap-2 text-[11px] font-bold text-gray-300 bg-[#333333] hover:bg-[#3a3a3a] rounded-xl px-3 py-2 disabled:opacity-50">
           {carregando ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />} Atualizar
         </button>}
@@ -161,13 +169,13 @@ const VocabTab: React.FC = () => {
           {tudoPronto ? (
             <p className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--verde)' }}><CheckCircle2 className="w-5 h-5" /> Nada a gerar.</p>
           ) : rodando ? (
-            <button type="button" className="v2-botao" onClick={() => setRodando(false)}><Pause size={18} /> Pausar</button>
+            <button type="button" className="v2-botao" disabled={carregando} onClick={() => ligar(false)}><Pause size={18} /> Pausar</button>
           ) : (
-            <button type="button" className="v2-botao v2-botao--principal" onClick={() => { inicio.current = null; falhasSeguidas.current = 0; setRodando(true); }}>
+            <button type="button" className="v2-botao v2-botao--principal" disabled={carregando} onClick={() => ligar(true)}>
               <Play size={18} /> {c.pronta > 0 ? `Gerar as ${faltam} que faltam` : `Gerar as ${faltam} aulas`}
             </button>
           )}
-          {rodando && <span className="flex items-center gap-2 v2-suave text-sm font-bold"><Loader2 className="w-4 h-4 animate-spin" /> Gerando. Deixe esta aba aberta.</span>}
+          {rodando && <span className="flex items-center gap-2 v2-suave text-sm font-bold"><Loader2 className="w-4 h-4 animate-spin" /> Gerando no servidor. Pode fechar esta aba.</span>}
         </div>
 
         {uso.aulasComUso > 0 && (

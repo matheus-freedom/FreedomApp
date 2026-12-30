@@ -12,6 +12,8 @@
 const { GoogleGenAI } = require("@google/genai");
 const { hasFirebaseEnv, initFirebase } = require("./lib/server-base");
 const { verifyScoped } = require("./lib/journey-sign");
+const { continuarAquecimento } = require("./lib/vocab-aquecer");
+const { baseDoPedido } = require("./lib/site-url");
 const { FRED_PERSONA } = require("./lib/fred-core");
 const { resolveVocab, buildVocabPrompt, VOCAB_SCHEMA, normalizeVocabLesson, MODELS } = require("./lib/vocab-core");
 
@@ -79,7 +81,9 @@ exports.handler = async (event) => {
   const ref = db.collection("fred_vocab").doc(id);
   const snap = await ref.get();
   const current = snap.exists ? snap.data() : {};
-  if (current.status === "ready" && current.content && !force) return { statusCode: 200, body: "" };
+  // Geração antecipada ligada no painel: ao terminar esta aula, dispara a próxima.
+  const seguir = () => continuarAquecimento(db, baseDoPedido(event)).catch((e) => console.error("fred-vocab-background: corrente da geração", String(e?.message || e)));
+  if (current.status === "ready" && current.content && !force) { await seguir(); return { statusCode: 200, body: "" }; }
 
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   try {
@@ -92,5 +96,6 @@ exports.handler = async (event) => {
     console.error("fred-vocab-background: falhou", id, e);
     await ref.set({ status: "error", attempts: (current.attempts || 0) + 1, lastError: String(e?.message || e).slice(0, 500), updatedAt: Date.now() }, { merge: true }).catch(() => {});
   }
+  await seguir();
   return { statusCode: 200, body: "" };
 };
