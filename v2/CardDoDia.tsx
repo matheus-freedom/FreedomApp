@@ -15,7 +15,7 @@ import {
 // Liberado quando o aluno cumpre a meta do dia (3 exercícios). O card
 // tem formato de story (9:16) e foi escrito para quem VÊ o story: o
 // conquista do aluno em cima e, embaixo, um convite para conhecer a
-// Freedom (aula experimental grátis, turmas de até 5 alunos) com o
+// Freedom (aula experimental grátis, aulas individuais ou grupos de até 5 alunos) com o
 // @instafreedom_. Salvar a imagem gera um PNG 1080×1920 (no celular
 // abre o compartilhar, que já leva para o Instagram).
 //
@@ -73,7 +73,7 @@ export const CartaoInsta = forwardRef<HTMLDivElement, { d: DadosCartao }>(({ d }
 
         <div className="v2-insta__convite">
           <strong>Quer aprender inglês conversando?</strong>
-          <p>Na Freedom eu pratico todo dia no app e falo inglês nas aulas ao vivo, em turmas de até 5 alunos.</p>
+          <p>Na Freedom eu pratico todo dia no app e falo inglês em tempo real com o professor, em aulas individuais ou em pequenos grupos de no máximo 5 alunos do meu nível.</p>
           <p className="v2-insta__gratis">A primeira aula é grátis. Chama a <b>{INSTA_ARROBA}</b></p>
         </div>
       </div>
