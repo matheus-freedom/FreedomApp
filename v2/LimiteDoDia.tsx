@@ -16,15 +16,34 @@ import FreedomIcon from './FreedomIcon';
 
 const fr = (v: number) => `FR$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export const MetaConcluida: React.FC<{ feitos: number; custo: number; onFechar: () => void; onQueroMais: () => void }> = ({ feitos, custo, onFechar, onQueroMais }) => (
-  <Folha titulo="Meta do dia concluída" onClose={onFechar}
+export const MetaConcluida: React.FC<{ feitos: number; custo: number; onFechar: () => void; onQueroMais: () => void; onCriarCard?: () => void }> = ({ feitos, custo, onFechar, onQueroMais, onCriarCard }) => (
+  <Folha titulo={`Você fez os ${feitos} exercícios de hoje`} onClose={onFechar}
     rodape={<div className="v2-cota__botoes">
-      <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" onClick={onFechar}>Ver meu resultado</button>
-      <button type="button" className="v2-botao v2-botao--largo" onClick={onQueroMais}>Quero mais 8 por {fr(custo)}</button>
+      {onCriarCard && <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" onClick={onCriarCard}>Criar meu card do dia</button>}
+      <button type="button" className={`v2-botao v2-botao--largo${onCriarCard ? '' : ' v2-botao--principal'}`} onClick={onFechar}>Ver meu resultado</button>
+      <button type="button" className="v2-cota__link" onClick={onQueroMais}>Quero mais 8 exercícios por {fr(custo)}</button>
     </div>}>
     <div className="v2-cota">
       <img src="/fred/fred-aplaudindo.webp" alt="" className="v2-cota__fred" />
-      <p>Você fez os <strong>{feitos} exercícios</strong> de hoje. Treino feito! A cota volta amanhã.</p>
+      <p>Treino completo! A cota volta amanhã.</p>
+      {onCriarCard && <p className="v2-cota__destaque">Agora é a melhor hora de postar o seu card nos stories: com os {feitos} exercícios feitos, o bônus de 30% fica no máximo.</p>}
+    </div>
+  </Folha>
+);
+
+// ── Meta do dia (3 exercícios) ─────────────────────────────────
+// Aparece por cima do resultado do 3º exercício concluído no dia.
+// Libera o card do Instagram e explica que dá para ir até 10.
+export const MetaCumprida: React.FC<{ meta: number; cheio: number; arroba: string; onFechar: () => void; onCriarCard: () => void }> = ({ meta, cheio, arroba, onFechar, onCriarCard }) => (
+  <Folha titulo="Meta do dia cumprida" onClose={onFechar}
+    rodape={<div className="v2-cota__botoes">
+      <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" onClick={onCriarCard}>Ver meu card do dia</button>
+      <button type="button" className="v2-botao v2-botao--largo" onClick={onFechar}>Continuar praticando</button>
+    </div>}>
+    <div className="v2-cota">
+      <img src="/fred/fred-feliz.webp" alt="" className="v2-cota__fred" />
+      <p>Você fez <strong>{meta} exercícios</strong> hoje e liberou o seu card do dia. Poste nos stories marcando <strong>{arroba}</strong> e ganhe <strong>30% a mais</strong> de XP e Freedom Coins (uma vez por semana).</p>
+      <p className="v2-cota__destaque">Dá para fazer até {cheio} exercícios por dia. Quanto mais você fizer antes de postar, maior o bônus.</p>
     </div>
   </Folha>
 );

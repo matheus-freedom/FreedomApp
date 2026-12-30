@@ -12,7 +12,9 @@ import DashboardScreen from './components/DashboardScreen';
 import GuideSelectionScreen from './components/GuideSelectionScreen';
 import VisitanteScreen from './v2/VisitanteScreen';
 import NovaPatente from './v2/NovaPatente';
-import { MetaConcluida, PacoteExtra, TetoAtingido } from './v2/LimiteDoDia';
+import { MetaConcluida, MetaCumprida, PacoteExtra, TetoAtingido } from './v2/LimiteDoDia';
+import CardDoDia from './v2/CardDoDia';
+import { INSTA_META, INSTA_CHEIO, INSTA_ARROBA } from './services/instaApi';
 import { PATENTES } from './v2/patentes';
 import GuideChat from './components/GuideChat';
 import PlacementTestScreen from './components/PlacementTestScreen';
@@ -155,6 +157,11 @@ const resumoDoRascunho = (draft: ActivityDraft): { titulo: string; detalhe: stri
 // Limites das patentes: v2/patentes.ts (a tela Nova patente usa a mesma lista).
 const TIER_THRESHOLDS = PATENTES;
 
+// Exercícios concluídos num dia (Praticar e Jornada), contados pelo histórico.
+// Aulas, duelos, games e bônus não entram na meta.
+const contarExerciciosDoDia = (hist: ActivityRecord[] | null | undefined, dia: string) =>
+  (hist || []).filter(r => (r.type === 'quiz' || r.type === 'writing') && new Date(r.date).toISOString().slice(0, 10) === dia).length;
+
 const App: React.FC = () => {
   const [state, setState] = useState<AppState>({
     status: 'loading',
@@ -172,6 +179,9 @@ const App: React.FC = () => {
   const [showDailyLimitModal, setShowDailyLimitModal] = useState(false);
   // Aviso "Máximo de XP do dia" (teto geral de 1.000 XP / FR$ 10).
   const [avisoTeto, setAvisoTeto] = useState(false);
+  // Card do dia para o Instagram (abre por cima de tudo) e a folha da meta do dia (3º exercício).
+  const [cardAberto, setCardAberto] = useState(false);
+  const [metaAgora, setMetaAgora] = useState(false);
   // Modal do pacote extra de exercícios (+8 por FR$10) e trava da compra.
   const [showExtraModal, setShowExtraModal] = useState(false);
   const [buyingExtra, setBuyingExtra] = useState(false);
@@ -668,6 +678,9 @@ const App: React.FC = () => {
 
       const updatedHistory = await api.getHistory(state.user.userId);
       const today = new Date().toISOString().split('T')[0];
+      // Meta do dia: o 3º exercício concluído hoje libera o card do Instagram.
+      const feitosHojeDepois = contarExerciciosDoDia(updatedHistory, today);
+      setMetaAgora(!state.christmasContext && feitosHojeDepois === INSTA_META && contarExerciciosDoDia(state.activityHistory, today) < INSTA_META);
       const newDailyXp = typeof dailyXp === 'number' ? dailyXp : (state.user.gamification.lastXpGainDate === today ? state.user.gamification.dailyXpEarned : 0) + xpGained;
 
       const updatedUser = {
@@ -795,6 +808,7 @@ const App: React.FC = () => {
   // passo do assunto volta para as habilidades sem sair da aba).
   const backOverride = useRef<(() => boolean) | null>(null);
   const goBack = useCallback(() => {
+    if (cardAberto) { setCardAberto(false); return; }
     if (backOverride.current?.()) return;
     const st = state.status;
     const to = (status: AppState['status']) => setState(p => ({ ...p, status }));
@@ -817,7 +831,7 @@ const App: React.FC = () => {
       case 'christmas_share': openChristmas('challenge'); return;
       default: handleHome();
     }
-  }, [state.status, state.fredOrigin, state.fredLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome, confirmarSaida, pedirSaida]);
+  }, [state.status, state.fredOrigin, state.fredLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome, confirmarSaida, pedirSaida, cardAberto]);
   // Voltar das telas internas: aluno volta para a aba de origem; visitante, para o início dele.
   const voltarInterno = isGuest ? handleHome : goBack;
   useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
@@ -828,6 +842,7 @@ const App: React.FC = () => {
   // Mostra uma vez por dia por aluno (marca no aparelho) e só em telas
   // tranquilas: nunca no meio de um exercício, de uma partida ou da
   // comemoração de patente.
+  const exerciciosHoje = contarExerciciosDoDia(state.activityHistory, todayKey());
   const telaTranquila = ['results', 'home', 'selection', 'journey', 'profile', 'fred_explains', 'fred_lesson'].includes(state.status);
   useEffect(() => {
     const u = state.user;
@@ -855,7 +870,7 @@ const App: React.FC = () => {
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
       {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'placement_test', 'placement_result', 'access_gate', 'guide_selection'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && !(isGuest && ['selection', 'profile', 'christmas'].includes(state.status)) /* visitante: telas da v2 com topo próprio */ && (
-        <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
+        <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : () => setState(p => ({ ...p, status: 'chat', activeChatUserId: undefined }))} user={state.user} />
       )}
       {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
         const d = loadDraft(state.user.userId);
@@ -867,7 +882,16 @@ const App: React.FC = () => {
       {showDailyLimitModal && state.user && state.status === 'results' && !showExtraModal && !avisoTeto && (
         <MetaConcluida feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST}
           onFechar={() => setShowDailyLimitModal(false)}
-          onQueroMais={() => { setShowDailyLimitModal(false); setShowExtraModal(true); }} />
+          onQueroMais={() => { setShowDailyLimitModal(false); setShowExtraModal(true); }}
+          onCriarCard={exerciciosHoje >= INSTA_META ? () => { setShowDailyLimitModal(false); setMetaAgora(false); setCardAberto(true); } : undefined} />
+      )}
+      {metaAgora && state.status === 'results' && !avisoTeto && !showDailyLimitModal && !showExtraModal && !cardAberto && (
+        <MetaCumprida meta={INSTA_META} cheio={INSTA_CHEIO} arroba={INSTA_ARROBA}
+          onFechar={() => setMetaAgora(false)}
+          onCriarCard={() => { setMetaAgora(false); setCardAberto(true); }} />
+      )}
+      {cardAberto && state.user && !isGuest && (
+        <CardDoDia user={state.user} exerciciosHoje={exerciciosHoje} onFechar={() => setCardAberto(false)} onEvento={(n) => tracker.event(n)} />
       )}
       {showExtraModal && state.user && (
         <PacoteExtra feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST} saldo={state.user.gamification.frBalance || 0}
@@ -950,6 +974,8 @@ const App: React.FC = () => {
           onOpenGames={() => goTab('games')}
           retomada={(() => { const d = loadDraft(state.user.userId); return d && draftHasProgress(d) ? resumoDoRascunho(d) : null; })()}
           onRetomar={retomarRascunho}
+          exerciciosHoje={exerciciosHoje}
+          onOpenCard={() => setCardAberto(true)}
         />
       )}
       {/* Telas novas das abas: ficam fora do <main> antigo (que tem container e margens da v1). */}
@@ -1175,6 +1201,7 @@ const App: React.FC = () => {
             frGained={state.lastFrGained}
             wasRepeat={state.lastWasRepeat}
             tetoDoDia={state.lastDailyCapped}
+            metaAgora={metaAgora}
             journeyLabel={journeyLabel}
             journeyNext={state.journeyContext ? journeyNext : null}
             onJourneyNext={handleJourneyNext}

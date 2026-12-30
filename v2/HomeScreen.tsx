@@ -3,6 +3,7 @@ import { Flame, Coins, ChevronRight, Play, GraduationCap, Check } from 'lucide-r
 import { UserSession } from '../types';
 import { api } from '../services/api';
 import { getDailyUsage } from '../dailyLimit';
+import { INSTA_META as META_DIA } from '../services/instaApi';
 import RankingCard from './RankingCard';
 import {
   JOURNEYS, JourneyId, JourneyKind, JourneyNode, JourneyProgressDoc, SEASONS, KIND_META,
@@ -17,7 +18,7 @@ import AvisoMoedas from './AvisoMoedas';
 //   1. Saudação + ofensiva + saldo de Freedom Coins.
 //   2. "Continue de onde parou": o próximo exercício da jornada que
 //      o aluno estava fazendo (o único botão laranja da tela).
-//   3. Meta de hoje (meta pequena aprovada em 28/12: 1 exercício).
+//   3. Meta de hoje: 3 exercícios concluídos (era 1 até 30/12). Feita, libera o card do Instagram.
 //   4. Suas jornadas, com a Season atual e o percentual.
 //   5. Games (duelos esperando a vez do aluno).
 //   6. Ranking em pódio (29/12), com Semana, Mês e Ano.
@@ -40,6 +41,10 @@ interface HomeScreenProps {
   // exercício?"): aparece no topo, com "Continuar".
   retomada?: { titulo: string; detalhe: string } | null;
   onRetomar?: () => void;
+  // Meta do dia (3 exercícios concluídos, decisão de 30/12): com ela feita,
+  // o cartão mostra o botão do card do Instagram.
+  exerciciosHoje?: number;
+  onOpenCard?: () => void;
 }
 
 // Foto de cada jornada (geradas no Gemini em 29/12, no lugar do Fred):
@@ -61,6 +66,7 @@ const primeiroNome = (u: UserSession): string =>
 
 const HomeScreen: React.FC<HomeScreenProps> = ({
   user, isGuest, duelBadge, onStartJourney, onOpenJourney, onOpenPractice, onOpenFredExplains, onOpenGames, retomada, onRetomar,
+  exerciciosHoje, onOpenCard,
 }) => {
   const [progress, setProgress] = useState<JourneyProgressDoc | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -95,8 +101,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
     : 0;
 
   const g = user.gamification;
-  const doneToday = getDailyUsage(g);
-  const metaFeita = doneToday >= 1;
+  // Concluídos hoje pelo histórico (o App conta); sem a contagem, usa os iniciados.
+  const doneToday = exerciciosHoje ?? getDailyUsage(g);
+  const metaFeita = doneToday >= META_DIA;
 
   const continuar = async () => {
     if (!next || starting) return;
@@ -206,10 +213,19 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 16, fontWeight: 800 }}>Meta de hoje</div>
                 <div className="v2-suave" style={{ fontSize: 14, fontWeight: 500, marginTop: 2 }}>
-                  {metaFeita ? 'Feita! Sua ofensiva está garantida hoje.' : 'Faça 1 exercício e você fecha o dia.'}
+                  {metaFeita
+                    ? `Feita! Seu card do dia está liberado: poste no Instagram e ganhe bônus.`
+                    : `${doneToday} de ${META_DIA} exercícios. Feita a meta, você libera o card do dia.`}
                 </div>
+                {!metaFeita && (
+                  <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: 'var(--superficie-2)', marginTop: 8 }}>
+                    <div style={{ width: `${Math.round(doneToday / META_DIA * 100)}%`, height: 6, borderRadius: 3, background: 'var(--verde)' }} />
+                  </div>
+                )}
               </div>
-              {!metaFeita && <button type="button" className="v2-botao" style={{ height: 40, fontSize: 14 }} onClick={onOpenPractice}>Praticar</button>}
+              {metaFeita
+                ? onOpenCard && <button type="button" className="v2-botao v2-botao--principal" style={{ height: 40, fontSize: 14 }} onClick={onOpenCard}>Ver card</button>
+                : <button type="button" className="v2-botao" style={{ height: 40, fontSize: 14 }} onClick={onOpenPractice}>Praticar</button>}
             </section>
 
             {/* 5. Games */}

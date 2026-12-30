@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, AlertTriangle, Gift, Coins } from 'lucide-react';
+import { Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, AlertTriangle, Gift, Coins, Instagram } from 'lucide-react';
 import Topo from '../v2/Topo';
 import { UserSession, StudyPlan } from '../types';
 import { api } from '../services/api';
@@ -13,6 +13,8 @@ import ChallengeTab from './admin/ChallengeTab';
 import FredAdminSection from './FredAdminSection';
 import ChristmasTab from './admin/ChristmasTab';
 import CoinsTab from './admin/CoinsTab';
+import InstagramTab from './admin/InstagramTab';
+import { instaApi } from '../services/instaApi';
 
 // ════════════════════════════════════════════════════════════════
 // PAINEL ADMINISTRATIVO
@@ -31,7 +33,7 @@ import CoinsTab from './admin/CoinsTab';
 
 interface AdminPanelProps { onBack: () => void }
 
-type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'coins' | 'christmas' | 'challenge' | 'fred';
+type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'instagram' | 'coins' | 'christmas' | 'challenge' | 'fred';
 const LOAD_DAYS = 180;
 const isStudent = (u: UserSession) => !u.isAdmin && u.username.toLowerCase() !== 'admin';
 
@@ -49,6 +51,9 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
+  // Prints do card do Instagram esperando aprovação (selo na aba).
+  const [instaPendentes, setInstaPendentes] = useState(0);
+  useEffect(() => { instaApi.adminLista('pending').then(r => setInstaPendentes(r.posts.length)).catch(() => {}); }, []);
 
   const load = useCallback(async (silent = false) => {
     silent ? setRefreshing(true) : setLoading(true);
@@ -92,6 +97,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
     { key: 'students', label: 'Alunos', icon: <Users className="w-4 h-4" /> },
     { key: 'engagement', label: 'Engajamento', icon: <HeartPulse className="w-4 h-4" /> },
     { key: 'access', label: 'Acessos', icon: <KeyRound className="w-4 h-4" />, badge: pendingCount },
+    { key: 'instagram', label: 'Instagram', icon: <Instagram className="w-4 h-4" />, badge: instaPendentes },
     { key: 'coins', label: 'Moedas e prêmios', icon: <Coins className="w-4 h-4" /> },
     { key: 'christmas', label: 'Christmas', icon: <Gift className="w-4 h-4" /> },
     { key: 'challenge', label: 'Desafio (Páscoa)', icon: <Trophy className="w-4 h-4" /> },
@@ -158,6 +164,8 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
           <EngagementTab data={engagement} rows={rows} onSelect={openStudent} />
         ) : tab === 'access' ? (
           <AccessTab users={users} onChanged={() => load(true)} onSelect={openStudent} />
+        ) : tab === 'instagram' ? (
+          <InstagramTab onPendentes={setInstaPendentes} />
         ) : tab === 'coins' ? (
           <CoinsTab />
         ) : tab === 'christmas' ? (

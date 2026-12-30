@@ -16,6 +16,8 @@ interface ResultsScreenProps {
   wasRepeat?: boolean;
   // O teto diário geral (1.000 XP / FR$ 10) cortou o prêmio deste exercício.
   tetoDoDia?: boolean;
+  // Este exercício foi o 3º concluído hoje: a meta do dia foi cumprida agora (toca o som da meta).
+  metaAgora?: boolean;
   // Quando o exercício veio da Journey, o botão principal volta para o
   // MAPA da trilha (e não para o menu), para o aluno emendar o próximo.
   journeyLabel?: string;
@@ -48,7 +50,7 @@ const formatFR = (value: number) => {
   return "FR$ " + (value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, tetoDoDia = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic, christmas, onPracticeMore, userName }) => {
+const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, tetoDoDia = false, metaAgora = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic, christmas, onPracticeMore, userName }) => {
   const percentage = Math.round((score / (totalQuestions || 1)) * 100);
   // Pose e frase do Fred pela nota (sorteadas uma vez, ao abrir a tela).
   const [fred] = useState(() => reacaoDoResultado(percentage, userName));
@@ -61,7 +63,8 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, on
   // Tudo com setTimeout + limpeza: o StrictMode monta duas vezes em
   // desenvolvimento, e a limpeza garante que cada som toque uma vez só.
   const durFim = percentage >= 100 ? 2100 : 1300;
-  const vaiTocarMeta = useRef(!sons.metaJaTocouHoje());
+  // O som da meta do dia toca no 3º exercício concluído (meta de 30/12), uma vez por dia.
+  const vaiTocarMeta = useRef(metaAgora && !sons.metaJaTocouHoje());
   useEffect(() => {
     const t1 = setTimeout(() => sons.fim(percentage), 150);
     const t2 = vaiTocarMeta.current ? setTimeout(() => sons.metaDoDia(), 150 + durFim) : undefined;
