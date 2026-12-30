@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Header from './components/Header';
-import SelectionScreen from './components/SelectionScreen';
 import QuizScreen from './components/QuizScreen';
 import WritingScreen from './components/WritingScreen';
 import ResultsScreen from './components/ResultsScreen';
@@ -11,6 +10,10 @@ import AdminMessageModal from './components/AdminMessageModal';
 import StudyPlanSetup from './components/StudyPlanSetup';
 import DashboardScreen from './components/DashboardScreen';
 import GuideSelectionScreen from './components/GuideSelectionScreen';
+import VisitanteScreen from './v2/VisitanteScreen';
+import NovaPatente from './v2/NovaPatente';
+import { MetaConcluida, PacoteExtra } from './v2/LimiteDoDia';
+import { PATENTES } from './v2/patentes';
 import GuideChat from './components/GuideChat';
 import PlacementTestScreen from './components/PlacementTestScreen';
 import PlacementHubScreen from './components/PlacementHubScreen';
@@ -41,7 +44,7 @@ import { AppState, Level, Theme, VoiceGender, VoiceAccent, StudyPlan, ActivityRe
 import { JourneyId, JourneyKind, JourneyNode, KIND_META, SEASONS, NextJourneyTarget, buildSeasonNodes, getNextJourneyTarget, seasonsSkippedByPlacement } from './journeys';
 import { generateQuizContent } from './services/geminiService';
 import { api } from './services/api';
-import { Loader2, Star, PartyPopper, Sparkles, AlertTriangle, Zap, Coins } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { ToastHost, showToast } from './components/Toast';
 import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance } from './dailyLimit';
 import { listenForActivity, msSinceLastActivity, pingActivity } from './services/activity';
@@ -149,13 +152,8 @@ const resumoDoRascunho = (draft: ActivityDraft): { titulo: string; detalhe: stri
   };
 };
 
-const TIER_THRESHOLDS = [
-  { tier: UserTier.Starter, min: 0, max: 5000 },
-  { tier: UserTier.Warrior, min: 5001, max: 15000 },
-  { tier: UserTier.Genius, min: 15001, max: 35000 },
-  { tier: UserTier.Pro, min: 35001, max: 60000 },
-  { tier: UserTier.Legend, min: 60001, max: Infinity },
-];
+// Limites das patentes: v2/patentes.ts (a tela Nova patente usa a mesma lista).
+const TIER_THRESHOLDS = PATENTES;
 
 const App: React.FC = () => {
   const [state, setState] = useState<AppState>({
@@ -836,50 +834,22 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'placement_test', 'placement_result', 'access_gate'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'placement_test', 'placement_result', 'access_gate', 'guide_selection'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && !(isGuest && ['selection', 'profile', 'christmas'].includes(state.status)) /* visitante: telas da v2 com topo próprio */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
       )}
       {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
         const d = loadDraft(state.user.userId);
         return <SairExercicio detalhe={`${d ? resumoDoRascunho(d).pergunta : 'Seu progresso'}. O progresso fica salvo até amanhã.`} onFicar={() => setConfirmarSaida(false)} onSair={sairGuardando} />;
       })()}
-      {showDailyLimitModal && (
-        <div className="fixed inset-0 z-[500] bg-[#222222]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-8 text-center animate-fade-in">
-            <div className="relative mb-8"><Star className="w-24 h-24 text-yellow-400 animate-pulse" /><PartyPopper className="absolute -top-4 -right-4 w-12 h-12 text-[#f7931e] animate-bounce" /></div>
-            <h2 className="text-4xl md:text-5xl font-black text-white uppercase tracking-tighter mb-4 animate-pop">Meta do Dia Concluída!</h2>
-            <p className="text-gray-300 max-w-lg text-lg md:text-xl font-medium leading-relaxed animate-fade-in delay-200">Parabéns! Você atingiu o máximo de atividades por hoje. <br/><span className="text-[#f7931e] font-black">Isso mostra o quanto você está focado!</span></p>
-            <button onClick={() => { setShowDailyLimitModal(false); handleHome(); }} className="mt-12 px-12 py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black text-xl hover:scale-110 transition-all uppercase tracking-widest shadow-2xl shadow-[#f7931e]/30">Sensacional!</button>
-            <button onClick={() => { setShowDailyLimitModal(false); setShowExtraModal(true); }} className="mt-4 px-8 py-4 bg-[#333333] text-white rounded-2xl font-black text-sm hover:bg-[#3d3d3d] hover:scale-105 transition-all uppercase tracking-widest border border-[#f7931e]/30 flex items-center gap-2">
-              <Zap className="w-4 h-4 text-[#f7931e]" /> Quero continuar: +8 exercícios por FR$ {EXTRA_DAILY_COST.toFixed(2)}
-            </button>
-        </div>
+      {/* Cota do dia: a folha da meta aparece por cima do resultado (depois da Nova patente, se houver). */}
+      {showDailyLimitModal && state.user && state.status === 'results' && !showExtraModal && (
+        <MetaConcluida feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST}
+          onFechar={() => setShowDailyLimitModal(false)}
+          onQueroMais={() => { setShowDailyLimitModal(false); setShowExtraModal(true); }} />
       )}
       {showExtraModal && state.user && (
-        <div className="fixed inset-0 z-[600] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4" onClick={() => !buyingExtra && setShowExtraModal(false)}>
-          <div className="bg-[#2a2a2a] w-full max-w-md rounded-[2.5rem] border-2 border-[#f7931e]/50 p-8 text-center space-y-5 animate-pop shadow-[0_0_50px_rgba(247,147,30,0.2)]" onClick={e => e.stopPropagation()}>
-            <div className="w-20 h-20 bg-[#f7931e]/10 rounded-full flex items-center justify-center mx-auto"><Zap className="w-10 h-10 text-[#f7931e]" /></div>
-            <h3 className="text-2xl font-black text-white uppercase tracking-tighter">Pacote Extra de Exercícios</h3>
-            <p className="text-gray-400 text-sm leading-relaxed">
-              Você já usou seus <span className="text-white font-black">{getDailyAllowance(state.user.gamification)} exercícios</span> de hoje.
-              Compre um pacote de <span className="text-[#f7931e] font-black">+8 exercícios</span> — válido só para hoje — e continue praticando agora.
-            </p>
-            <div className="flex items-center justify-between bg-[#222222] rounded-2xl px-5 py-3 border border-white/5">
-              <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Seu saldo</span>
-              <span className="flex items-center gap-2 text-[#f7931e] font-black text-lg"><Coins className="w-5 h-5" /> FR$ {(state.user.gamification.frBalance || 0).toFixed(2)}</span>
-            </div>
-            <button
-              onClick={handleBuyExtraDaily}
-              disabled={buyingExtra || (state.user.gamification.frBalance || 0) < EXTRA_DAILY_COST}
-              className="w-full py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 flex items-center justify-center gap-2">
-              {buyingExtra ? <Loader2 className="w-5 h-5 animate-spin" /> : <Zap className="w-5 h-5" />}
-              {buyingExtra ? 'Processando...' : `Comprar +8 por FR$ ${EXTRA_DAILY_COST.toFixed(2)}`}
-            </button>
-            {(state.user.gamification.frBalance || 0) < EXTRA_DAILY_COST && (
-              <p className="text-[10px] font-black text-red-400 uppercase tracking-widest">Saldo insuficiente — complete exercícios para ganhar FR$</p>
-            )}
-            <button onClick={() => setShowExtraModal(false)} disabled={buyingExtra} className="w-full py-3 bg-[#333333] text-gray-400 rounded-2xl font-black uppercase tracking-widest text-xs hover:text-white transition-all">Deixar para amanhã</button>
-          </div>
-        </div>
+        <PacoteExtra feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST} saldo={state.user.gamification.frBalance || 0}
+          comprando={buyingExtra} onComprar={handleBuyExtraDaily} onFechar={() => setShowExtraModal(false)} />
       )}
       {(state.status === 'home' || state.status === 'selection') && state.user && unreadMessages.length > 0 && (
         <AdminMessageModal
@@ -895,13 +865,7 @@ const App: React.FC = () => {
         />
       )}
       {state.status === 'level_up' && state.newTierReached && (
-        <div className="fixed inset-0 z-[300] bg-[#222222]/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center animate-fade-in">
-            <div className="relative mb-8"><PartyPopper className="w-24 h-24 text-yellow-400 animate-bounce" /><Sparkles className="absolute -top-4 -right-4 w-12 h-12 text-[#f7931e] animate-pulse" /></div>
-            <h2 className="text-5xl font-black text-white uppercase tracking-tighter mb-4 animate-pop">Nova Patente Freedom!</h2>
-            <div className="bg-[#f7931e] text-[#222222] px-8 py-4 rounded-3xl text-3xl font-black shadow-2xl shadow-[#f7931e]/30 mb-8 transform rotate-2 animate-pop delay-100">{state.newTierReached}</div>
-            <p className="text-gray-400 max-w-md text-xl font-medium leading-relaxed italic animate-fade-in delay-200">"Você acumulou {state.user?.gamification.xp.toLocaleString()} XP. Sua fluência está cada vez mais próxima!"</p>
-            <button onClick={() => setState(p => ({ ...p, status: 'results' }))} className="mt-12 px-12 py-5 bg-white text-[#222222] rounded-2xl font-black text-xl hover:scale-110 transition-all uppercase tracking-widest shadow-xl">Ver Resultados</button>
-        </div>
+        <NovaPatente tier={state.newTierReached} xp={state.user?.gamification.xp || 0} onContinuar={() => setState(p => ({ ...p, status: 'results' }))} />
       )}
       {pendingChallenge && state.user && (
         // Convite para uma Liga em Grupo, mostrado ao entrar no app (v2).
@@ -1031,6 +995,17 @@ const App: React.FC = () => {
       {state.status === 'profile' && state.user && isGuest && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}
       {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
       {activeTab && state.user && <SideNav active={activeTab} onSelect={goTab} gamesBadge={duelBadge} user={state.user} />}
+      {state.status === 'guide_selection' && <GuideSelectionScreen onHome={handleHome} userName={state.user?.userName || ""} onSelect={async (g) => { if (state.user) { await api.updateGuide(state.user.userId, g); const updated = { ...state.user, guide: g }; setState(p => ({ ...p, user: updated, ...landingState(updated) })); } }} />}
+      {/* Conta "Não sou aluno": início próprio da v2 (convite para a aula grátis + prévia do app). */}
+      {state.status === 'selection' && state.user && isGuest && (
+        <VisitanteScreen
+          user={state.user}
+          onOpenProfile={() => setState(p => ({ ...p, status: 'profile' }))}
+          onOpenChristmas={() => openChristmas('challenge')}
+          onLogout={handleLogout}
+          onAgendar={() => tracker.event('visitante_aula_gratis')}
+        />
+      )}
       <main className="container mx-auto px-4">
         {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
           const user = withAccessType(rawUser);
@@ -1040,35 +1015,11 @@ const App: React.FC = () => {
           const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
           setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
         }} />}
-        {state.status === 'guide_selection' && <GuideSelectionScreen onHome={handleHome} userName={state.user?.userName || ""} onSelect={async (g) => { if (state.user) { await api.updateGuide(state.user.userId, g); const updated = { ...state.user, guide: g }; setState(p => ({ ...p, user: updated, ...landingState(updated) })); } }} />}
         {(state.status === 'home' || state.status === 'selection') && state.user && isAdminUser(state.user) && (
           <AccessRequestsBanner onOpenPanel={() => setState(p => ({ ...p, status: 'admin_panel' }))} />
         )}
         {CHRISTMAS_ACTIVE && state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <ChristmasStoriesBanner />
-        )}
-        {state.status === 'selection' && state.user && isGuest && (
-          <SelectionScreen
-            user={state.user}
-            onStart={handleStart}
-            onOpenStudyPlan={() => setState(p => ({ ...p, status: state.studyPlan ? 'dashboard' : 'plan_setup' }))}
-            onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
-            onOpenActivities={() => setState(p => ({ ...p, status: 'my_activities' }))}
-            onOpenProfile={() => setState(p => ({ ...p, status: 'profile' }))}
-            onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
-            onOpenChallenges={() => setState(p => ({ ...p, status: 'challenges' }))}
-            onOpenChat={(userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))}
-            onOpenRankingHistory={() => setState(p => ({ ...p, status: 'ranking_history' }))}
-            onOpenJourney={() => { setJourneyReload(n => n + 1); setState(p => ({ ...p, status: 'journey' })); }}
-            onOpenFredExplains={() => openFredCatalog(null)}
-            onOpenChristmas={() => openChristmas('challenge')}
-            isGuest={isGuest}
-            isLoading={state.status === 'loading'}
-            hasActivePlan={!!state.studyPlan}
-            onUserUpdate={handleUserUpdate}
-            onBuyExtra={() => setShowExtraModal(true)}
-            duelBadge={duelBadge}
-          />
         )}
         {state.status === 'admin_panel' && (state.user?.username.toLowerCase() === 'admin' || state.user?.isAdmin) && <AdminPanel onBack={handleHome} />}
         {state.status === 'placement_test' && state.user && state.activePlacementSkill && (

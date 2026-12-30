@@ -31,6 +31,11 @@ import ChatScreen from '../components/ChatScreen';
 import AccessGateScreen from '../components/AccessGateScreen';
 import AdminPanel from '../components/AdminPanel';
 import GuideChat from '../components/GuideChat';
+import VisitanteScreen from '../v2/VisitanteScreen';
+import NovaPatente from '../v2/NovaPatente';
+import { MetaConcluida, PacoteExtra } from '../v2/LimiteDoDia';
+import AdminMessageModal from '../components/AdminMessageModal';
+import GuideSelectionScreen from '../components/GuideSelectionScreen';
 import { AulaVocab, ExercicioVocab, CatalogoVocab } from '../v2/vocab/VocabLesson';
 import vocabA1 from '../public/vocab/freedom-a1.json';
 document.body.classList.add('v2-com-abas');
@@ -80,6 +85,13 @@ const Preview = () => {
     return <div className="container mx-auto px-4"><ExercicioVocab tema={tema} tipo={(qp.get('tipo') || 'palavra') as any} indice={i} onSair={() => {}} /></div>;
   }
   if (telaQ === 'fredchat') return comAbas('inicio', <><HomeScreen user={user} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} /><GuideChat guide={'Fred' as any} userName="Ana" user={user} onUserUpdate={() => {}} onGenerateActivity={() => {}} /></>);
+  const resultadoFundo = <div className="container mx-auto px-4"><ResultsScreen score={7} totalQuestions={10} onRetry={() => {}} onHome={() => {}} xpGained={70} frGained={1} onPracticeMore={() => {}} /></div>;
+  if (telaQ === 'patente') return <NovaPatente tier={qp.get('tier') || 'Freedom Genius'} xp={Number(qp.get('xp') || 15020)} onContinuar={() => alert('resultado')} />;
+  if (telaQ === 'meta') return <>{resultadoFundo}<MetaConcluida feitos={8} custo={10} onFechar={() => alert('fechar')} onQueroMais={() => alert('mais')} /></>;
+  if (telaQ === 'extra') return <>{resultadoFundo}<PacoteExtra feitos={8} custo={10} saldo={Number(qp.get('saldo') || 74.3)} comprando={!!qp.get('comprando')} onComprar={() => alert('comprar')} onFechar={() => alert('fechar')} /></>;
+  if (telaQ === 'recado') return comAbas('inicio', <><HomeScreen user={user} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} /><AdminMessageModal notification={{ id: 'n1', date: Date.now(), read: false, message: 'Oi, Ana! Na semana que vem não teremos aula na quinta (feriado). A aula de reposição fica para sábado, às 10h.\n\nQualquer dúvida, chama a gente no WhatsApp.' } as any} remaining={1} onRead={async () => alert('lido')} /></>);
+  if (telaQ === 'visitante') return <VisitanteScreen user={{ ...user, accessType: 'CHALLENGE_ONLY', userName: 'Lucas' }} onOpenProfile={() => alert('perfil')} onOpenChristmas={() => alert('desafio')} onLogout={() => alert('sair')} onAgendar={() => console.log('agendar')} />;
+  if (telaQ === 'guia') return <GuideSelectionScreen userName="Ana Souza" onHome={() => alert('voltar')} onSelect={() => new Promise(r => setTimeout(r, 1500))} />;
   if (telaQ === 'admin') return <AdminPanel onBack={() => alert('voltar')} />;
   if (telaQ === 'admin-moedas') return <div style={{ background: '#222222', minHeight: '100vh', padding: 16 }}><CoinsTab /></div>;
   if (telaQ === 'sair') return <div className="container mx-auto px-4"><QuizScreen content={QUIZ_MOCK} onFinish={() => {}} onHome={() => {}} level={Level.B1} theme={Theme.Grammar} topic="Work" userName="Ana" /><SairExercicio detalhe="Você está na pergunta 4 de 10. O progresso fica salvo até amanhã." onFicar={() => alert('ficar')} onSair={() => alert('sair')} /></div>;
