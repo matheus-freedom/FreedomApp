@@ -201,5 +201,18 @@ check('Ignora pontuação final', isCorrect('is not.', item));
 check('Recusa resposta errada', !isCorrect('are not', item));
 check('Recusa resposta vazia', !isCorrect('   ', item));
 
+console.log('\nFred de corpo inteiro no mapa');
+{
+  const fs = await import('node:fs');
+  const ler = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const fred = ler('./v2/FredNoMapa.tsx');
+  const mapa = ler('./v2/JourneyMap.tsx');
+  check('As 4 poses do pulo existem em public/fred/corpo', ['parado', 'preparando', 'no-ar', 'pousando'].every(p => fs.existsSync(new URL(`./public/fred/corpo/${p}.webp`, import.meta.url))));
+  check('O mapa usa o Fred de corpo inteiro no Step atual', mapa.includes('<FredNoMapa') && !mapa.includes('fred-motivado.webp'));
+  check('O pulo respeita quem pediu menos movimento', fred.includes('prefers-reduced-motion'));
+  check('O pulo dura menos de 1 segundo', /const DURACAO = (\d+);/.test(fred) && Number(fred.match(/const DURACAO = (\d+);/)[1]) < 1000);
+  check('O balão continua com o tema de vocabulário em destaque e o gramatical embaixo', mapa.includes('node.vocabTheme || node.grammarTopic') && mapa.includes('{node.grammarTopic}</span>'));
+}
+
 console.log(`\n${fail === 0 ? '✅' : '❌'} ${pass} passaram, ${fail} falharam\n`);
 process.exit(fail === 0 ? 0 : 1);

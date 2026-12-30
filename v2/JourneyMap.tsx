@@ -9,6 +9,7 @@ import {
 import { FredOrigin } from '../fredExplains';
 import { MapaFundo, mapaDa } from './MapaSeason';
 import FreedomIcon from './FreedomIcon';
+import FredNoMapa from './FredNoMapa';
 
 // ════════════════════════════════════════════════════════════════
 // Jornada da v2 (telas "Jornada: mapa da Season" e "Jornada: step",
@@ -95,9 +96,13 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
     setSelecionado(null);
   }, [journeyId, overview?.next?.season]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Rola até o Step atual quando a Season abre.
+  // Rola até o Step atual quando a Season abre. Centraliza o item inteiro
+  // (Fred em pé + Step): assim o Step anterior, de onde o Fred pula, também aparece.
   useEffect(() => {
-    const t = setTimeout(() => atualRef.current?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }), 150);
+    const t = setTimeout(() => {
+      const alvo = atualRef.current?.closest('li') || atualRef.current;
+      alvo?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+    }, 150);
     return () => clearTimeout(t);
   }, [seasonIdx, journeyId]);
 
@@ -326,14 +331,15 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
               const rotulo = `${revisao ? `Revisão ${node.stepNumber}` : `Step ${node.stepNumber}, ${node.vocabTheme || node.grammarTopic}`}. ${feito ? 'Aprovado' : bloqueado ? 'Bloqueado' : `${feitos} de ${node.kinds.length} feitos`}`;
               const selecionadoAgora = i === idxPainel;
               return (
-                <li key={ns.key} className="v2-caminho__item" style={{ transform: `translateX(${x}px)` }}>
+                <li key={ns.key} className={`v2-caminho__item${atual ? ' v2-caminho__item--fred' : ''}`} style={{ transform: `translateX(${x}px)` }}>
                   {atual && (
-                    <button type="button" className="v2-caminho__balao" onClick={() => { setSelecionado(i); setAberto(i); }}>
+                    // Fred de corpo inteiro em cima do Step atual, com o balão saindo da boca (v2/FredNoMapa.tsx).
+                    <FredNoMapa chave={`v2:fredStep:${user.userId}:${journeyId}:${seasonIdx}`} indice={i} onAbrir={() => { setSelecionado(i); setAberto(i); }}>
                       <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#5A4E43' }}>{revisao ? `Revisão ${node.stepNumber}` : `Step ${node.stepNumber}`}, {feitos} de {node.kinds.length} feitos</span>
                       {/* Decisão do Matheus (30/12): o balão destaca o tema de vocabulário do step; o tema gramatical vem embaixo, discreto. */}
                       <span style={{ display: 'block', fontSize: 15, fontWeight: 900 }} lang={revisao ? undefined : 'en'}>{revisao ? 'Revisão' : (node.vocabTheme || node.grammarTopic)}</span>
                       {!revisao && node.vocabTheme && node.grammarTopic && <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#5A4E43' }}>{node.grammarTopic}</span>}
-                    </button>
+                    </FredNoMapa>
                   )}
                   <button type="button" ref={atual ? atualRef : undefined} aria-label={atual && next ? `${rotulo}. Começar o próximo exercício` : rotulo}
                     className={`v2-no${atual ? ' v2-no--atual' : feito ? (revisao ? ' v2-no--revisao' : ' v2-no--feito') : bloqueado ? ' v2-no--bloqueado' : ''}${selecionadoAgora ? ' v2-no--selecionado' : ''}`}
@@ -347,7 +353,6 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
                       : bloqueado ? <Lock size={22} />
                       : revisao ? <Star size={24} /> : <span style={{ fontSize: 20, fontWeight: 900 }}>{node.stepNumber}</span>}
                   </button>
-                  {atual && <img src="/fred/fred-motivado.webp" alt="" className={`v2-caminho__fred ${x > 0 ? 'v2-caminho__fred--esq' : 'v2-caminho__fred--dir'}`} />}
                 </li>
               );
             })}

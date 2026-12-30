@@ -428,6 +428,26 @@ body {
 .v2-caminho__fred--dir { left: calc(100% + 14px); }
 .v2-caminho__fred--esq { right: calc(100% + 14px); }
 @media (min-width: 1024px) { .v2-caminho__fred { height: 150px; bottom: -20px; } .v2-caminho__fred--dir { left: calc(100% + 28px); } .v2-caminho__fred--esq { right: calc(100% + 28px); } }
+/* Fred de corpo inteiro em cima do Step atual (v2/FredNoMapa.tsx).
+   O item ganha espaço em cima para o Fred; os pés pisam no topo do Step. */
+.v2-caminho__item--fred { padding-top: 132px; }
+.v2-fred-corpo { position: absolute; top: 0; left: 50%; width: 101px; height: 150px; margin-left: -50.5px; z-index: 2; pointer-events: none; transform-origin: 50% 100%; will-change: transform; }
+.v2-fred-corpo img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 8px 6px rgba(0,0,0,.35)); -webkit-user-drag: none; user-select: none; }
+.v2-caminho__balao--fred { position: absolute; top: 6px; margin: 0; width: max-content; z-index: 3; transition: opacity .2s; }
+.v2-caminho__balao--dir { left: calc(50% + 46px); }
+.v2-caminho__balao--esq { right: calc(50% + 46px); }
+.v2-caminho__balao--fred::after { top: 22px; bottom: auto; margin: 0; border: 7px solid transparent; }
+.v2-caminho__balao--dir::after { left: -7px; border-left: 0; border-right-color: var(--texto); }
+.v2-caminho__balao--esq::after { left: auto; right: -7px; border-right: 0; border-left-color: var(--texto); }
+.v2-caminho__balao--escondido { opacity: 0; pointer-events: none; }
+@media (min-width: 1024px) {
+  .v2-caminho__item--fred { padding-top: 150px; }
+  .v2-fred-corpo { width: 114px; height: 170px; margin-left: -57px; }
+  .v2-caminho__balao--dir { left: calc(50% + 52px); }
+  .v2-caminho__balao--esq { right: calc(50% + 52px); }
+  .v2-caminho__balao--fred { top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .v2-caminho__balao--fred { transition: none; } }
 .v2-step { display: flex; flex-direction: column; }
 .v2-step__lista { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .v2-step__ex { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid transparent; border-radius: 14px; background: var(--superficie-2); color: var(--texto); text-align: left; font: inherit; cursor: pointer; }
