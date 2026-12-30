@@ -331,7 +331,9 @@ exports.handler = async (event) => {
     // ── 5) Registro no histórico (fonte confiável) ────────────
     const record = {
       id: randomUUID(), userId: uid, date: Date.now(),
-      level, theme, topic, score: s, total: t, type,
+      // A nota guardada nunca passa do total: um envio forjado (ex.: 999999
+      // de 1) não rende XP a mais, mas estragava a média em Minhas atividades.
+      level, theme, topic, score: Math.min(s, t), total: t, type,
       xpGained: result.xpGained, frGained: result.frGained, signature: sig,
     };
     if (journey) record.journey = journey;

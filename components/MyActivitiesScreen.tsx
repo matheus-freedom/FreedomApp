@@ -20,7 +20,10 @@ interface MyActivitiesScreenProps {
 
 const POR_PAGINA = 30;
 const fr = (v: number) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const pctDe = (r: ActivityRecord) => Math.round((r.score / (r.total || 1)) * 100);
+// Fração de acertos entre 0 e 1. O corte protege a média de registros
+// antigos com nota maior que o total (ex.: o teste de fraude de agosto).
+const fracaoDe = (r: ActivityRecord) => Math.max(0, Math.min(1, (Number(r.score) || 0) / (r.total || 1)));
+const pctDe = (r: ActivityRecord) => Math.round(fracaoDe(r) * 100);
 const corDa = (pct: number) => (pct >= 70 ? 'var(--verde)' : pct >= 50 ? 'var(--dourado)' : 'var(--rosa)');
 const quando = (ts: number) => {
   const d = new Date(ts);
@@ -40,11 +43,11 @@ const MyActivitiesScreen: React.FC<MyActivitiesScreenProps> = ({ history, onHome
     if (history.length === 0) return null;
     const totalXp = history.reduce((acc, r) => acc + (r.xpGained || 0), 0);
     const totalFr = history.reduce((acc, r) => acc + (r.frGained || 0), 0);
-    const media = Math.round((history.reduce((acc, r) => acc + r.score / (r.total || 1), 0) / history.length) * 100);
+    const media = Math.round((history.reduce((acc, r) => acc + fracaoDe(r), 0) / history.length) * 100);
     const porTema: Record<string, { acertos: number; total: number; vezes: number }> = {};
     history.forEach(r => {
       const t = (porTema[r.theme] ||= { acertos: 0, total: 0, vezes: 0 });
-      t.vezes++; t.acertos += r.score; t.total += r.total || 1;
+      t.vezes++; t.acertos += fracaoDe(r) * (r.total || 1); t.total += r.total || 1;
     });
     const temas = Object.entries(porTema)
       .map(([tema, d]) => ({ tema, pct: Math.round((d.acertos / d.total) * 100), vezes: d.vezes }))

@@ -380,7 +380,10 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
   const acertou = isAnswered && selectedOptionIdx === currentQuestion.correctAnswerIndex;
   const temApoio = isReading || isListening;
   const nomeTema = theme === Theme.Reading ? 'Leitura' : theme;
-  const rotulo = `${journeyLabel ? `${journeyLabel}, ` : ''}${nomeTema}, nível ${level}`;
+  // Na Jornada o rótulo já termina com a habilidade ("Season 1 · Gramática"):
+  // não repete o nome ("Gramática, Gramática").
+  const jaTemTema = !!journeyLabel && journeyLabel.toLowerCase().endsWith(String(nomeTema).toLowerCase());
+  const rotulo = `${journeyLabel ? `${journeyLabel}, ` : ''}${jaTemTema ? '' : `${nomeTema}, `}nível ${level}`;
   // Diálogo de 2 pessoas: cada uma tem a própria voz, então o rótulo
   // mostra quem conversa em vez de "Voz feminina".
   const dupla = isListening ? personagensDoDialogo(content.listeningScript || '', content.speakers) : [];

@@ -4,6 +4,7 @@ import { showToast } from './Toast';
 import { UserSession } from '../types';
 import { GameKind, GameRoom, GamesApiError, GamesMe, QuizCat, gamesApi } from '../services/gamesApi';
 import { duelApi, duelsNeedingMe } from '../services/duelApi';
+import { api } from '../services/api';
 import { gameAudio } from '../services/gameAudio';
 import { CAT_META, LEVEL_OPTIONS } from '../duelConfig';
 import FreedomIcon from '../v2/FreedomIcon';
@@ -47,6 +48,8 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [duelBadge, setDuelBadge] = useState(0);
+  // Convites de liga ainda sem resposta (o card da Liga mostra o selo).
+  const [ligaConvites, setLigaConvites] = useState(0);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [create, setCreate] = useState<CreateKind | null>(null);
@@ -63,6 +66,10 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
     } catch (e) { setError(e instanceof Error ? e.message : 'Não deu para abrir os games.'); }
     finally { setLoading(false); }
     duelApi.hub().then((r) => { const n = duelsNeedingMe(r.duels, uid); setDuelBadge(n); onBadgeChange?.(n); }).catch(() => {});
+    api.getChallenges().then((cs) => {
+      const agora = Date.now();
+      setLigaConvites(cs.filter(c => c.status === 'active' && c.endDate > agora && (c.pendingInvites || []).includes(uid) && !(c.participantIds || []).includes(uid)).length);
+    }).catch(() => {});
   }, [uid, user, onUserUpdate, onBadgeChange]);
 
   useEffect(() => { refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -191,6 +198,7 @@ const GamesScreen: React.FC<Props> = ({ user, onHome, onUserUpdate, onBadgeChang
               <button type="button" onClick={() => needLevelThen(() => setCreate({ game: 'draw', mode: 'party' }))} className="v2-botao"><Users className="w-4 h-4" /> Criar sala</button>
             </JogoLinha>
             <JogoLinha cor="#F2C14E" icone={<FreedomIcon nome="trofeu" tamanho={36} />} titulo="Liga em Grupo"
+              selo={ligaConvites > 0 ? `${ligaConvites} ${ligaConvites > 1 ? 'convites' : 'convite'}` : null}
               desc="Corrida de XP com os amigos: cada exercício do app conta pontos." onClick={() => setView({ kind: 'league' })} />
           </ul>
 

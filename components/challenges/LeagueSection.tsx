@@ -43,7 +43,12 @@ const ranking = (c: Liga) => (c.participantIds || [])
   .map(id => ({ id, xp: c.participantStats?.[id]?.xpGained || 0, n: c.participantStats?.[id]?.activitiesDone || 0 }))
   .sort((a, b) => b.xp - a.xp || b.n - a.n);
 
-const diasRestantes = (c: Liga) => Math.max(0, Math.ceil((c.endDate - Date.now()) / 86400000));
+// Nunca passa da duração escolhida: se o relógio do aparelho estiver um
+// pouco atrasado em relação ao servidor, uma liga de 3 dias mostrava "faltam 4".
+const diasRestantes = (c: Liga) => {
+  const dias = Math.max(0, Math.ceil((c.endDate - Date.now()) / 86400000));
+  return c.durationDays ? Math.min(c.durationDays, dias) : dias;
+};
 
 // Resposta a um convite. Aceitar = a pessoa aparece em participantIds;
 // recusar = manda sem ela. O servidor só mexe na própria pessoa.

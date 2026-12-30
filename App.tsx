@@ -890,7 +890,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'fred_vocab', 'placement_test', 'placement_result', 'access_gate', 'guide_selection'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && !(isGuest && ['selection', 'profile', 'christmas'].includes(state.status)) /* visitante: telas da v2 com topo próprio */ && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'fred_vocab', 'placement_test', 'placement_result', 'access_gate', 'guide_selection', 'loading'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo; a tela 'Gerando' cobre tudo e o topo antigo aparecia por trás */ && !(isGuest && ['selection', 'profile', 'christmas'].includes(state.status)) /* visitante: telas da v2 com topo próprio */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : () => setState(p => ({ ...p, status: 'chat', activeChatUserId: undefined }))} user={state.user} />
       )}
       {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
@@ -1264,8 +1264,9 @@ const App: React.FC = () => {
       </main>
       {!['christmas_share', 'chat', 'fred_vocab', 'fred_lesson'].includes(state.status) && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 v2-reportar group" title="Avisar um erro para a escola" aria-label="Avisar um erro para a escola"><AlertTriangle className="w-[18px] h-[18px]" /><span className="v2-reportar__texto">Avisar erro</span></a>}
       {/* Sem o Fred flutuante nas Mensagens (cobria o botão de enviar), na prova do nivelamento (ele poderia dar a resposta)
-          e nas aulas do Fred explica (cobria o botão do rodapé; a aula já é a explicação). O "Avisar erro" também sai das aulas. */}
-      {state.user && state.user.guide && !isGuest && !['login', 'loading', 'access_gate', 'christmas_share', 'chat', 'placement_test', 'fred_vocab', 'fred_lesson'].includes(state.status) && (
+          e nas aulas do Fred explica (cobria o botão do rodapé; a aula já é a explicação). O "Avisar erro" também sai das aulas.
+          Nos Games o Fred também sai: no meio de um duelo ou de um Quiz Party ele poderia dar a resposta da pergunta. */}
+      {state.user && state.user.guide && !isGuest && !['login', 'loading', 'access_gate', 'christmas_share', 'chat', 'placement_test', 'fred_vocab', 'fred_lesson', 'challenges'].includes(state.status) && (
         <div className="fixed bottom-0 right-0 z-[200] pointer-events-none">
           <div className="pointer-events-auto">
              {/* guide fixo em 'Fred' enquanto a Frida não é lançada (ver comentário acima) */}

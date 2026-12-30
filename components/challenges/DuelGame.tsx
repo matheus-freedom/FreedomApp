@@ -629,10 +629,10 @@ const InviteCard: React.FC<{ duel: Duel; me: string; busy: boolean; onRespond: (
       {iAmInvited ? (
         <>
           <h2>{creator?.username} te desafiou para um Duelo da Roleta</h2>
-          <p>6 coroas, cada um joga na sua hora. {duel.stake > 0 ? `Aposta de ${fr(duel.stake)} de cada um: quem vencer leva ${fr(duel.stake * 2)}.` : 'Sem aposta.'}</p>
+          <p>6 coroas, cada um joga na sua hora, e {creator?.username} começa girando. {duel.stake > 0 ? `Aposta de ${fr(duel.stake)} de cada um: quem vencer leva ${fr(duel.stake * 2)}.` : 'Sem aposta.'}</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', marginTop: 8 }}>
             <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 52 }} onClick={() => onRespond(true)} disabled={busy}>
-              {busy ? <span className="v2-girando v2-girando--escuro" /> : 'Aceitar e jogar'}
+              {busy ? <span className="v2-girando v2-girando--escuro" /> : 'Aceitar o duelo'}
             </button>
             <button type="button" className="v2-botao v2-botao--largo" style={{ height: 52 }} onClick={() => onRespond(false)} disabled={busy}>Agora não</button>
           </div>

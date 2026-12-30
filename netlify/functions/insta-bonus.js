@@ -137,7 +137,9 @@ const ACTIONS = {
       }).catch((e) => console.error("insta history:", e));
       await notify(db, post.uid, `Seu story do card de ${core.dateLabel(post.day)} foi aprovado! Você ganhou +${post.bonusXp} XP e +${fmtFr(post.bonusFr)}, 30% do que fez naquele dia. Obrigado por divulgar a Freedom.`).catch((e) => console.error("insta notify:", e));
     } else {
-      await notify(db, post.uid, `Não deu para aprovar o print do seu story do card de ${core.dateLabel(post.day)}${reason ? `: ${reason}` : "."} Você pode enviar outro print nesta semana.`).catch((e) => console.error("insta notify:", e));
+      // O motivo vem digitado pelo admin: fecha com ponto se ele não fechou.
+      const motivo = reason ? `: ${reason}${/[.!?]$/.test(reason) ? "" : "."}` : ".";
+      await notify(db, post.uid, `Não deu para aprovar o print do seu story do card de ${core.dateLabel(post.day)}${motivo} Você pode enviar outro print nesta semana.`).catch((e) => console.error("insta notify:", e));
     }
     return { ok: true, status: approve ? "approved" : "rejected" };
   },

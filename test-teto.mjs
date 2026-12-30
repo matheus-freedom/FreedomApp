@@ -111,6 +111,9 @@ for (const f of ['award-activity', 'fred-explains', 'duel', 'games']) {
   check(`${f}.js usa o teto geral (capDaily)`, src.includes('require("./lib/daily-cap")') && src.includes('capDaily('));
   check(`${f}.js não tem mais o teto antigo de 800`, !src.includes('DAILY_XP_LIMIT'));
 }
+check('award-activity.js guarda a nota cortada no total (nota forjada não estraga a média)', ler('./netlify/functions/award-activity.js').includes('score: Math.min(s, t)'));
+const telaHist = ler('./components/MyActivitiesScreen.tsx');
+check('Minhas atividades corta cada nota entre 0% e 100% na média', /Math\.max\(0, Math\.min\(1,/.test(telaHist) && !telaHist.includes('acc + r.score /'));
 const app = ler('./App.tsx');
 check('Jornada continua gastando a cota (incrementActivityCount no início da Jornada)', (app.match(/api\.incrementActivityCount\(/g) || []).length >= 2);
 check('App mostra o aviso "Máximo de XP do dia"', app.includes('<TetoAtingido'));

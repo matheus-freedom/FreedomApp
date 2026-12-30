@@ -195,6 +195,7 @@ console.log('\n== Admin ==');
   check('Recusa não mexe no XP', DB._data.users.u1.gamification.xp === 5000);
   const recadoAna = (DB._data.users_private?.u1?.notifications || [])[0];
   check('Ana recebe o recado com o motivo', recadoAna && /marcação/.test(recadoAna.message));
+  check('Motivo sem ponto final ganha o ponto antes da frase seguinte', recadoAna && /aparece no print\. Você pode/.test(recadoAna.message), recadoAna && recadoAna.message);
 
   r = await call('submit', { image: IMG, day: HOJE }, 'u1');
   check('Recusado libera a vaga: Ana envia outro print na mesma semana', r.status === 200 && r.body.post.status === 'pending');
