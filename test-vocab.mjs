@@ -255,8 +255,15 @@ console.log('\n== Geração antecipada (painel admin) ==');
   check('Gerar: assinatura da background em cada disparo', disparos.every(x => x.url.endsWith('/fred-vocab-background') && x.body.signature));
   r = await call('adminWarm', { max: 4 }, 'adm');
   check('Gerar de novo logo depois: nada (4 já gerando)', r.body.disparadas.length === 0 && disparos.length === 4);
+  disparos.length = 0;
+  DB._data.fred_vocab = {};
+  const rh = await handler({ httpMethod: 'POST', headers: { origin: 'https://freedom.app.br', host: 'deploy-preview-16--webfreedom.netlify.app', authorization: 'Bearer tok-adm' }, body: JSON.stringify({ action: 'adminWarm', max: 1 }) });
+  check('Endereço de teste dispara a própria background (não a da produção)', rh.statusCode === 200 && disparos.length === 1 && disparos[0].url === 'https://deploy-preview-16--webfreedom.netlify.app/.netlify/functions/fred-vocab-background', JSON.stringify(disparos.map(d => d.url)));
+  disparos.length = 0;
+  await handler({ httpMethod: 'POST', headers: { origin: 'https://freedom.app.br', host: 'site-malicioso.com', authorization: 'Bearer tok-adm' }, body: JSON.stringify({ action: 'adminWarm', max: 2 }) });
+  check('Host estranho não é usado: cai no endereço do site', disparos.length === 1 && disparos[0].url.startsWith('https://webfreedom.netlify.app/'), JSON.stringify(disparos.map(d => d.url)));
   r = await call('adminWarm', { max: 99 }, 'adm');
-  check('Máximo limitado a 8 ao mesmo tempo', r.body.disparadas.length === 4 && r.body.contagem.gerando === 8, JSON.stringify(r.body.contagem));
+  check('Máximo limitado a 8 ao mesmo tempo', r.body.disparadas.length === 6 && r.body.contagem.gerando === 8, JSON.stringify(r.body.contagem));
 }
 
 console.error = errosOriginais;

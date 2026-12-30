@@ -24,7 +24,8 @@
 // Molde de Admin SDK/env herdado de placement-background.js.
 // ============================================================
 
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
+let BASE_DO_PEDIDO = null; // endereço deste pedido: o endereço de teste chama as próprias background functions (lib/site-url.js)
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -88,7 +89,7 @@ const DIA_MS = 86400000;
 let jaConferiuPendencia = false;
 
 const urlDaApuracao = () => {
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   return base ? `${base}/.netlify/functions/ranking-snapshot-background` : null;
 };
 
@@ -234,6 +235,7 @@ const updateChallenges = async (db, uid, awardedXp) => {
 exports._internals = { parseJourney, parseChristmas, signatureOf, starsFor, normalizeTopic };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   const origin = event.headers.origin || "";
   const headers = buildHeaders(origin);
 

@@ -21,7 +21,7 @@
 // O progresso fica no mesmo fred_progress/{uid}, com a chave V_...
 // ============================================================
 
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
 const { randomUUID } = require("crypto");
 const { hasFirebaseEnv, initFirebase, buildHeaders, respond, HttpError, requireUser, isAdminDoc, FieldValue } = require("./lib/server-base");
 const { resolveVocab, scoreVocabQuiz, VOCAB_XP } = require("./lib/vocab-core");
@@ -35,8 +35,13 @@ const STALE_MS = 10 * 60 * 1000;
 
 // O disparo é aguardado: numa Lambda, um fetch solto pode nem sair
 // (ver a fred-explains). A background responde 202 na hora.
+// Endereço deste pedido (o endereço de teste dispara a sua própria
+// background function, não a da produção). Cada execução da function
+// atende um pedido por vez, então guardar aqui é seguro.
+let BASE_DO_PEDIDO = null;
+
 const triggerGeneration = async (id, force = false) => {
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   if (!base) { console.error("fred-vocab: sem URL base para disparar a geração"); return false; }
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 5000);
@@ -198,6 +203,7 @@ const handleAdminWarm = async (db, uid, user, body) => {
 };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   const headers = buildHeaders(event.headers.origin);
   const reply = respond(headers);
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers, body: "" };

@@ -110,7 +110,7 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <h1 className="v2-titulo" style={{ fontSize: 24, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nome}</h1>
-              <p className="v2-suave" style={{ margin: '2px 0 0', fontSize: 15, fontWeight: 600 }}>@{user.username}</p>
+              <p className="v2-suave" style={{ margin: '2px 0 0', fontSize: 15, fontWeight: 600 }}>@{(user.username || '').replace(/^@+/, '')}</p>
             </div>
           </header>
 

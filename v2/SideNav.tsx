@@ -47,7 +47,7 @@ const SideNav: React.FC<SideNavProps> = ({ active, onSelect, gamesBadge = 0, use
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nome}</span>
           <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            @{user.username}
+            @{(user.username || '').replace(/^@+/, '')}
           </span>
         </span>
       </button>

@@ -33,7 +33,8 @@
 //   duel_pairs/{a_b}    trava: um duelo aberto por dupla de jogadores
 // ============================================================
 
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
+let BASE_DO_PEDIDO = null; // endereço deste pedido: o endereço de teste chama as próprias background functions (lib/site-url.js)
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -268,7 +269,7 @@ const requestMore = async (db, bucket) => {
     go = true;
   }).catch(() => {});
   if (!go) return;
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   if (!base) return;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 2500);
@@ -674,6 +675,7 @@ actions.report = async (db, uid, body) => {
 exports._internals = { settle, addXpFr, meView, infoOf };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   const headers = buildHeaders(event.headers.origin || "");
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers, body: "" };
   if (event.httpMethod !== "POST") return { statusCode: 405, headers, body: JSON.stringify({ error: "Método não permitido" }) };

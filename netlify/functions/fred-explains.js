@@ -21,7 +21,8 @@
 // máximo desta funcionalidade é fixo e pequeno.
 // ============================================================
 
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
+let BASE_DO_PEDIDO = null; // endereço deste pedido: o endereço de teste chama as próprias background functions (lib/site-url.js)
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -78,7 +79,7 @@ const reply = (headers, statusCode, body) => ({ statusCode, headers, body: JSON.
 // nunca era chamada. Como uma background function responde 202 na
 // hora (o trabalho continua depois), esperar custa ~100-300 ms.
 const triggerGeneration = async (id, force = false) => {
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   if (!base) { console.error("fred-explains: sem URL base para disparar a geração"); return false; }
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 5000);
@@ -279,6 +280,7 @@ const handleRegenerate = async (db, uid, entry, headers) => {
 };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   const headers = buildHeaders(event.headers.origin || "");
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers, body: "" };
   if (event.httpMethod !== "POST") return reply(headers, 405, { error: "Método não permitido" });
