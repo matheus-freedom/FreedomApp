@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Flame, Coins, ChevronRight, Play, GraduationCap, Check } from 'lucide-react';
+import { Flame, Coins, ChevronRight, Play, GraduationCap, Check, X, CalendarDays } from 'lucide-react';
 import { UserSession } from '../types';
 import { api } from '../services/api';
 import { getDailyUsage } from '../dailyLimit';
@@ -11,6 +11,7 @@ import {
 } from '../journeys';
 import FreedomIcon from './FreedomIcon';
 import AvisoMoedas from './AvisoMoedas';
+import { useMinhasAulas, nodeDaAula, exercicioDoStep, quandoEhAAula } from './aulas';
 
 // ════════════════════════════════════════════════════════════════
 // Início da v2 (tela "Palco" aprovada em 17/12).
@@ -18,6 +19,11 @@ import AvisoMoedas from './AvisoMoedas';
 //   1. Saudação + ofensiva + saldo de Freedom Coins.
 //   2. "Continue de onde parou": o próximo exercício da jornada que
 //      o aluno estava fazendo (o único botão laranja da tela).
+//      Aluno ligado à turma (Freedom Gestão) com aviso novo do professor:
+//      o cartão laranja vira "Para a aula de ter, 05/01: Step 3" e o
+//      "continue de onde parou" desce para uma linha logo abaixo. Visto o
+//      aviso, o cartão volta a ser o "continue" e o aviso fica num cartão
+//      menor embaixo dele. Step da aula completo: "Pronto para a aula".
 //   3. Meta de hoje: 3 exercícios concluídos (era 1 até 30/12). Feita, libera o card do Instagram.
 //   4. Suas jornadas, com a Season atual e o percentual.
 //   5. Games (duelos esperando a vez do aluno).
@@ -45,6 +51,8 @@ interface HomeScreenProps {
   // o cartão mostra o botão do card do Instagram.
   exerciciosHoje?: number;
   onOpenCard?: () => void;
+  // Aulas da turma (Freedom Gestão + LPG): abre a tela "Minhas aulas".
+  onOpenAulas?: () => void;
 }
 
 // Foto de cada jornada (geradas no Gemini em 29/12, no lugar do Fred):
@@ -66,7 +74,7 @@ const primeiroNome = (u: UserSession): string =>
 
 const HomeScreen: React.FC<HomeScreenProps> = ({
   user, isGuest, duelBadge, onStartJourney, onOpenJourney, onOpenPractice, onOpenFredExplains, onOpenGames, retomada, onRetomar,
-  exerciciosHoje, onOpenCard,
+  exerciciosHoje, onOpenCard, onOpenAulas,
 }) => {
   const [progress, setProgress] = useState<JourneyProgressDoc | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -105,12 +113,43 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
   const doneToday = exerciciosHoje ?? getDailyUsage(g);
   const metaFeita = doneToday >= META_DIA;
 
-  const continuar = async () => {
-    if (!next || starting) return;
+  const abrir = async (season: number, node: JourneyNode, kind: JourneyKind) => {
+    if (starting) return;
     setStarting(true);
-    const ok = await onStartJourney(activeId, next.season, next.node, next.kind);
+    const ok = await onStartJourney(activeId, season, node, kind);
     if (!ok) setStarting(false);
   };
+  const continuar = () => { if (next) abrir(next.season, next.node, next.kind); };
+
+  // ── Aviso do step para a próxima aula ──────────────────────────
+  // Sem turma ligada, com erro de rede ou para o visitante, `aviso` fica
+  // null e o Início segue como sempre (o pedido corre em paralelo).
+  const { dados: aulas, marcarVisto } = useMinhasAulas(user.userId, !isGuest);
+  const aviso = loaded && aulas?.ligado ? aulas.aviso : null;
+  const nodeAula = aviso ? nodeDaAula(activeId, aviso.estudar) : null;
+  const progDo = (season: number, node: JourneyNode) => progress?.journeys?.[activeId]?.nodes?.[nodeKeyOf(season, node.index)];
+  const exAula = aviso && nodeAula ? exercicioDoStep(nodeAula, progDo(aviso.estudar.season, nodeAula)) : null;
+  const nodeSeguinte = aviso?.emSeguida ? nodeDaAula(activeId, aviso.emSeguida) : null;
+  const exSeguinte = aviso?.emSeguida && nodeSeguinte ? exercicioDoStep(nodeSeguinte, progDo(aviso.emSeguida.season, nodeSeguinte)) : null;
+  const quando = aviso ? quandoEhAAula(aviso.proximaAula) : '';
+  const mesmoStep = !!(aviso && nodeAula && next && next.season === aviso.estudar.season && next.node.index === nodeAula.index);
+  // O cartão laranja é do aviso quando ele é novo, quando é o mesmo step
+  // do "continue" (aí os dois viram um só) ou quando a jornada acabou.
+  const heroDaAula = !!(aviso && nodeAula && exAula && !exAula.completo && (!aviso.visto || mesmoStep || !next));
+  const cartaoDaAula = !!(aviso && nodeAula && exAula && !heroDaAula);
+
+  const estudarAula = () => {
+    if (!aviso || !nodeAula || !exAula) return;
+    marcarVisto(aviso.id);
+    abrir(aviso.estudar.season, nodeAula, exAula.kind);
+  };
+  const adiantar = () => {
+    if (!aviso?.emSeguida || !nodeSeguinte || !exSeguinte) return;
+    marcarVisto(aviso.id);
+    abrir(aviso.emSeguida.season, nodeSeguinte, exSeguinte.kind);
+  };
+  const dispensar = () => { if (aviso) marcarVisto(aviso.id); };
+  const jornadaCurta = active.def.name.replace(' Journey', '');
 
   return (
     <main className="v2 v2-tela v2-inicio">
@@ -148,13 +187,53 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                 </span>
               </button>
             )}
-            {/* 2. Continue de onde parou */}
+            {/* 2. Continue de onde parou (ou o aviso da aula, quando é novo) */}
             <div className="v2-inicio__hero">
-              {next ? (
+              {heroDaAula && aviso && nodeAula && exAula ? (
+                <>
+                  <section aria-label={`Para a ${quando}: estude o Step ${aviso.estudar.step}, ${aviso.estudar.tema}`}
+                    className={`v2-hero v2-hero--aula${aviso.visto ? '' : ' v2-hero--novo'}`}>
+                    <img src="/fred/fred-professor.webp" alt="" className="v2-hero__fred" />
+                    {!aviso.visto && (
+                      <button type="button" className="v2-hero__fechar" onClick={dispensar} aria-label="Dispensar o aviso da aula">
+                        <X size={18} strokeWidth={2.6} />
+                      </button>
+                    )}
+                    <div className="v2-hero__texto">
+                      <p className="v2-hero__linha v2-hero__linha--aula">
+                        {!aviso.visto && <span className="v2-hero__novo">Novo</span>}
+                        <span>Para a {quando}</span>
+                      </p>
+                      <h2 className="v2-hero__titulo">{aviso.estudar.tema}</h2>
+                      <p className="v2-hero__linha">Estude o step {aviso.estudar.step} da jornada {jornadaCurta}, season {aviso.estudar.nivel}</p>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 12 }}>
+                        <button type="button" onClick={estudarAula} disabled={starting} className="v2-hero__play"
+                          aria-label={`Estudar para a aula: ${KIND_META[exAula.kind].label}`}
+                          style={{ borderRadius: '50%', border: 0, background: '#1B1714', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'pointer' }}>
+                          {starting ? <span style={{ width: 20, height: 20, borderRadius: '50%', border: '3px solid #F7931E', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }} /> : <Play size={22} color="#F7931E" fill="#F7931E" />}
+                        </button>
+                        <div className="v2-hero__barra" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div aria-hidden="true" style={{ height: 7, borderRadius: 4, background: 'rgba(27,23,20,.22)' }}>
+                            <div style={{ width: `${Math.round(exAula.feitos / Math.max(1, nodeAula.kinds.length) * 100)}%`, height: 7, borderRadius: 4, background: '#1B1714' }} />
+                          </div>
+                          <span style={{ fontSize: 14, fontWeight: 700 }}>{exAula.feitos} de {nodeAula.kinds.length} exercícios</span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                  {/* O "continue de onde parou" não some: vira uma linha, sem competir com o botão laranja. */}
+                  {next && !mesmoStep && (
+                    <button type="button" className="v2-inicio__outro" onClick={continuar} disabled={starting}>
+                      <span><span className="v2-suave">Ou continue de onde parou: </span><strong>{next.node.grammarTopic}</strong></span>
+                      <ChevronRight size={18} color="#8F857A" />
+                    </button>
+                  )}
+                </>
+              ) : next ? (
                 <section aria-label="Continue de onde parou" className="v2-hero">
                   <img src="/fred/fred-professor.webp" alt="" className="v2-hero__fred" />
                   <div className="v2-hero__texto">
-                    <p className="v2-hero__linha">Continue de onde parou</p>
+                    <p className="v2-hero__linha">{mesmoStep && aviso ? `Para a ${quando}` : 'Continue de onde parou'}</p>
                     <h2 className="v2-hero__titulo">{next.node.grammarTopic}</h2>
                     <p className="v2-hero__linha">
                       {active.def.name.replace(' Journey', '')}, season {SEASONS[next.season]?.level}, {next.node.type === 'review' ? 'revisão' : `step ${next.node.stepNumber}`}
@@ -180,6 +259,38 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div aria-hidden="true" className="v2-hero" style={{ background: 'var(--superficie)' }} />
               )}
             </div>
+
+            {/* Aviso da aula já visto, ou step da aula completo: cartão menor */}
+            {cartaoDaAula && aviso && nodeAula && exAula && (
+              <section className={`v2-cartao v2-aula-aviso${!aviso.visto ? ' v2-aula-aviso--novo' : ''}${exAula.completo ? ' v2-aula-aviso--pronto' : ''}${!aviso.visto || exAula.completo ? ' v2-aula-aviso--empilhado' : ''}`} aria-label="Aviso da próxima aula">
+                <span aria-hidden="true" className="v2-aula-aviso__icone">
+                  {exAula.completo ? <Check size={22} strokeWidth={3} /> : <CalendarDays size={22} />}
+                </span>
+                <div className="v2-aula-aviso__texto">
+                  {!aviso.visto && <span className="v2-aula-aviso__novo">Novo</span>}
+                  <p className="v2-aula-aviso__titulo">{exAula.completo ? `Pronto para a ${quando}` : `Para a ${quando}`}</p>
+                  <p className="v2-aula-aviso__sub">
+                    {exAula.completo
+                      ? `Você fez os ${nodeAula.kinds.length} exercícios do step ${aviso.estudar.step}, ${aviso.estudar.tema}.`
+                      : `Step ${aviso.estudar.step}, ${aviso.estudar.tema}: ${exAula.feitos} de ${nodeAula.kinds.length} exercícios`}
+                  </p>
+                  {exAula.completo && aviso.emSeguida && nodeSeguinte && (
+                    <p className="v2-aula-aviso__sub">Quer adiantar? Step {aviso.emSeguida.step}, {aviso.emSeguida.tema}</p>
+                  )}
+                </div>
+                <div className="v2-aula-aviso__acoes">
+                  {!exAula.completo && (
+                    <button type="button" className="v2-botao" onClick={estudarAula} disabled={starting}>Estudar</button>
+                  )}
+                  {exAula.completo && aviso.emSeguida && nodeSeguinte && (
+                    <button type="button" className="v2-botao" onClick={adiantar} disabled={starting}>Adiantar</button>
+                  )}
+                  {!aviso.visto && (
+                    <button type="button" className="v2-redondo v2-aula-aviso__fechar" onClick={dispensar} aria-label="Dispensar o aviso da aula"><X size={18} /></button>
+                  )}
+                </div>
+              </section>
+            )}
 
             {/* 4. Suas jornadas */}
             <section className="v2-inicio__jornadas" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -227,6 +338,22 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                 ? onOpenCard && <button type="button" className="v2-botao v2-botao--principal" style={{ height: 40, fontSize: 14 }} onClick={onOpenCard}>Ver card</button>
                 : <button type="button" className="v2-botao" style={{ height: 40, fontSize: 14 }} onClick={onOpenPractice}>Praticar</button>}
             </section>
+
+            {/* Minhas aulas: só para quem já tem a conta ligada à turma */}
+            {aulas?.ligado && onOpenAulas && (
+              <button type="button" className="v2-cartao v2-inicio__aulas" onClick={onOpenAulas}>
+                <span aria-hidden="true" className="v2-inicio__aulas-icone"><FreedomIcon nome="livro" tamanho={30} /></span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 15, fontWeight: 800 }}>Minhas aulas</span>
+                  <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>
+                    {aulas.frequencia.percentual !== null && aulas.frequencia.total > 0
+                      ? `${aulas.turma?.nome ? `${aulas.turma.nome}: f` : 'F'}requência de ${aulas.frequencia.percentual}%`
+                      : 'Presença, homework e materiais das aulas'}
+                  </span>
+                </span>
+                <ChevronRight size={20} color="#8F857A" />
+              </button>
+            )}
 
             {/* 5. Games */}
             <section className="v2-inicio__games" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

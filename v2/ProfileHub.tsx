@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Coins, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle, Volume2, VolumeX } from 'lucide-react';
+import { Coins, ChevronRight, History, Trophy, UserCog, Shield, LogOut, BarChart3, MessageCircle, Volume2, VolumeX, CalendarDays } from 'lucide-react';
 import { sons } from '../services/sons';
 import { gameAudio } from '../services/gameAudio';
 import { UserSession } from '../types';
@@ -22,6 +22,8 @@ interface ProfileHubProps {
   isAdmin: boolean;
   onUpdate: (user: UserSession) => void;
   onOpenActivities: () => void;
+  // Aulas da turma (Freedom Gestão + LPG). Sem a função (visitante), a linha some.
+  onOpenAulas?: () => void;
   onOpenHallOfFame: () => void;
   onStartPlacement: () => void;
   onOpenAdmin: () => void;
@@ -68,7 +70,7 @@ const LinhaSons: React.FC = () => {
 };
 
 const ProfileHub: React.FC<ProfileHubProps> = ({
-  user, isAdmin, onUpdate, onOpenActivities, onOpenHallOfFame, onStartPlacement, onOpenAdmin, onOpenMessages, onLogout, backOverride,
+  user, isAdmin, onUpdate, onOpenActivities, onOpenAulas, onOpenHallOfFame, onStartPlacement, onOpenAdmin, onOpenMessages, onLogout, backOverride,
 }) => {
   const [editando, setEditando] = useState(false);
   const [naoLidas, setNaoLidas] = useState(0);
@@ -125,6 +127,7 @@ const ProfileHub: React.FC<ProfileHubProps> = ({
 
         <section className="v2-perfil__atalhos" aria-label="Atalhos">
             <Linha icon={<MessageCircle size={20} />} titulo={naoLidas > 0 ? `Mensagens (${naoLidas} nova${naoLidas > 1 ? 's' : ''})` : 'Mensagens'} sub="Conversas com colegas e com a escola" onClick={onOpenMessages} />
+            {onOpenAulas && <Linha icon={<CalendarDays size={20} />} titulo="Minhas aulas" sub="Frequência, homework e materiais das aulas" onClick={onOpenAulas} />}
             <Linha icon={<History size={20} />} titulo="Minhas atividades" sub="Histórico, notas e refazer" onClick={onOpenActivities} />
             <Linha icon={<Trophy size={20} />} titulo="Hall da Fama" sub="Campeões de cada semana e de cada mês" onClick={onOpenHallOfFame} />
             <Linha icon={<BarChart3 size={20} />} titulo="Nivelamento" sub="Seu nível em cada habilidade" onClick={onStartPlacement} />

@@ -60,6 +60,7 @@ import SideNav from './v2/SideNav';
 import PracticeScreen from './v2/PracticeScreen';
 import JourneyMap from './v2/JourneyMap';
 import ProfileHub from './v2/ProfileHub';
+import MinhasAulasScreen from './v2/MinhasAulasScreen';
 import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
@@ -780,12 +781,18 @@ const App: React.FC = () => {
   // Cada aba aponta para uma tela. Enquanto as telas novas não ficam
   // prontas, Praticar, Jornada, Games e Perfil abrem as telas da v1
   // por dentro do visual novo.
+  // "Minhas aulas" abre pelo Início e pelo Perfil: a barra marca a aba de
+  // origem e o voltar leva de volta para ela.
+  const origemAulas = useRef<'home' | 'profile'>('home');
+  const abrirAulas = (de: 'home' | 'profile') => { origemAulas.current = de; setState(p => ({ ...p, status: 'minhas_aulas' })); };
   const TAB_OF: Partial<Record<AppState['status'], V2Tab>> = {
     home: 'inicio', selection: 'praticar', journey: 'jornada', challenges: 'games', profile: 'perfil',
     // Telas internas das abas: a barra continua na tela, marcando a aba de origem.
     placement_hub: 'praticar', my_activities: 'perfil', ranking_history: 'perfil', chat: 'perfil',
   };
-  const activeTab: V2Tab | undefined = state.user && !isGuest ? TAB_OF[state.status] : undefined;
+  const activeTab: V2Tab | undefined = state.user && !isGuest
+    ? (state.status === 'minhas_aulas' ? (origemAulas.current === 'profile' ? 'perfil' : 'inicio') : TAB_OF[state.status])
+    : undefined;
   const goTab = useCallback((tab: V2Tab) => {
     if (tab === 'inicio') { handleHome(); return; }
     if (tab === 'jornada') setJourneyReload(n => n + 1);
@@ -827,6 +834,7 @@ const App: React.FC = () => {
       case 'placement_test': case 'placement_result': to('placement_hub'); return;
       case 'placement_hub': case 'plan_setup': case 'dashboard': to('selection'); return;
       case 'my_activities': case 'ranking_history': to('profile'); return;
+      case 'minhas_aulas': if (origemAulas.current === 'profile') to('profile'); else handleHome(); return;
       case 'chat': if (isGuest) handleHome(); else to('profile'); return;
       case 'christmas_share': openChristmas('challenge'); return;
       default: handleHome();
@@ -976,6 +984,7 @@ const App: React.FC = () => {
           onRetomar={retomarRascunho}
           exerciciosHoje={exerciciosHoje}
           onOpenCard={() => setCardAberto(true)}
+          onOpenAulas={isGuest ? undefined : () => abrirAulas('home')}
         />
       )}
       {/* Telas novas das abas: ficam fora do <main> antigo (que tem container e margens da v1). */}
@@ -1008,6 +1017,7 @@ const App: React.FC = () => {
           isAdmin={isAdminUser(state.user)}
           onUpdate={handleUserUpdate}
           onOpenActivities={() => setState(p => ({ ...p, status: 'my_activities' }))}
+          onOpenAulas={isGuest ? undefined : () => abrirAulas('profile')}
           onOpenHallOfFame={() => setState(p => ({ ...p, status: 'ranking_history' }))}
           onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
           onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
@@ -1037,6 +1047,9 @@ const App: React.FC = () => {
             onUserUpdate={handleUserUpdate}
           />
         )}
+      {state.status === 'minhas_aulas' && state.user && !isGuest && (
+        <MinhasAulasScreen user={state.user} onVoltar={goBack} onPraticar={(level, theme, topic) => { handleStart(level, theme, topic); }} />
+      )}
       {state.status === 'my_activities' && state.user && <MyActivitiesScreen user={state.user} history={state.activityHistory} onHome={voltarInterno} onRedoActivity={handleStart} />}
       {state.status === 'ranking_history' && <RankingHistoryScreen onHome={voltarInterno} />}
       {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={voltarInterno} activeChatUserId={state.activeChatUserId} />}
@@ -1049,7 +1062,7 @@ const App: React.FC = () => {
         <VisitanteScreen
           user={state.user}
           onOpenProfile={() => setState(p => ({ ...p, status: 'profile' }))}
-          onOpenChristmas={() => openChristmas('challenge')}
+          onOpenChristmas={CHRISTMAS_ACTIVE ? () => openChristmas('challenge') : undefined}
           onLogout={handleLogout}
           onAgendar={() => tracker.event('visitante_aula_gratis')}
         />

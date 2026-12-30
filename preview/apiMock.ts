@@ -35,7 +35,7 @@ export const api: any = {
   getJourneyProgress: async () => ({
     activeJourney: (new URLSearchParams(location.search).get('jornada') as any) || 'freedom',
     journeys: {
-      freedom: { startedAt: Date.now() - 30 * 864e5, nodes: Object.fromEntries([...Array(8).keys()].map(i => [`s2_n${i}`, { exercises: i < 7 ? { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 }, reading: { bestPct: 80 }, listening: { bestPct: 70 }, writing: { bestPct: 75 } } : { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 }, reading: { bestPct: 70 } } }])) },
+      freedom: { startedAt: Date.now() - 30 * 864e5, nodes: { s0_n2: { exercises: new URLSearchParams(location.search).get('completo') ? { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 }, reading: { bestPct: 80 }, listening: { bestPct: 70 }, writing: { bestPct: 75 } } : { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 } } }, ...Object.fromEntries([...Array(8).keys()].map(i => [`s2_n${i}`, { exercises: i < 7 ? { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 }, reading: { bestPct: 80 }, listening: { bestPct: 70 }, writing: { bestPct: 75 } } : { grammar: { bestPct: 90 }, vocabulary: { bestPct: 80 }, reading: { bestPct: 70 } } }])) } },
       business: { startedAt: Date.now() - 9 * 864e5, nodes: { s1_n0: { exercises: { grammar: { bestPct: 80 } } } } },
     },
   }),
