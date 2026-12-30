@@ -60,6 +60,8 @@ import PracticeScreen from './v2/PracticeScreen';
 import JourneyMap from './v2/JourneyMap';
 import ProfileHub from './v2/ProfileHub';
 import MinhasAulasScreen from './v2/MinhasAulasScreen';
+import VocabLessonScreen from './v2/vocab/VocabLessonScreen';
+import { VocabEntry, vocabDoStep } from './vocab';
 import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
@@ -341,9 +343,18 @@ const App: React.FC = () => {
 
   // ── Fred explica ──────────────────────────────────────────────
   // Abre o catálogo (opcionalmente já filtrado num nível) ou uma aula.
-  const openFredCatalog = useCallback((level?: Level | null) => {
-    setState(p => { if (p.user) leaveFredDraft(p.user.userId); return { ...p, status: 'fred_explains', fredLesson: null, fredInitialLevel: level ?? null, fredOrigin: null }; });
+  const openFredCatalog = useCallback((level?: Level | null, tab: 'gramatica' | 'vocabulario' = 'gramatica') => {
+    setState(p => { if (p.user) leaveFredDraft(p.user.userId); return { ...p, status: 'fred_explains', fredLesson: null, vocabLesson: null, fredInitialLevel: level ?? null, fredOrigin: null, fredTab: tab }; });
   }, []);
+  // Fred explica: vocabulário. Da Journey vem com a origem (o fim oferece
+  // o exercício do Step); do catálogo, sem origem.
+  const openVocabLesson = useCallback((entry: VocabEntry, origin: FredOrigin | null = null) => {
+    setState(p => ({ ...p, status: 'fred_vocab', vocabLesson: entry, fredOrigin: origin }));
+  }, []);
+  const openVocabForStep = useCallback((level: Level, theme: string, origin?: FredOrigin) => {
+    const entry = vocabDoStep(level, theme);
+    if (entry) openVocabLesson(entry, origin ?? null); else openFredCatalog(level, 'vocabulario');
+  }, [openVocabLesson, openFredCatalog]);
   // origin: de onde o aluno veio. Só a Journey preenche; abrir pelo
   // catálogo (ou "próximo tema") limpa, para a aula não continuar
   // oferecendo o exercício de um Step que não tem mais a ver com ela.
@@ -830,6 +841,9 @@ const App: React.FC = () => {
         return;
       // O Fred explica mora no Praticar: voltar do catálogo leva para lá.
       case 'fred_explains': to('selection'); return;
+      case 'fred_vocab':
+        if (state.fredOrigin) backToJourney(); else openFredCatalog(state.vocabLesson?.level ?? null, 'vocabulario');
+        return;
       case 'placement_test': case 'placement_result': to('placement_hub'); return;
       case 'placement_hub': case 'plan_setup': case 'dashboard': to('selection'); return;
       case 'my_activities': case 'ranking_history': to('profile'); return;
@@ -838,7 +852,7 @@ const App: React.FC = () => {
       case 'christmas_share': openChristmas('challenge'); return;
       default: handleHome();
     }
-  }, [state.status, state.fredOrigin, state.fredLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome, confirmarSaida, pedirSaida, cardAberto]);
+  }, [state.status, state.fredOrigin, state.fredLesson, state.vocabLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome, confirmarSaida, pedirSaida, cardAberto]);
   // Voltar das telas internas: aluno volta para a aba de origem; visitante, para o início dele.
   const voltarInterno = isGuest ? handleHome : goBack;
   useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
@@ -850,7 +864,7 @@ const App: React.FC = () => {
   // tranquilas: nunca no meio de um exercício, de uma partida ou da
   // comemoração de patente.
   const exerciciosHoje = contarExerciciosDoDia(state.activityHistory, todayKey());
-  const telaTranquila = ['results', 'home', 'selection', 'journey', 'profile', 'fred_explains', 'fred_lesson'].includes(state.status);
+  const telaTranquila = ['results', 'home', 'selection', 'journey', 'profile', 'fred_explains', 'fred_lesson', 'fred_vocab'].includes(state.status);
   useEffect(() => {
     const u = state.user;
     if (!u || isGuest || avisoTeto || !telaTranquila || !isDailyXpCapReached(u.gamification)) return;
@@ -876,7 +890,7 @@ const App: React.FC = () => {
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'placement_test', 'placement_result', 'access_gate', 'guide_selection'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && !(isGuest && ['selection', 'profile', 'christmas'].includes(state.status)) /* visitante: telas da v2 com topo próprio */ && (
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'fred_vocab', 'placement_test', 'placement_result', 'access_gate', 'guide_selection'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo */ && !(isGuest && ['selection', 'profile', 'christmas'].includes(state.status)) /* visitante: telas da v2 com topo próprio */ && (
         <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : () => setState(p => ({ ...p, status: 'chat', activeChatUserId: undefined }))} user={state.user} />
       )}
       {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
@@ -1008,6 +1022,7 @@ const App: React.FC = () => {
           onStartExercise={handleStartJourney}
           reloadToken={journeyReload}
           onExplain={openFredForTopic}
+          onExplainVocab={openVocabForStep}
           backOverride={backOverride}
         />
       )}
@@ -1156,6 +1171,24 @@ const App: React.FC = () => {
             onHome={() => setState(p => ({ ...p, status: 'selection' }))}
             onOpenLesson={openFredLesson}
             initialLevel={state.fredInitialLevel}
+            onOpenVocab={(e) => openVocabLesson(e, null)}
+            initialTab={state.fredTab || 'gramatica'}
+          />
+        )}
+        {state.status === 'fred_vocab' && state.user && state.vocabLesson && (
+          <VocabLessonScreen
+            key={state.vocabLesson.id}
+            user={state.user}
+            entry={state.vocabLesson}
+            onBack={state.fredOrigin ? backToJourney : () => openFredCatalog(state.vocabLesson?.level ?? null, 'vocabulario')}
+            backOverride={backOverride}
+            onStartJourneyExercise={state.fredOrigin ? async () => {
+              const o = state.fredOrigin;
+              if (!o) return false;
+              const node = buildSeasonNodes(o.journeyId, o.season)[o.nodeIndex];
+              if (!node) return false;
+              return handleStartJourney(o.journeyId, o.season, node, o.nextKind);
+            } : undefined}
           />
         )}
         {state.status === 'fred_lesson' && state.user && state.fredLesson && (

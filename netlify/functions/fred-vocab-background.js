@@ -1,0 +1,93 @@
+// ============================================================
+// FREEDOMAPP — Function: fred-vocab-background
+// ------------------------------------------------------------
+// Gera UMA aula de vocabulário do "Fred explica" e grava em
+// fred_vocab/{id}. Background (até 15 min) pelo mesmo motivo da aula de
+// gramática: a geração passa dos 26 s da function síncrona.
+// Só a fred-vocab chama, com assinatura HMAC (escopo "fred-vocab").
+// Tenta o modelo Pro e, se falhar ou vier conteúdo inválido duas vezes,
+// cai para o Flash.
+// ============================================================
+
+const { GoogleGenAI } = require("@google/genai");
+const { hasFirebaseEnv, initFirebase } = require("./lib/server-base");
+const { verifyScoped } = require("./lib/journey-sign");
+const { FRED_PERSONA } = require("./lib/fred-core");
+const { resolveVocab, buildVocabPrompt, VOCAB_SCHEMA, normalizeVocabLesson, MODELS } = require("./lib/vocab-core");
+
+const ATTEMPTS_PER_MODEL = 2;
+const CALL_TIMEOUT_MS = { "gemini-3.1-pro-preview": 240000, "gemini-3.5-flash": 120000 };
+
+const parseLoose = (text) => {
+  let clean = String(text || "").replace(/```json|```/g, "").trim();
+  try { return JSON.parse(clean); } catch { /* repara */ }
+  const a = clean.indexOf("{"), b = clean.lastIndexOf("}");
+  if (a >= 0 && b > a) clean = clean.slice(a, b + 1);
+  return JSON.parse(clean.replace(/,\s*([}\]])/g, "$1"));
+};
+
+const generateVocab = async (ai, entry, log = console.log) => {
+  let lastErr = null;
+  for (const model of MODELS) {
+    for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+      const t0 = Date.now();
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: buildVocabPrompt(entry),
+          config: {
+            systemInstruction: FRED_PERSONA,
+            responseMimeType: "application/json",
+            responseSchema: VOCAB_SCHEMA,
+            temperature: 0.7,
+            httpOptions: { timeout: CALL_TIMEOUT_MS[model] || 120000 },
+          },
+        });
+        const lesson = normalizeVocabLesson(parseLoose(response.text), entry);
+        if (lesson) {
+          log(`fred-vocab-background: ${entry.id} OK com ${model} (tentativa ${attempt}, ${Math.round((Date.now() - t0) / 1000)}s)`);
+          return { lesson, model };
+        }
+        lastErr = new Error(`Conteúdo inválido (${model}, tentativa ${attempt})`);
+        log(`fred-vocab-background: ${entry.id} conteúdo inválido com ${model} (tentativa ${attempt})`);
+      } catch (e) {
+        lastErr = e;
+        log(`fred-vocab-background: ${entry.id} erro com ${model} (tentativa ${attempt}): ${String(e?.message || e).slice(0, 200)}`);
+        if (/not found|NOT_FOUND|permission|PERMISSION_DENIED|not supported/i.test(String(e?.message || ""))) break;
+      }
+    }
+  }
+  throw lastErr || new Error("Falha na geração.");
+};
+
+exports._internals = { generateVocab, parseLoose };
+
+exports.handler = async (event) => {
+  if (event.httpMethod !== "POST") return { statusCode: 405, body: "" };
+  let body;
+  try { body = JSON.parse(event.body || "{}"); } catch { return { statusCode: 400, body: "" }; }
+  const { id, force, signature } = body;
+  if (!verifyScoped("fred-vocab", id, signature)) { console.error("fred-vocab-background: assinatura inválida", id); return { statusCode: 403, body: "" }; }
+  const entry = resolveVocab({ id });
+  if (!entry) return { statusCode: 400, body: "" };
+  if (!process.env.GEMINI_API_KEY || !hasFirebaseEnv()) { console.error("fred-vocab-background: configuração incompleta"); return { statusCode: 500, body: "" }; }
+
+  const { db } = initFirebase();
+  const ref = db.collection("fred_vocab").doc(id);
+  const snap = await ref.get();
+  const current = snap.exists ? snap.data() : {};
+  if (current.status === "ready" && current.content && !force) return { statusCode: 200, body: "" };
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  try {
+    const { lesson, model } = await generateVocab(ai, entry);
+    await ref.set({
+      id, level: entry.level, theme: entry.theme, status: "ready", content: lesson, model,
+      generatedAt: Date.now(), updatedAt: Date.now(), attempts: (current.attempts || 0) + 1, lastError: null,
+    }, { merge: true });
+  } catch (e) {
+    console.error("fred-vocab-background: falhou", id, e);
+    await ref.set({ status: "error", attempts: (current.attempts || 0) + 1, lastError: String(e?.message || e).slice(0, 500), updatedAt: Date.now() }, { merge: true }).catch(() => {});
+  }
+  return { statusCode: 200, body: "" };
+};

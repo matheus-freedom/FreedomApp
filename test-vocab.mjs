@@ -1,0 +1,213 @@
+// ============================================================
+// Testes do Fred explica: vocabulário (lib/vocab-core e function
+// fred-vocab). Roda com:  node test-vocab.mjs
+// Banco e Auth simulados (os mesmos do test-insta).
+// ============================================================
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+
+let pass = 0, fail = 0;
+const check = (nome, ok, extra = '') => { if (ok) { pass++; console.log('  ok  ', nome); } else { fail++; console.log('  FALHOU', nome, extra); } };
+
+// ── FieldValue falso ───────────────────────────────────────────
+const FV = {
+  delete: () => ({ __op: 'delete' }),
+  arrayUnion: (...v) => ({ __op: 'union', v }),
+  arrayRemove: (...v) => ({ __op: 'remove', v }),
+  increment: (n) => ({ __op: 'inc', n }),
+};
+const aplica = (atual, v) => {
+  if (v && v.__op === 'union') return [...new Set([...(atual || []), ...v.v])];
+  if (v && v.__op === 'remove') return (atual || []).filter((x) => !v.v.includes(x));
+  if (v && v.__op === 'inc') return (atual || 0) + v.n;
+  return v;
+};
+const setPath = (obj, path, v) => {
+  const partes = path.split('.'); let alvo = obj;
+  for (const p of partes.slice(0, -1)) alvo = (alvo[p] = alvo[p] && typeof alvo[p] === 'object' ? alvo[p] : {});
+  const k = partes[partes.length - 1];
+  if (v && v.__op === 'delete') delete alvo[k]; else alvo[k] = aplica(alvo[k], v);
+};
+
+// ── Firestore falso ────────────────────────────────────────────
+const makeDb = (seed = {}) => {
+  const data = JSON.parse(JSON.stringify(seed));
+  const col = (n) => (data[n] = data[n] || {});
+  const ref = (n, id) => ({
+    id, _n: n,
+    async get() { const v = col(n)[id]; return { exists: v !== undefined, id, ref: ref(n, id), data: () => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))) }; },
+    async set(v, o) { const base = o && o.merge ? JSON.parse(JSON.stringify(col(n)[id] || {})) : {}; for (const [k, x] of Object.entries(v)) setPath(base, k, x); col(n)[id] = base; },
+    async update(v) { if (col(n)[id] === undefined) throw new Error('NOT_FOUND ' + n + '/' + id); const base = JSON.parse(JSON.stringify(col(n)[id])); for (const [k, x] of Object.entries(v)) setPath(base, k, x); col(n)[id] = base; },
+    async delete() { delete col(n)[id]; },
+    async create(v) { if (col(n)[id] !== undefined) { const e = new Error('already exists'); e.code = 6; throw e; } col(n)[id] = JSON.parse(JSON.stringify(v)); },
+  });
+  const query = (n, filtros = [], lim = Infinity) => ({
+    where: (c, op, v) => query(n, [...filtros, [c, op, v]], lim),
+    limit: (l) => query(n, filtros, l),
+    async get() {
+      const docs = Object.entries(col(n)).filter(([, d]) => filtros.every(([c, , v]) => d[c] === v)).slice(0, lim)
+        .map(([id, d]) => ({ id, ref: ref(n, id), data: () => JSON.parse(JSON.stringify(d)) }));
+      return { empty: docs.length === 0, docs, size: docs.length };
+    },
+  });
+  return {
+    _data: data,
+    collection: (n) => ({ doc: (id) => ref(n, id), ...query(n) }),
+    async runTransaction(fn) {
+      const ops = [];
+      const r = await fn({ get: (x) => x.get(), set: (x, v, o) => ops.push(() => x.set(v, o)), update: (x, v) => ops.push(() => x.update(v)) });
+      for (const op of ops) await op();
+      return r;
+    },
+    batch() {
+      const ops = [];
+      return { set: (x, v, o) => ops.push(() => x.set(v, o)), update: (x, v) => ops.push(() => x.update(v)), delete: (x) => ops.push(() => x.delete()), async commit() { for (const op of ops) await op(); } };
+    },
+  };
+};
+
+// ── Auth falso ─────────────────────────────────────────────────
+const makeAuth = () => {
+  const users = { u1: { email: 'ana@ex.com' }, u2: { email: 'bia@ex.com' }, adm: { email: 'adm@ex.com' } };
+  let n = 0;
+  return {
+    users,
+    async verifyIdToken(t) { if (!t.startsWith('tok-')) throw new Error('inválido'); return { uid: t.slice(4) }; },
+    async createCustomToken(uid) { return 'custom-' + uid; },
+    async createUser({ email }) { if (Object.values(users).some((u) => u.email === email)) { const e = new Error('x'); e.code = 'auth/email-already-exists'; throw e; } const uid = 'novo' + (++n); users[uid] = { email }; return { uid }; },
+    async getUser(uid) { return users[uid]; },
+    async updateUser(uid, v) { if (v.email && Object.values(users).some((u) => u.email === v.email)) { const e = new Error('x'); e.code = 'auth/email-already-exists'; throw e; } Object.assign(users[uid], v); },
+  };
+};
+
+// ── Liga a function aos falsos ─────────────────────────────────
+process.env.FIREBASE_PROJECT_ID = 'p'; process.env.FIREBASE_CLIENT_EMAIL = 'e'; process.env.FIREBASE_PRIVATE_KEY = 'k';
+process.env.URL = 'https://webfreedom.netlify.app';
+const disparos = [];
+globalThis.fetch = async (url, opts) => { disparos.push({ url, body: JSON.parse(opts.body) }); return { ok: true, status: 202 }; };
+const base = require('./netlify/functions/lib/server-base.js');
+let DB, AUTH;
+base.initFirebase = () => ({ db: DB, auth: AUTH });
+base.FieldValue = FV;
+const { handler } = require('./netlify/functions/fred-vocab.js');
+const core = require('./netlify/functions/lib/vocab-core.js');
+const CUR = require('./netlify/functions/lib/journey-curriculum.json');
+const PILOTO = require('./netlify/functions/lib/vocab-piloto.json');
+const errosOriginais = console.error; console.error = () => {};
+
+const call = async (action, payload = {}, uid = null) => {
+  const headers = { origin: 'https://freedom.app.br' };
+  if (uid) headers.authorization = `Bearer tok-${uid}`;
+  const r = await handler({ httpMethod: 'POST', headers, body: JSON.stringify({ action, ...payload }) });
+  return { status: r.statusCode, body: JSON.parse(r.body) };
+};
+
+// Aula "da IA" válida para um tema qualquer (não piloto).
+const quiz = (n) => Array.from({ length: n }, (_, i) => ({ question: `Pergunta número ${i + 1}?`, options: ['alpha' + i, 'beta' + i, 'gamma' + i, 'delta' + i], correctIndex: 1, explanation: 'Porque sim.' }));
+const palavrasIA = (n) => Array.from({ length: n }, (_, i) => ({ en: ['meeting', 'deadline', 'report', 'client', 'office', 'email', 'schedule', 'manager', 'budget', 'team', 'invoice', 'contract'][i], pt: 'tradução ' + i, ex: `The ${['meeting', 'deadline', 'report', 'client', 'office', 'email', 'schedule', 'manager', 'budget', 'team', 'invoice', 'contract'][i]} is important today.`, dica: i === 0 ? '' : 'Dica curta demais?', img: '' }));
+const aulaIA = (extra = {}) => ({ pt: 'No escritório', hook: 'Você chega no escritório e todo mundo fala dessas palavras. Vamos aprender?', palavras: palavrasIA(12), combinacoes: [{ en: 'meet a deadline', pt: 'cumprir um prazo' }], falsosAmigos: [{ en: 'pretend', pareceMas: 'pretender', significa: 'fingir' }], finalQuiz: quiz(5), ...extra });
+
+console.log('\n== Catálogo ==');
+{
+  check('461 aulas de vocabulário diferentes', core.VOCAB_CATALOG.length === 461, String(core.VOCAB_CATALOG.length));
+  const fam = core.resolveVocab({ id: 'V_A1_family' });
+  check('Family A1 existe e aparece no step 1 da Freedom', fam && fam.journeys.some(j => j.journey === 'freedom' && j.step === 1), JSON.stringify(fam));
+  check('Id inválido não resolve', core.resolveVocab({ id: 'V_A1_xyz' }) === null && core.resolveVocab({ id: 42 }) === null);
+  // Todo tema de todo step resolve
+  let todos = true;
+  for (const j of ['freedom', 'business', 'young', 'traveler']) for (const l of ['A1', 'A2', 'B1', 'B2', 'C1']) CUR.grammar[l].forEach((_, i) => {
+    const t = CUR.journeys[j].vocab[l][i % CUR.journeys[j].vocab[l].length];
+    const e = core.resolveVocab({ id: core.vocabId(l, t) });
+    if (!e || !e.journeys.some(x => x.journey === j && x.step === i + 1)) todos = false;
+  });
+  check('Todo step de todas as jornadas tem a sua aula, com o step certo', todos);
+  check('Piloto: os 15 temas da Freedom A1 têm palavras prontas', PILOTO.temas.every(t => core.pilotoDe(core.resolveVocab({ id: core.vocabId('A1', t.nome) }))));
+}
+
+console.log('\n== Normalização ==');
+{
+  const e = core.resolveVocab({ id: core.vocabId('A2', CUR.journeys.business.vocab.A2[0]) });
+  const ok = core.normalizeVocabLesson(aulaIA(), e);
+  check('Aula válida passa', !!ok && ok.palavras.length === 12 && ok.finalQuiz.length === 5, JSON.stringify(ok && ok.palavras.length));
+  check('Dica curta demais é descartada e a boa fica', ok && !ok.palavras[0].dica && ok.palavras[1].dica, JSON.stringify(ok && ok.palavras.slice(0, 2)));
+  const comFig = core.normalizeVocabLesson(aulaIA({ palavras: [...palavrasIA(10), { en: 'doctor', pt: 'médico', ex: 'The doctor is nice.', dica: '', img: '' }, { en: 'teacher', pt: 'professor', ex: 'My teacher is from Canada.', dica: '', img: 'nao_existe' }] }), e);
+  check('Figura achada pelo nome da palavra (doctor)', comFig && comFig.palavras.find(p => p.en === 'doctor').img === 'doctor', JSON.stringify(comFig && comFig.palavras.find(p => p.en === 'doctor')));
+  check('Figura inventada pela IA é trocada pela do banco (teacher)', comFig && comFig.palavras.find(p => p.en === 'teacher').img === 'teacher');
+  check('Palavra abstrata fica sem figura', ok && ok.palavras.find(p => p.en === 'deadline').img === null);
+  const ruim = aulaIA({ palavras: palavrasIA(12).map((p, i) => (i < 6 ? { ...p, ex: 'Frase sem a palavra.' } : p)) });
+  check('Menos de 8 palavras com frase que usa a palavra é recusada', core.normalizeVocabLesson(ruim, e) === null);
+  check('Quiz com menos de 3 questões é recusado', core.normalizeVocabLesson(aulaIA({ finalQuiz: quiz(2) }), e) === null);
+  check('Gancho curto é recusado', core.normalizeVocabLesson(aulaIA({ hook: 'Oi' }), e) === null);
+  const dup = core.normalizeVocabLesson(aulaIA({ palavras: [...palavrasIA(12), palavrasIA(1)[0]] }), e);
+  check('Palavra repetida entra uma vez só', dup && dup.palavras.filter(p => p.en === 'meeting').length === 1);
+  const q = core.normalizeVocabLesson(aulaIA({ finalQuiz: [...quiz(4), { question: 'Opções repetidas?', options: ['a', 'a', 'b', 'c'], correctIndex: 0, explanation: '' }] }), e);
+  check('Questão com opções repetidas é descartada', q && q.finalQuiz.length === 4);
+  // Piloto: palavras vêm do arquivo, não da IA
+  const fam = core.resolveVocab({ id: 'V_A1_family' });
+  const p = core.normalizeVocabLesson(aulaIA(), fam);
+  const pil = PILOTO.temas.find(t => t.nome === 'Family');
+  check('Piloto: palavras e figuras do arquivo, não da IA', p && p.palavras.length === pil.palavras.length && p.palavras[0].en === pil.palavras[0].en && p.palavras[0].img === pil.palavras[0].img);
+  check('Prompt do piloto manda usar as palavras prontas', core.buildVocabPrompt(fam).includes('AS PALAVRAS JÁ ESTÃO ESCOLHIDAS'));
+  check('Prompt de outro tema lista as figuras e o público', core.buildVocabPrompt(e).includes('FIGURAS DISPONÍVEIS') && core.buildVocabPrompt(e).includes('business'));
+}
+
+console.log('\n== Nota do quiz ==');
+{
+  const aula = { finalQuiz: [0, 1, 2, 3, 0].map(c => ({ correctIndex: c })) };
+  check('3 de 5 = 60% passa', core.scoreVocabQuiz(aula, [0, 1, 2, 0, 1]).passed === true);
+  check('2 de 5 = 40% não passa', core.scoreVocabQuiz(aula, [0, 1, 0, 0, 1]).passed === false);
+  check('Sem respostas = 0', core.scoreVocabQuiz(aula, null).pct === 0);
+}
+
+console.log('\n== Function fred-vocab ==');
+const HOJE = new Date().toISOString().slice(0, 10);
+const seed = () => ({ users: {
+  u1: { userId: 'u1', username: '@ana', accessStatus: 'approved', gamification: { xp: 1000, dailyXpEarned: 100, lastXpGainDate: HOJE } },
+  u2: { userId: 'u2', username: '@bia', accessStatus: 'approved', gamification: { xp: 5000, dailyXpEarned: 990, lastXpGainDate: HOJE } },
+  vis: { userId: 'vis', username: '@vis', accessStatus: 'approved', accessType: 'challenge_only', gamification: {} },
+  adm: { userId: 'adm', username: 'admin', isAdmin: true, accessStatus: 'approved', gamification: {} },
+} });
+{
+  DB = makeDb(seed()); AUTH = makeAuth(); AUTH.users.vis = { email: 'v@ex.com' };
+  const ID = 'V_A1_family';
+  let r = await call('get', { id: ID });
+  check('Sem login: 401', r.status === 401, JSON.stringify(r));
+  r = await call('get', { id: 'V_A1_nada' }, 'u1');
+  check('Tema que não existe: 400', r.status === 400);
+  r = await call('get', { id: ID }, 'vis');
+  check('Visitante (só desafios) não abre: 403', r.status === 403);
+  r = await call('get', { id: ID }, 'u1');
+  check('Primeiro pedido: generating e dispara a geração assinada', r.body.status === 'generating' && disparos.length === 1 && disparos[0].url.endsWith('/fred-vocab-background') && disparos[0].body.signature, JSON.stringify(r.body));
+  check('Pedido registrado no banco', DB._data.fred_vocab[ID].status === 'generating');
+  r = await call('get', { id: ID }, 'u2');
+  check('Segundo aluno enquanto gera: generating, sem novo disparo', r.body.status === 'generating' && disparos.length === 1);
+  const fam = core.resolveVocab({ id: ID });
+  DB._data.fred_vocab[ID] = { status: 'ready', content: core.normalizeVocabLesson(aulaIA(), fam) };
+  r = await call('get', { id: ID }, 'u1');
+  check('Pronta: devolve a aula', r.body.status === 'ready' && r.body.lesson.palavras.length > 8);
+  const certas = r.body.lesson.finalQuiz.map(q => q.correctIndex);
+  r = await call('complete', { id: ID, answers: certas.map(c => (c + 1) % 4) }, 'u1');
+  check('Quiz errado: não passa e não dá XP', r.status === 200 && !r.body.passed && r.body.xpGained === 0 && DB._data.users.u1.gamification.xp === 1000, JSON.stringify(r.body));
+  r = await call('complete', { id: ID, answers: certas }, 'u1');
+  check('Quiz certo: passa e ganha 40 XP', r.body.passed && r.body.xpGained === 40 && DB._data.users.u1.gamification.xp === 1040, JSON.stringify(r.body));
+  check('XP entra no teto do dia', DB._data.users.u1.gamification.dailyXpEarned === 140);
+  check('Histórico gravado (conta no ranking)', Object.values(DB._data.history || {}).some(h => h.userId === 'u1' && h.theme === 'Vocabulário' && h.xpGained === 40));
+  check('Progresso guardado com a chave V_', DB._data.fred_progress.u1.lessons[ID].completedAt > 0);
+  r = await call('complete', { id: ID, answers: certas }, 'u1');
+  check('Refazer não dá XP de novo', r.body.xpGained === 0 && r.body.alreadyCompleted && DB._data.users.u1.gamification.xp === 1040);
+  r = await call('complete', { id: ID, answers: certas }, 'u2');
+  check('Perto do teto: ganha só o que cabe (10 XP)', r.body.xpGained === 10 && r.body.dailyCapped === true, JSON.stringify(r.body));
+  r = await call('complete', { id: 'V_A1_greetings-e-introductions', answers: [0] }, 'u1');
+  check('Completar aula que não está pronta: 400', r.status === 400, JSON.stringify(r));
+  r = await call('regenerate', { id: ID }, 'u1');
+  check('Regerar: só o admin', r.status === 403);
+  r = await call('regenerate', { id: ID }, 'adm');
+  check('Admin regera: volta para generating e dispara', r.body.status === 'generating' && DB._data.fred_vocab[ID].status === 'generating' && disparos.length === 2);
+  DB._data.fred_vocab[ID] = { status: 'error', attempts: 3 };
+  r = await call('get', { id: ID }, 'u1');
+  check('Depois de 3 falhas: avisa para chamar o professor', r.body.status === 'failed');
+}
+
+console.error = errosOriginais;
+console.log(`\n${pass} passaram, ${fail} falharam`);
+process.exit(fail ? 1 : 0);

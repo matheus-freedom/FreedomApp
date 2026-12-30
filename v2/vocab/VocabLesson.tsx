@@ -46,7 +46,7 @@ export const Figura: React.FC<{ p: Palavra; tamanho?: number }> = ({ p, tamanho 
 };
 
 // Destaca a palavra (ou o começo dela) dentro da frase de exemplo.
-const Destaque: React.FC<{ frase: string; palavra: string }> = ({ frase, palavra }) => {
+export const Destaque: React.FC<{ frase: string; palavra: string }> = ({ frase, palavra }) => {
   const base = palavra.toLowerCase().replace(/[?!.]/g, '').split(' ')[0].slice(0, Math.max(3, palavra.length - 2));
   const i = frase.toLowerCase().indexOf(base);
   if (i < 0) return <>{frase}</>;

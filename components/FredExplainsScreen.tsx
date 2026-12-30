@@ -5,6 +5,8 @@ import { CatalogEntry, FRED_CATALOG, FRED_LEVELS, FredProgressDoc, searchCatalog
 import { api } from '../services/api';
 import { loadFredDraft } from '../services/fredDraft';
 import { nivelInicial } from '../v2/PracticeScreen';
+import { VocabEntry, VOCAB_CATALOG, VOCAB_JOURNEYS, vocabDaJornada } from '../vocab';
+import { JourneyId, getJourney } from '../journeys';
 
 // ══════════════════════════════════════════════════════════════
 // FRED EXPLICA — catálogo de temas (visual da v2)
@@ -27,12 +29,20 @@ interface FredExplainsScreenProps {
   onOpenLesson: (entry: CatalogEntry) => void;
   // Nível pré-selecionado (ex.: quando vem da Journey).
   initialLevel?: Level | null;
+  // Aba Vocabulário (30/12): aulas de palavras dos temas das Seasons.
+  onOpenVocab?: (entry: VocabEntry) => void;
+  initialTab?: 'gramatica' | 'vocabulario';
+  initialJourney?: JourneyId;
 }
+
+const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 type StatusFilter = 'all' | 'new' | 'progress' | 'done';
 const FILTROS: [StatusFilter, string][] = [['all', 'Todos'], ['new', 'Não começados'], ['progress', 'Em andamento'], ['done', 'Concluídos']];
 
-const FredExplainsScreen: React.FC<FredExplainsScreenProps> = ({ user, onHome, onOpenLesson, initialLevel }) => {
+const FredExplainsScreen: React.FC<FredExplainsScreenProps> = ({ user, onHome, onOpenLesson, initialLevel, onOpenVocab, initialTab = 'gramatica', initialJourney = 'freedom' }) => {
+  const [aba, setAba] = useState<'gramatica' | 'vocabulario'>(onOpenVocab ? initialTab : 'gramatica');
+  const [jornada, setJornada] = useState<JourneyId>(initialJourney);
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState<Level>(() => nivelInicial(user, initialLevel));
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -69,6 +79,18 @@ const FredExplainsScreen: React.FC<FredExplainsScreenProps> = ({ user, onHome, o
   const doNivel = FRED_CATALOG.filter(c => c.level === level);
   const concluidosNivel = doNivel.filter(c => statusOf(c.id) === 'done').length;
 
+  // Vocabulário: os temas da jornada no nível, na ordem dos Steps; a
+  // busca procura em todos os temas de todas as jornadas e níveis.
+  const vocabDoNivel = useMemo(() => vocabDaJornada(jornada, level), [jornada, level]);
+  const vocabResultados = useMemo(() => {
+    const q = sem(query.trim());
+    const base = q ? VOCAB_CATALOG.filter(e => sem(e.theme).includes(q)) : vocabDoNivel;
+    return statusFilter === 'all' ? base : base.filter(e => statusOf(e.id) === statusFilter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, vocabDoNivel, statusFilter, progress]);
+  const vocabConcluidos = vocabDoNivel.filter(e => statusOf(e.id) === 'done').length;
+  const ehVocab = aba === 'vocabulario';
+
   // "Continuar de onde parou": a última aula aberta e não concluída.
   const continueEntry = useMemo(() => {
     let best: { entry: CatalogEntry; at: number } | null = null;
@@ -92,15 +114,30 @@ const FredExplainsScreen: React.FC<FredExplainsScreenProps> = ({ user, onHome, o
         <button type="button" className="v2-redondo" aria-label="Voltar" onClick={onHome}><ChevronLeft className="w-5 h-5" /></button>
         <div style={{ minWidth: 0 }}>
           <h1 className="v2-explica__titulo">Fred explica</h1>
-          <p className="v2-suave" style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Gramática do A1 ao C1, na voz do Fred</p>
+          <p className="v2-suave" style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{ehVocab ? 'As palavras de cada step, com áudio e exercícios' : 'Gramática do A1 ao C1, na voz do Fred'}</p>
         </div>
       </header>
 
+      {onOpenVocab && (
+        <div className="v2-seg v2-explica__abas" role="radiogroup" aria-label="Tipo de aula">
+          <button type="button" role="radio" aria-checked={!ehVocab} className="v2-seg__item" onClick={() => setAba('gramatica')}>Gramática</button>
+          <button type="button" role="radio" aria-checked={ehVocab} className="v2-seg__item" onClick={() => setAba('vocabulario')}>Vocabulário</button>
+        </div>
+      )}
+
       <div className="v2-explica__busca">
         <Search className="w-5 h-5" aria-hidden="true" />
-        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar: present perfect, preposições..." aria-label="Buscar tema" />
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={ehVocab ? 'Buscar: food, hotel, meetings...' : 'Buscar: present perfect, preposições...'} aria-label="Buscar tema" />
         {query && <button type="button" aria-label="Limpar busca" onClick={() => setQuery('')}><X className="w-4 h-4" /></button>}
       </div>
+
+      {ehVocab && !buscando && (
+        <div className="v2-explica__jornadas" role="radiogroup" aria-label="Jornada">
+          {VOCAB_JOURNEYS.map(j => (
+            <button key={j} type="button" role="radio" aria-checked={jornada === j} className="v2-chip" aria-pressed={jornada === j} onClick={() => setJornada(j)}>{getJourney(j).name.replace(' Journey', '')}</button>
+          ))}
+        </div>
+      )}
 
       {!buscando && (
         <div className="v2-niveis" role="radiogroup" aria-label="Nível">
@@ -110,7 +147,7 @@ const FredExplainsScreen: React.FC<FredExplainsScreenProps> = ({ user, onHome, o
         </div>
       )}
 
-      {continueEntry && !buscando && (
+      {continueEntry && !buscando && !ehVocab && (
         <button type="button" className="v2-explica__continuar" onClick={() => onOpenLesson(continueEntry)}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span className="v2-explica__continuar-rotulo">Continuar de onde parou</span>
@@ -122,8 +159,17 @@ const FredExplainsScreen: React.FC<FredExplainsScreenProps> = ({ user, onHome, o
       )}
 
       <div className="v2-explica__cabeca-lista">
-        <h2>{buscando ? `${results.length} ${results.length === 1 ? 'tema encontrado' : 'temas encontrados'}` : `${doNivel.length} temas no ${level}`}</h2>
-        {!buscando && <span className="v2-suave">{concluidosNivel} {concluidosNivel === 1 ? 'concluído' : 'concluídos'}</span>}
+        {ehVocab ? (
+          <>
+            <h2>{buscando ? `${vocabResultados.length} ${vocabResultados.length === 1 ? 'tema encontrado' : 'temas encontrados'}` : `${vocabDoNivel.length} temas no ${level}`}</h2>
+            {!buscando && <span className="v2-suave">{vocabConcluidos} {vocabConcluidos === 1 ? 'concluído' : 'concluídos'}</span>}
+          </>
+        ) : (
+          <>
+            <h2>{buscando ? `${results.length} ${results.length === 1 ? 'tema encontrado' : 'temas encontrados'}` : `${doNivel.length} temas no ${level}`}</h2>
+            {!buscando && <span className="v2-suave">{concluidosNivel} {concluidosNivel === 1 ? 'concluído' : 'concluídos'}</span>}
+          </>
+        )}
       </div>
 
       <div className="v2-explica__filtros" role="radiogroup" aria-label="Situação">
@@ -134,6 +180,36 @@ const FredExplainsScreen: React.FC<FredExplainsScreenProps> = ({ user, onHome, o
 
       {loading ? (
         <p className="v2-suave" style={{ textAlign: 'center', padding: '32px 0', fontWeight: 600 }}>Carregando seu progresso...</p>
+      ) : ehVocab ? (
+        vocabResultados.length === 0 ? (
+          <div className="v2-explica__vazio">
+            <img src="/fred/fred-motivado.webp" alt="" />
+            <p style={{ margin: 0, fontWeight: 800, fontSize: 17 }}>Nenhum tema com essa busca.</p>
+            <button type="button" className="v2-botao" style={{ marginTop: 14, height: 46 }} onClick={() => { setQuery(''); setStatusFilter('all'); }}>Limpar filtros</button>
+          </div>
+        ) : (
+          <ul className="v2-explica__lista">
+            {vocabResultados.map(e => {
+              const st = statusOf(e.id);
+              const passo = e.journeys.find(j => j.journey === jornada)?.step ?? e.journeys[0]?.step ?? 0;
+              return (
+                <li key={e.id}>
+                  <button type="button" className={`v2-explica__tema v2-explica__tema--${st}`} onClick={() => onOpenVocab?.(e)}>
+                    <span className="v2-explica__num" aria-hidden="true">{passo}</span>
+                    <span className="v2-explica__nome" lang="en">
+                      {e.theme}
+                      {buscando && <span className="v2-explica__selo">{e.level}</span>}
+                    </span>
+                    {st === 'done'
+                      ? <span className="v2-explica__ok"><Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" /> {lessons[e.id]?.bestPct ?? 0}%</span>
+                      : st === 'progress' ? <span className="v2-explica__andamento">Em andamento</span>
+                      : <ChevronRight className="w-4 h-4 v2-explica__seta" aria-hidden="true" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )
       ) : results.length === 0 ? (
         <div className="v2-explica__vazio">
           <img src="/fred/fred-motivado.webp" alt="" />

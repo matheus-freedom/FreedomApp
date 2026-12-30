@@ -1448,6 +1448,31 @@ button.v2-guia__cartao:disabled { cursor: wait; }
   .v2-card-dia__grade { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 36px; align-items: start; }
 }
 
+/* ── Fred explica: vocabulário (aula de verdade, 30/12) ────────── */
+.v2-explica__abas { display: inline-flex; margin: 4px 0 14px; }
+.v2-explica__abas .v2-seg__item { height: 38px; padding: 0 18px; font-size: 14px; }
+.v2-explica__jornadas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.v2-vocab-abre { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.v2-vocab-abre__figs { display: flex; justify-content: center; gap: 6px; padding: 14px 8px; width: 100%; border-radius: 24px; background: radial-gradient(circle at 50% 60%, #3A3027 0%, var(--superficie) 70%); }
+.v2-vocab-abre__titulo { margin: 6px 0 0; font-size: 32px; line-height: 1.1; font-weight: 900; letter-spacing: -0.02em; }
+.v2-vocab-abre__pt { margin: 0; font-size: 16px; font-weight: 700; color: var(--texto-suave); }
+.v2-vocab-abre__lista { list-style: none; margin: 6px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.v2-vocab-abre__lista li { padding: 12px 14px; border-radius: 14px; background: var(--superficie); font-size: 15px; font-weight: 600; color: var(--texto-medio); }
+.v2-vocab-abre__lista strong { color: var(--texto); font-weight: 900; }
+.v2-vocab-extra { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.v2-vocab-extra__item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--superficie); }
+.v2-vocab-extra__item > span { flex: 1; min-width: 0; }
+.v2-vocab-extra__item strong { display: block; font-size: 17px; font-weight: 800; }
+.v2-vocab-extra__item span span { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--texto-suave); }
+.v2-vocab-extra__item--falso { background: rgba(229,86,107,.10); }
+.v2-vocab-fim { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding-top: 18px; }
+.v2-vocab-fim__fred { width: 170px; height: 170px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,.45)); }
+.v2-vocab-fim__nota { margin: 4px 0 0; font-size: 15px; font-weight: 800; color: var(--texto-suave); }
+.v2-vocab-fim__titulo { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; }
+.v2-vocab-fim__texto { margin: 0; max-width: 36ch; font-size: 15px; line-height: 1.5; color: var(--texto-medio); }
+.v2-vocab__rodape.v2-vocab__rodape--coluna { flex-direction: column; align-items: stretch; gap: 8px; }
+.v2-vocab .v2-vocab__rodape.v2-vocab__rodape--coluna > .v2-botao { width: 100%; max-width: 420px; margin: 0 auto; padding: 0 18px; }
+
 /* ── Pedidos de acesso no Início do admin ──────────────────────── */
 .v2-pedidos { box-shadow: inset 0 0 0 2px var(--laranja); display: flex; flex-direction: column; gap: 12px; }
 .v2-pedidos__topo { display: flex; align-items: center; gap: 12px; }

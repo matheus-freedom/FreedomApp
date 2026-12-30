@@ -26,6 +26,8 @@ interface JourneyMapProps {
   user: UserSession;
   onStartExercise: (journeyId: JourneyId, season: number, node: JourneyNode, kind: JourneyKind) => Promise<boolean> | void;
   onExplain?: (level: Level, topic: string, origin: FredOrigin) => void;
+  // Aula de vocabulário do tema do Step (Fred explica: vocabulário).
+  onExplainVocab?: (level: Level, theme: string, origin: FredOrigin) => void;
   reloadToken?: number;
   // O botão voltar do celular fecha a folha do Step / a troca de jornada.
   backOverride: React.MutableRefObject<(() => boolean) | null>;
@@ -51,7 +53,7 @@ const Estrelas: React.FC<{ n: number }> = ({ n }) => (
   </span>
 );
 
-const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplain, reloadToken = 0, backOverride }) => {
+const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplain, onExplainVocab, reloadToken = 0, backOverride }) => {
   const [progress, setProgress] = useState<JourneyProgressDoc | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [journeyId, setJourneyId] = useState<JourneyId | null>(null);
@@ -246,6 +248,23 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
             <span style={{ flex: 1 }}>
               <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>Revisar com o Fred</span>
               <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>{node.grammarTopic}, explicado passo a passo</span>
+            </span>
+            <ChevronRight size={20} color="#8F857A" />
+          </button>
+        )}
+        {onExplainVocab && !revisao && node.vocabTheme && (
+          <button type="button" className="v2-linha-lista" style={{ borderBottom: 0 }}
+            onClick={() => {
+              const nextKind = node.kinds.find(k => !ex[k]) || node.kinds[0];
+              onExplainVocab(season.level, node.vocabTheme, {
+                journeyId, season: seasonIdx, nodeIndex: node.index, nextKind,
+                stepLabel: `${season.title} · Step ${node.stepNumber}`, nextLabel: KIND_META[nextKind].label,
+              });
+            }}>
+            <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--superficie-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><FreedomIcon nome="flashcards" tamanho={30} /></span>
+            <span style={{ flex: 1 }}>
+              <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>Palavras do step</span>
+              <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }} lang="en">{node.vocabTheme}</span>
             </span>
             <ChevronRight size={20} color="#8F857A" />
           </button>

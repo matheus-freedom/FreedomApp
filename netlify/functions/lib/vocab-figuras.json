@@ -1,0 +1,1057 @@
+[
+{
+"id": "alarm_clock",
+"en": [
+"alarm clock",
+"wake up"
+]
+},
+{
+"id": "aunt",
+"en": [
+"aunt"
+]
+},
+{
+"id": "bakery",
+"en": [
+"bakery"
+]
+},
+{
+"id": "bank",
+"en": [
+"bank"
+]
+},
+{
+"id": "beach_umbrella",
+"en": [
+"beach umbrella",
+"summer"
+]
+},
+{
+"id": "breakfast",
+"en": [
+"breakfast",
+"have breakfast"
+]
+},
+{
+"id": "bus_stop",
+"en": [
+"bus stop"
+]
+},
+{
+"id": "calendar",
+"en": [
+"calendar",
+"every day",
+"weekend"
+]
+},
+{
+"id": "camera",
+"en": [
+"camera",
+"take photos"
+]
+},
+{
+"id": "chef",
+"en": [
+"chef"
+]
+},
+{
+"id": "chicken_leg",
+"en": [
+"chicken",
+"chicken leg"
+]
+},
+{
+"id": "cinema",
+"en": [
+"cinema",
+"movie theater"
+]
+},
+{
+"id": "coffee",
+"en": [
+"coffee"
+]
+},
+{
+"id": "cousin",
+"en": [
+"cousin"
+]
+},
+{
+"id": "daughter",
+"en": [
+"daughter"
+]
+},
+{
+"id": "doctor",
+"en": [
+"doctor"
+]
+},
+{
+"id": "engineer",
+"en": [
+"engineer"
+]
+},
+{
+"id": "farmer",
+"en": [
+"farmer"
+]
+},
+{
+"id": "firefighter",
+"en": [
+"firefighter"
+]
+},
+{
+"id": "fog",
+"en": [
+"fog",
+"foggy"
+]
+},
+{
+"id": "fridge",
+"en": [
+"fridge"
+]
+},
+{
+"id": "frying_pan",
+"en": [
+"cook",
+"cook dinner",
+"frying pan"
+]
+},
+{
+"id": "hanger",
+"en": [
+"get dressed",
+"hanger"
+]
+},
+{
+"id": "hospital",
+"en": [
+"hospital"
+]
+},
+{
+"id": "hotel",
+"en": [
+"hotel"
+]
+},
+{
+"id": "husband",
+"en": [
+"husband"
+]
+},
+{
+"id": "icone:aviao",
+"en": [
+"airport"
+]
+},
+{
+"id": "icone:fone",
+"en": [
+"listen to music"
+]
+},
+{
+"id": "icone:maleta",
+"en": [
+"go to work"
+]
+},
+{
+"id": "kids:apple",
+"en": [
+"apple",
+"fruit"
+]
+},
+{
+"id": "kids:baby",
+"en": [
+"baby"
+]
+},
+{
+"id": "kids:backpack",
+"en": [
+"backpack"
+]
+},
+{
+"id": "kids:bag",
+"en": [
+"bag"
+]
+},
+{
+"id": "kids:ball",
+"en": [
+"ball",
+"play soccer"
+]
+},
+{
+"id": "kids:banana",
+"en": [
+"banana"
+]
+},
+{
+"id": "kids:bath",
+"en": [
+"bath",
+"bathroom"
+]
+},
+{
+"id": "kids:bear",
+"en": [
+"bear"
+]
+},
+{
+"id": "kids:bed",
+"en": [
+"bed",
+"bedroom",
+"go to bed"
+]
+},
+{
+"id": "kids:bike",
+"en": [
+"bike",
+"ride a bike"
+]
+},
+{
+"id": "kids:bird",
+"en": [
+"bird"
+]
+},
+{
+"id": "kids:board",
+"en": [
+"board"
+]
+},
+{
+"id": "kids:boat",
+"en": [
+"boat"
+]
+},
+{
+"id": "kids:book",
+"en": [
+"book",
+"read"
+]
+},
+{
+"id": "kids:box",
+"en": [
+"box"
+]
+},
+{
+"id": "kids:bread",
+"en": [
+"bread"
+]
+},
+{
+"id": "kids:brother",
+"en": [
+"brother"
+]
+},
+{
+"id": "kids:bus",
+"en": [
+"bus"
+]
+},
+{
+"id": "kids:cake",
+"en": [
+"birthday",
+"cake",
+"how old are you?"
+]
+},
+{
+"id": "kids:cap",
+"en": [
+"cap"
+]
+},
+{
+"id": "kids:car",
+"en": [
+"car"
+]
+},
+{
+"id": "kids:carrot",
+"en": [
+"carrot"
+]
+},
+{
+"id": "kids:cat",
+"en": [
+"cat"
+]
+},
+{
+"id": "kids:chair",
+"en": [
+"chair"
+]
+},
+{
+"id": "kids:cheese",
+"en": [
+"cheese"
+]
+},
+{
+"id": "kids:chicken",
+"en": [
+"chicken"
+]
+},
+{
+"id": "kids:clock",
+"en": [
+"clock"
+]
+},
+{
+"id": "kids:cloud",
+"en": [
+"cloud",
+"cloudy",
+"weather"
+]
+},
+{
+"id": "kids:cookie",
+"en": [
+"cookie"
+]
+},
+{
+"id": "kids:cow",
+"en": [
+"cow"
+]
+},
+{
+"id": "kids:crayon",
+"en": [
+"crayon"
+]
+},
+{
+"id": "kids:dad",
+"en": [
+"dad",
+"father"
+]
+},
+{
+"id": "kids:desk",
+"en": [
+"desk"
+]
+},
+{
+"id": "kids:dog",
+"en": [
+"dog"
+]
+},
+{
+"id": "kids:doll",
+"en": [
+"doll"
+]
+},
+{
+"id": "kids:door",
+"en": [
+"door"
+]
+},
+{
+"id": "kids:dress",
+"en": [
+"dress"
+]
+},
+{
+"id": "kids:duck",
+"en": [
+"duck"
+]
+},
+{
+"id": "kids:egg",
+"en": [
+"egg",
+"eggs"
+]
+},
+{
+"id": "kids:elephant",
+"en": [
+"elephant"
+]
+},
+{
+"id": "kids:eraser",
+"en": [
+"eraser"
+]
+},
+{
+"id": "kids:family",
+"en": [
+"family"
+]
+},
+{
+"id": "kids:fish",
+"en": [
+"fish"
+]
+},
+{
+"id": "kids:flower",
+"en": [
+"flower",
+"spring"
+]
+},
+{
+"id": "kids:frog",
+"en": [
+"frog"
+]
+},
+{
+"id": "kids:glasses",
+"en": [
+"glasses"
+]
+},
+{
+"id": "kids:grandma",
+"en": [
+"grandma",
+"grandmother"
+]
+},
+{
+"id": "kids:grandpa",
+"en": [
+"grandfather",
+"grandpa"
+]
+},
+{
+"id": "kids:hat",
+"en": [
+"hat"
+]
+},
+{
+"id": "kids:helicopter",
+"en": [
+"helicopter"
+]
+},
+{
+"id": "kids:horse",
+"en": [
+"horse"
+]
+},
+{
+"id": "kids:house",
+"en": [
+"get home",
+"house"
+]
+},
+{
+"id": "kids:ice_cream",
+"en": [
+"ice cream"
+]
+},
+{
+"id": "kids:jacket",
+"en": [
+"jacket"
+]
+},
+{
+"id": "kids:juice",
+"en": [
+"juice"
+]
+},
+{
+"id": "kids:key",
+"en": [
+"key"
+]
+},
+{
+"id": "kids:kite",
+"en": [
+"kite"
+]
+},
+{
+"id": "kids:lamp",
+"en": [
+"lamp"
+]
+},
+{
+"id": "kids:lion",
+"en": [
+"lion"
+]
+},
+{
+"id": "kids:meat",
+"en": [
+"meat"
+]
+},
+{
+"id": "kids:milk",
+"en": [
+"milk"
+]
+},
+{
+"id": "kids:mom",
+"en": [
+"mom",
+"mother"
+]
+},
+{
+"id": "kids:monkey",
+"en": [
+"monkey"
+]
+},
+{
+"id": "kids:moon",
+"en": [
+"good night",
+"moon"
+]
+},
+{
+"id": "kids:motorbike",
+"en": [
+"motorbike",
+"motorcycle"
+]
+},
+{
+"id": "kids:notebook",
+"en": [
+"notebook"
+]
+},
+{
+"id": "kids:orange",
+"en": [
+"orange"
+]
+},
+{
+"id": "kids:pants",
+"en": [
+"pants"
+]
+},
+{
+"id": "kids:pen",
+"en": [
+"pen"
+]
+},
+{
+"id": "kids:pencil",
+"en": [
+"pencil"
+]
+},
+{
+"id": "kids:pig",
+"en": [
+"pig"
+]
+},
+{
+"id": "kids:pizza",
+"en": [
+"pizza"
+]
+},
+{
+"id": "kids:plane",
+"en": [
+"plane"
+]
+},
+{
+"id": "kids:puzzle",
+"en": [
+"puzzle"
+]
+},
+{
+"id": "kids:rabbit",
+"en": [
+"rabbit"
+]
+},
+{
+"id": "kids:rain",
+"en": [
+"rain",
+"rainy"
+]
+},
+{
+"id": "kids:rainbow",
+"en": [
+"rainbow"
+]
+},
+{
+"id": "kids:rice",
+"en": [
+"rice"
+]
+},
+{
+"id": "kids:robot",
+"en": [
+"robot"
+]
+},
+{
+"id": "kids:ruler",
+"en": [
+"ruler"
+]
+},
+{
+"id": "kids:scissors",
+"en": [
+"scissors"
+]
+},
+{
+"id": "kids:sea",
+"en": [
+"sea"
+]
+},
+{
+"id": "kids:shoes",
+"en": [
+"shoes"
+]
+},
+{
+"id": "kids:shorts",
+"en": [
+"shorts"
+]
+},
+{
+"id": "kids:sister",
+"en": [
+"sister"
+]
+},
+{
+"id": "kids:skirt",
+"en": [
+"skirt"
+]
+},
+{
+"id": "kids:snake",
+"en": [
+"snake"
+]
+},
+{
+"id": "kids:snow",
+"en": [
+"snow",
+"snowy"
+]
+},
+{
+"id": "kids:socks",
+"en": [
+"socks"
+]
+},
+{
+"id": "kids:sofa",
+"en": [
+"living room",
+"sofa"
+]
+},
+{
+"id": "kids:star",
+"en": [
+"star"
+]
+},
+{
+"id": "kids:sun",
+"en": [
+"good afternoon",
+"sun",
+"sunny"
+]
+},
+{
+"id": "kids:t_shirt",
+"en": [
+"t-shirt"
+]
+},
+{
+"id": "kids:table",
+"en": [
+"table"
+]
+},
+{
+"id": "kids:teddy_bear",
+"en": [
+"teddy bear"
+]
+},
+{
+"id": "kids:toy_car",
+"en": [
+"toy car"
+]
+},
+{
+"id": "kids:train",
+"en": [
+"train"
+]
+},
+{
+"id": "kids:tree",
+"en": [
+"tree"
+]
+},
+{
+"id": "kids:truck",
+"en": [
+"truck"
+]
+},
+{
+"id": "kids:tv",
+"en": [
+"tv",
+"watch tv"
+]
+},
+{
+"id": "kids:water",
+"en": [
+"water"
+]
+},
+{
+"id": "kids:window",
+"en": [
+"window"
+]
+},
+{
+"id": "library",
+"en": [
+"library"
+]
+},
+{
+"id": "lunch_plate",
+"en": [
+"beans",
+"have lunch",
+"lunch plate"
+]
+},
+{
+"id": "maple_leaf",
+"en": [
+"autumn",
+"maple leaf"
+]
+},
+{
+"id": "medicine",
+"en": [
+"medicine"
+]
+},
+{
+"id": "mirror",
+"en": [
+"mirror"
+]
+},
+{
+"id": "museum",
+"en": [
+"museum"
+]
+},
+{
+"id": "nurse",
+"en": [
+"nurse"
+]
+},
+{
+"id": "office_building",
+"en": [
+"office",
+"office building"
+]
+},
+{
+"id": "palette",
+"en": [
+"paint",
+"palette"
+]
+},
+{
+"id": "parents",
+"en": [
+"parents"
+]
+},
+{
+"id": "park",
+"en": [
+"park"
+]
+},
+{
+"id": "pharmacy",
+"en": [
+"pharmacy"
+]
+},
+{
+"id": "police_officer",
+"en": [
+"police officer"
+]
+},
+{
+"id": "restaurant",
+"en": [
+"restaurant"
+]
+},
+{
+"id": "salad",
+"en": [
+"salad"
+]
+},
+{
+"id": "school",
+"en": [
+"school"
+]
+},
+{
+"id": "shower",
+"en": [
+"shower",
+"take a shower"
+]
+},
+{
+"id": "snowman",
+"en": [
+"snowman",
+"winter"
+]
+},
+{
+"id": "son",
+"en": [
+"son"
+]
+},
+{
+"id": "stairs",
+"en": [
+"stairs"
+]
+},
+{
+"id": "storm",
+"en": [
+"storm",
+"stormy"
+]
+},
+{
+"id": "stove",
+"en": [
+"kitchen",
+"stove"
+]
+},
+{
+"id": "student",
+"en": [
+"student"
+]
+},
+{
+"id": "subway",
+"en": [
+"subway"
+]
+},
+{
+"id": "supermarket",
+"en": [
+"supermarket"
+]
+},
+{
+"id": "taxi",
+"en": [
+"taxi"
+]
+},
+{
+"id": "tea",
+"en": [
+"tea"
+]
+},
+{
+"id": "teacher",
+"en": [
+"teacher"
+]
+},
+{
+"id": "thermometer_cold",
+"en": [
+"cold",
+"thermometer cold"
+]
+},
+{
+"id": "thermometer_hot",
+"en": [
+"fever",
+"hot",
+"thermometer hot"
+]
+},
+{
+"id": "toothbrush",
+"en": [
+"brush your teeth",
+"teeth",
+"toothbrush"
+]
+},
+{
+"id": "umbrella",
+"en": [
+"umbrella"
+]
+},
+{
+"id": "uncle",
+"en": [
+"uncle"
+]
+},
+{
+"id": "waiter",
+"en": [
+"waiter"
+]
+},
+{
+"id": "wife",
+"en": [
+"wife"
+]
+},
+{
+"id": "windsock",
+"en": [
+"windsock",
+"windy"
+]
+}
+]

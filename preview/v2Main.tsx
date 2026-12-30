@@ -10,12 +10,14 @@ import LoginScreen from '../components/LoginScreen';
 import JourneyMap from '../v2/JourneyMap';
 import ProfileHub from '../v2/ProfileHub';
 import MinhasAulasScreen from '../v2/MinhasAulasScreen';
+import VocabLessonScreen from '../v2/vocab/VocabLessonScreen';
+import FredExplainsScreen from '../components/FredExplainsScreen';
+import { findVocab } from '../vocab';
 import QuizScreen from '../components/QuizScreen';
 import GapFillScreen from '../components/GapFillScreen';
 import WritingScreen from '../components/WritingScreen';
 import ResultsScreen from '../components/ResultsScreen';
 import FredReacao from '../v2/FredReacao';
-import FredExplainsScreen from '../components/FredExplainsScreen';
 import SairExercicio from '../v2/SairExercicio';
 import FredLessonScreen from '../components/FredLessonScreen';
 import { FRED_CATALOG } from '../fredExplains';
@@ -99,6 +101,8 @@ const Preview = () => {
   if (telaQ === 'inicio-meta') return comAbas('inicio', <HomeScreen user={userHoje} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} exerciciosHoje={nHoje} onOpenCard={() => alert('card')} />);
   if (telaQ === 'admin-insta') return <div className="v2 v2-admin" style={{ minHeight: '100vh', padding: 20, color: 'var(--texto)' }}><InstagramTab /></div>;
   if (telaQ === 'aulas') return comAbas('perfil', <MinhasAulasScreen user={user} onVoltar={() => alert('voltar')} onPraticar={(l, t, tp) => alert(`praticar ${l} ${tp}`)} />);
+  if (telaQ === 'vaula') return <div className="container mx-auto px-4"><VocabLessonScreen user={user} entry={findVocab(qp.get('id') || 'V_A1_family')!} onBack={() => alert('voltar')} onStartJourneyExercise={qp.get('trilha') ? async () => { alert('exercício do step'); return false; } : undefined} /></div>;
+  if (telaQ === 'vcat') return <div className="container mx-auto px-4"><FredExplainsScreen user={user} onHome={() => alert('voltar')} onOpenLesson={() => {}} onOpenVocab={(e) => alert(e.id)} initialTab="vocabulario" initialJourney={(qp.get('jornada') as any) || 'freedom'} /></div>;
   if (telaQ === 'patente') return <NovaPatente tier={qp.get('tier') || 'Freedom Genius'} xp={Number(qp.get('xp') || 15020)} onContinuar={() => alert('resultado')} />;
   if (telaQ === 'meta') return <>{resultadoFundo}<MetaConcluida feitos={8} custo={10} onFechar={() => alert('fechar')} onQueroMais={() => alert('mais')} /></>;
   if (telaQ === 'extra') return <>{resultadoFundo}<PacoteExtra feitos={8} custo={10} saldo={Number(qp.get('saldo') || 74.3)} comprando={!!qp.get('comprando')} onComprar={() => alert('comprar')} onFechar={() => alert('fechar')} /></>;
@@ -157,7 +161,7 @@ const Preview = () => {
     <div style={{ minHeight: '100vh', background: '#1B1714', fontFamily: "'Figtree', system-ui, sans-serif" }}>
       {tab === 'praticar' && <PracticeScreen user={user} isAdmin={false} onStart={async () => { alert('iria gerar'); return false; }}
         onOpenFredExplains={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onBuyExtra={() => alert('modal extra')} backOverride={back} />}
-      {tab === 'jornada' && <JourneyMap user={user} onStartExercise={async () => { alert('iria para o exercício'); return false; }} onExplain={() => alert('Fred explica')} backOverride={back} />}
+      {tab === 'jornada' && <JourneyMap user={user} onStartExercise={async () => { alert('iria para o exercício'); return false; }} onExplain={() => alert('Fred explica')} onExplainVocab={(l, t) => alert('Palavras: ' + t)} backOverride={back} />}
       {tab === 'perfil' && <ProfileHub user={user} isAdmin onUpdate={() => {}} onOpenActivities={() => {}} onOpenAulas={() => alert('minhas aulas')} onOpenHallOfFame={() => {}} onStartPlacement={() => {}} onOpenAdmin={() => {}} onOpenMessages={() => {}} onLogout={() => alert('sair')} backOverride={back} />}
       {tab === 'inicio' && <HomeScreen user={user} isGuest={false} duelBadge={2} onOpenAulas={() => alert('minhas aulas')} onOpenAdmin={qp.get('pedidos') ? () => alert('painel') : undefined}
         onStartJourney={async () => { alert('iria para o exercício'); return false; }}

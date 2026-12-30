@@ -12,6 +12,8 @@ export default defineConfig({
     { find: /^(.*)\/services\/christmasApi$/, replacement: path.resolve(__dirname, 'preview/christmasMock.ts') },
     { find: /^(.*)\/services\/instaApi$/, replacement: path.resolve(__dirname, 'preview/instaMock.ts') },
     { find: /^(.*)\/services\/minhasAulas$/, replacement: path.resolve(__dirname, 'preview/minhasAulasMock.ts') },
+    { find: /^(.*)\/services\/fredVocabApi$/, replacement: path.resolve(__dirname, 'preview/fredVocabMock.ts') },
+    { find: /^(.*)\/services\/tracker$/, replacement: path.resolve(__dirname, 'preview/trackerMock.ts') },
     { find: /^(.*)\/services\/activity$/, replacement: path.resolve(__dirname, 'preview/activityMock.ts') },
     { find: /^(.*)\/services\/fredChatHistory$/, replacement: path.resolve(__dirname, 'preview/fredChatMock.ts') },
     { find: /^(.*)\/services\/geminiService$/, replacement: path.resolve(__dirname, 'preview/geminiMock.ts') },

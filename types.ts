@@ -370,7 +370,7 @@ export interface UserChallenge {
 }
 
 export interface AppState {
-  status: 'login' | 'access_gate' | 'guide_selection' | 'home' | 'selection' | 'loading' | 'quiz' | 'writing' | 'gapfill' | 'results' | 'error' | 'plan_setup' | 'dashboard' | 'placement_test' | 'placement_hub' | 'placement_result' | 'level_up' | 'my_activities' | 'profile' | 'admin_panel' | 'challenges' | 'chat' | 'ranking_history' | 'journey' | 'fred_explains' | 'fred_lesson' | 'christmas' | 'christmas_share' | 'minhas_aulas';
+  status: 'login' | 'access_gate' | 'guide_selection' | 'home' | 'selection' | 'loading' | 'quiz' | 'writing' | 'gapfill' | 'results' | 'error' | 'plan_setup' | 'dashboard' | 'placement_test' | 'placement_hub' | 'placement_result' | 'level_up' | 'my_activities' | 'profile' | 'admin_panel' | 'challenges' | 'chat' | 'ranking_history' | 'journey' | 'fred_explains' | 'fred_lesson' | 'christmas' | 'christmas_share' | 'minhas_aulas' | 'fred_vocab';
   user: UserSession | null;
   level: Level | null;
   theme: Theme | null;
@@ -415,6 +415,9 @@ export interface AppState {
   // Journey, a aula termina oferecendo o exercício seguinte daquele
   // Step (e o botão "voltar" leva ao mapa, não ao catálogo).
   fredOrigin?: import('./fredExplains').FredOrigin | null;
+  // Aula de vocabulário aberta (Fred explica: vocabulário, 30/12) e a aba do catálogo.
+  vocabLesson?: import('./vocab').VocabEntry | null;
+  fredTab?: 'gramatica' | 'vocabulario';
   // ── Retomada de exercício ─────────────────────────────────
   // Preenchido quando o exercício na tela veio de um rascunho salvo
   // (recarga da aba, queda por inatividade): diz às telas de
