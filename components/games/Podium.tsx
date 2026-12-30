@@ -80,7 +80,7 @@ const Podium: React.FC<Props> = ({ room, uid, onExit, onOpenRoom }) => {
               {reward.fr > 0 && <span className="gz-chip text-base" style={{ background: '#ffc93c', color: GZ.ink }}>+{fr(reward.fr)}</span>}
             </div>
           )}
-          {reward?.capped && <p className="text-xs mt-3" style={{ color: GZ.muted }}>Você chegou ao limite de prêmios dos games de hoje. Amanhã tem mais!</p>}
+          {reward?.capped && <p className="text-xs mt-3" style={{ color: GZ.muted }}>{reward.tetoDia ? 'Você atingiu o máximo de 1.000 XP de hoje, então esta partida não somou todo o XP e as Freedom Coins. Amanhã tem mais!' : 'Você chegou ao limite de prêmios dos games de hoje. Amanhã tem mais!'}</p>}
           {mine && !reward && !solo && <p className="text-xs mt-3" style={{ color: GZ.muted }}>Para ganhar XP, participe respondendo ou adivinhando.</p>}
           {!room.paid && room.status === 'finished' && <Loader2 className="w-5 h-5 animate-spin mx-auto mt-4" style={{ color: GZ.cyan }} />}
         </div>

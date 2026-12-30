@@ -14,7 +14,7 @@
 //      histórico (mesma assinatura tipo|nível|tema|tópico), a
 //      repetição — pelo botão "Refazer" ou pela aba Histórico —
 //      concede 0 XP e 0 moedas.
-//   4) Teto diário de 800 XP.
+//   4) Teto diário geral de 1.000 XP e FR$ 10 (lib/daily-cap.js).
 //
 // Também grava o registro no histórico (fonte confiável) e
 // atualiza desafios ativos. Na virada de semana/mês salva o
@@ -35,7 +35,8 @@ const xmasCore = require("./lib/christmas-core");
 const { signScoped } = require("./lib/journey-sign");
 const { recordCompletion: recordChristmas } = require("./lib/christmas-store");
 
-const DAILY_XP_LIMIT = 800;
+// Teto diário geral (1.000 XP e FR$ 10, somando exercícios, aulas, Duelo e Games): lib/daily-cap.js
+const { capDaily } = require("./lib/daily-cap");
 
 const ALLOWED_ORIGINS = [
   "https://freedom.app.br",
@@ -291,12 +292,12 @@ exports.handler = async (event) => {
       const user = snap.data();
       const g = user.gamification || {};
       const now = new Date();
-      const today = now.toISOString().split("T")[0];
 
-      if (g.lastXpGainDate !== today) { g.dailyXpEarned = 0; g.lastXpGainDate = today; }
-      const remaining = Math.max(0, DAILY_XP_LIMIT - (g.dailyXpEarned || 0));
-      const awardedXp = isRepeat ? 0 : Math.min(rawXp, remaining);
-      const frGain = awardedXp / 100;
+      // Repetição (Refazer/Histórico) não rende nada; o resto passa pelo
+      // teto diário geral, que corta XP e moedas juntos.
+      const cap = capDaily(g, isRepeat ? 0 : rawXp, isRepeat ? 0 : rawXp / 100, now);
+      const awardedXp = cap.xp;
+      const frGain = cap.fr;
 
       // Virada de período (reseta contadores; snapshot é salvo fora da transação)
       const wk = getWeekKey(now), mk = getMonthKey(now), yk = getYearKey(now);
@@ -307,7 +308,6 @@ exports.handler = async (event) => {
 
       g.xp = (g.xp || 0) + awardedXp;
       g.frBalance = (g.frBalance || 0) + frGain;
-      g.dailyXpEarned = (g.dailyXpEarned || 0) + awardedXp;
 
       // Contadores de atividade e de período só contam quando há prêmio
       // (repetição = prática livre, sem mexer em ranking/tiebreak).
@@ -323,7 +323,7 @@ exports.handler = async (event) => {
 
       user.gamification = g;
       tx.set(userRef, user);
-      return { totalXp: g.xp, xpGained: awardedXp, frGained: frGain, totalFr: g.frBalance, isRepeat };
+      return { totalXp: g.xp, xpGained: awardedXp, frGained: frGain, totalFr: g.frBalance, isRepeat, dailyCapped: cap.capped, dailyCapReached: cap.reached, dailyXp: g.dailyXpEarned };
     });
 
     // ── 5) Registro no histórico (fonte confiável) ────────────

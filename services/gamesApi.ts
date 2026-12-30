@@ -20,7 +20,7 @@ export interface RoomPlayer {
 }
 export interface FeedItem { t: number; k: 'join' | 'leave' | 'guess' | 'react'; uid: string; name: string; x?: number }
 export interface Standing { uid: string; place: number; score: number; correct: number }
-export interface RoomReward { place: number | null; xp: number; fr: number; capped?: boolean }
+export interface RoomReward { place: number | null; xp: number; fr: number; capped?: boolean; tetoDia?: boolean }
 
 export interface QuizQ {
   n: number; total: number; cat: QuizCat; q: string; passage: string | null; audio: string | null;

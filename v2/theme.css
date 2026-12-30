@@ -1348,6 +1348,8 @@ button.v2-guia__cartao:disabled { cursor: wait; }
 .v2-cota__saldo { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 16px; background: var(--superficie-2); font-size: 14px; font-weight: 700; color: var(--texto-suave); }
 .v2-cota__saldo strong { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 900; color: var(--dourado); }
 .v2-cota__aviso { font-size: 13px !important; font-weight: 700; color: var(--rosa) !important; }
+.v2-cota__alerta { padding: 10px 12px; border-radius: 12px; background: rgba(242,193,78,.12); font-size: 13px !important; font-weight: 600; color: var(--dourado) !important; }
+.v2-cota__nota { font-size: 13px !important; color: var(--texto-suave) !important; }
 .v2-cota__botoes { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 6px; }
 .v2-cota__botoes .v2-botao:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .v2-cota__fred { animation: none; } }

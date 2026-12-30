@@ -563,12 +563,12 @@ export const api = {
   // ── completeActivity: concede XP/moedas pelo SERVIDOR ────────
   // O cálculo do XP (a partir da nota), a regra "só na 1ª vez"
   // (repetição pelo botão Refazer ou pela aba Histórico = 0 XP) e
-  // o teto de 800 XP/dia são aplicados na function award-activity,
+  // o teto diário geral (1.000 XP e FR$ 10) são aplicados na function award-activity,
   // com Admin SDK — o aluno NÃO consegue forjar pontos. O cliente
   // só envia o resultado e a identidade dele vem do token de login.
   completeActivity: async (
     input: { level: Level; theme: Theme; topic: string; type: 'quiz' | 'writing'; score: number; total: number; journey?: JourneyContext | null; christmas?: { day: number; slot: number } | null }
-  ): Promise<{ totalXp: number; xpGained: number; frGained: number; totalFr: number; isRepeat: boolean; record: ActivityRecord; pct?: number; journeyProgressSaved?: boolean; christmas?: XmasCompletion | null }> => {
+  ): Promise<{ totalXp: number; xpGained: number; frGained: number; totalFr: number; isRepeat: boolean; dailyCapped?: boolean; dailyCapReached?: boolean; dailyXp?: number; record: ActivityRecord; pct?: number; journeyProgressSaved?: boolean; christmas?: XmasCompletion | null }> => {
     const token = await auth.currentUser?.getIdToken();
     if (!token) throw new Error('Sua sessão expirou. Faça login novamente.');
     const res = await fetch(AWARD_URL, {

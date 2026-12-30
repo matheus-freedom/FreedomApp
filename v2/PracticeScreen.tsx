@@ -133,8 +133,8 @@ const PracticeScreen: React.FC<PracticeScreenProps> = ({
   const avisoLimite = semLimite
     ? 'Sua conta não tem limite diário de exercícios.'
     : limiteAtingido
-      ? `Você já fez os ${permitidos} exercícios livres de hoje.`
-      : `Você ainda pode fazer ${restam} ${restam === 1 ? 'exercício livre' : 'exercícios livres'} hoje.`;
+      ? `Você já fez os ${permitidos} exercícios de hoje (Praticar e Jornada).`
+      : `Você ainda pode fazer ${restam} ${restam === 1 ? 'exercício' : 'exercícios'} hoje (Praticar e Jornada).`;
 
   // ── Passo 2: assunto ─────────────────────────────────────────
   if (tema && hab) {

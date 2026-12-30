@@ -33,7 +33,7 @@ import AdminPanel from '../components/AdminPanel';
 import GuideChat from '../components/GuideChat';
 import VisitanteScreen from '../v2/VisitanteScreen';
 import NovaPatente from '../v2/NovaPatente';
-import { MetaConcluida, PacoteExtra } from '../v2/LimiteDoDia';
+import { MetaConcluida, PacoteExtra, TetoAtingido } from '../v2/LimiteDoDia';
 import AdminMessageModal from '../components/AdminMessageModal';
 import GuideSelectionScreen from '../components/GuideSelectionScreen';
 import { AulaVocab, ExercicioVocab, CatalogoVocab } from '../v2/vocab/VocabLesson';
@@ -86,6 +86,8 @@ const Preview = () => {
   }
   if (telaQ === 'fredchat') return comAbas('inicio', <><HomeScreen user={user} isGuest={false} duelBadge={0} onStartJourney={async () => false} onOpenJourney={() => {}} onOpenPractice={() => {}} onOpenFredExplains={() => {}} onOpenGames={() => {}} /><GuideChat guide={'Fred' as any} userName="Ana" user={user} onUserUpdate={() => {}} onGenerateActivity={() => {}} /></>);
   const resultadoFundo = <div className="container mx-auto px-4"><ResultsScreen score={7} totalQuestions={10} onRetry={() => {}} onHome={() => {}} xpGained={70} frGained={1} onPracticeMore={() => {}} /></div>;
+  if (telaQ === 'teto') return <><div className="container mx-auto px-4"><ResultsScreen score={8} totalQuestions={10} onRetry={() => {}} onHome={() => {}} xpGained={qp.get('parcial') ? 30 : 0} frGained={qp.get('parcial') ? 0.3 : 0} tetoDoDia onPracticeMore={() => {}} /></div>{!qp.get('sem') && <TetoAtingido onFechar={() => alert('ok')} />}</>;
+  if (telaQ === 'extra-teto') return <>{resultadoFundo}<PacoteExtra feitos={10} custo={10} saldo={42} comprando={false} tetoAtingido onComprar={() => alert('comprar')} onFechar={() => alert('fechar')} /></>;
   if (telaQ === 'patente') return <NovaPatente tier={qp.get('tier') || 'Freedom Genius'} xp={Number(qp.get('xp') || 15020)} onContinuar={() => alert('resultado')} />;
   if (telaQ === 'meta') return <>{resultadoFundo}<MetaConcluida feitos={8} custo={10} onFechar={() => alert('fechar')} onQueroMais={() => alert('mais')} /></>;
   if (telaQ === 'extra') return <>{resultadoFundo}<PacoteExtra feitos={8} custo={10} saldo={Number(qp.get('saldo') || 74.3)} comprando={!!qp.get('comprando')} onComprar={() => alert('comprar')} onFechar={() => alert('fechar')} /></>;

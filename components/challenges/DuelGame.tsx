@@ -693,7 +693,7 @@ const FinishCard: React.FC<{ duel: Duel; me: string; opp: string; onBack: () => 
           <Premio icone="moeda" rotulo={duel.stake > 0 ? 'Pote' : 'Aposta'} valor={duel.stake > 0 ? (rw.pot > 0 ? `+${fr(rw.pot)}` : `−${fr(duel.stake)}`) : 'Sem aposta'} destaque={rw.pot > 0} />
         </div>
       )}
-      {rw?.capped && <p className="v2-suave" style={{ margin: 0, fontSize: 13, textAlign: 'center' }}>Você bateu o teto diário de prêmios dos duelos; amanhã ele zera. Troféus e pote continuam valendo.</p>}
+      {rw?.capped && <p className="v2-suave" style={{ margin: 0, fontSize: 13, textAlign: 'center' }}>{rw.tetoDia ? 'Você atingiu o máximo de 1.000 XP de hoje, então esta partida não somou todo o XP e as Freedom Coins. Troféus e pote continuam valendo.' : 'Você bateu o teto diário de prêmios dos duelos; amanhã ele zera. Troféus e pote continuam valendo.'}</p>}
 
       {stats.length > 0 && (
         <section className="v2-cartao" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

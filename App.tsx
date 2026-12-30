@@ -12,7 +12,7 @@ import DashboardScreen from './components/DashboardScreen';
 import GuideSelectionScreen from './components/GuideSelectionScreen';
 import VisitanteScreen from './v2/VisitanteScreen';
 import NovaPatente from './v2/NovaPatente';
-import { MetaConcluida, PacoteExtra } from './v2/LimiteDoDia';
+import { MetaConcluida, PacoteExtra, TetoAtingido } from './v2/LimiteDoDia';
 import { PATENTES } from './v2/patentes';
 import GuideChat from './components/GuideChat';
 import PlacementTestScreen from './components/PlacementTestScreen';
@@ -46,7 +46,7 @@ import { generateQuizContent } from './services/geminiService';
 import { api } from './services/api';
 import { AlertTriangle } from 'lucide-react';
 import { ToastHost, showToast } from './components/Toast';
-import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance } from './dailyLimit';
+import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance, isDailyXpCapReached, todayKey } from './dailyLimit';
 import { listenForActivity, msSinceLastActivity, pingActivity } from './services/activity';
 import { saveDraft, loadDraft, updateDraftProgress, clearDraft, pauseDraft, resumeDraft, draftHasProgress, DraftScreen, ActivityDraft } from './services/activityDraft';
 import SairExercicio from './v2/SairExercicio';
@@ -170,6 +170,8 @@ const App: React.FC = () => {
   });
 
   const [showDailyLimitModal, setShowDailyLimitModal] = useState(false);
+  // Aviso "Máximo de XP do dia" (teto geral de 1.000 XP / FR$ 10).
+  const [avisoTeto, setAvisoTeto] = useState(false);
   // Modal do pacote extra de exercícios (+8 por FR$10) e trava da compra.
   const [showExtraModal, setShowExtraModal] = useState(false);
   const [buyingExtra, setBuyingExtra] = useState(false);
@@ -604,7 +606,7 @@ const App: React.FC = () => {
     // sem XP, histórico nem progresso.
     if (state.christmasContext?.preview) {
       clearDraft(state.user.userId);
-      setState(prev => ({ ...prev, status: 'results', score: finalScore, lastXpGained: 0, lastFrGained: 0, lastWasRepeat: false, christmasLast: null, resumeProgress: null }));
+      setState(prev => ({ ...prev, status: 'results', score: finalScore, lastXpGained: 0, lastFrGained: 0, lastWasRepeat: false, lastDailyCapped: false, christmasLast: null, resumeProgress: null }));
       return;
     }
     pendingFinishRef.current = { score: finalScore, total };
@@ -613,7 +615,7 @@ const App: React.FC = () => {
       // O servidor calcula o XP, aplica "só na 1ª vez" e o teto diário,
       // e grava histórico + gamificação. Repetir a mesma atividade
       // (Refazer ou pela aba Histórico) volta com xpGained = 0.
-      const { totalXp, xpGained, frGained, totalFr, isRepeat, journeyProgressSaved, christmas: christmasResult } = await api.completeActivity({
+      const { totalXp, xpGained, frGained, totalFr, isRepeat, dailyCapped, dailyXp, journeyProgressSaved, christmas: christmasResult } = await api.completeActivity({
         level: state.level!,
         theme: state.theme!,
         topic: state.subTopic!,
@@ -666,7 +668,7 @@ const App: React.FC = () => {
 
       const updatedHistory = await api.getHistory(state.user.userId);
       const today = new Date().toISOString().split('T')[0];
-      const newDailyXp = (state.user.gamification.lastXpGainDate === today ? state.user.gamification.dailyXpEarned : 0) + xpGained;
+      const newDailyXp = typeof dailyXp === 'number' ? dailyXp : (state.user.gamification.lastXpGainDate === today ? state.user.gamification.dailyXpEarned : 0) + xpGained;
 
       const updatedUser = {
         ...state.user,
@@ -682,7 +684,7 @@ const App: React.FC = () => {
       setState(prev => ({
         ...prev, status: leveledUp ? 'level_up' : 'results', score: finalScore, activityHistory: updatedHistory,
         user: updatedUser, lastXpGained: xpGained, lastFrGained: frGained, newTierReached: leveledUp ? newTier : null,
-        lastWasRepeat: isRepeat, resumeProgress: null, christmasLast: christmasResult ?? null
+        lastWasRepeat: isRepeat, lastDailyCapped: !!dailyCapped, resumeProgress: null, christmasLast: christmasResult ?? null
       }));
 
       // A contagem já foi somada quando o exercício abriu, então NÃO se
@@ -820,6 +822,24 @@ const App: React.FC = () => {
   const voltarInterno = isGuest ? handleHome : goBack;
   useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
 
+  // ── Aviso do teto diário de XP ────────────────────────────────
+  // O perfil chega em tempo real (subscribeToUser), então o aviso pega o
+  // teto vindo de qualquer lugar: exercício, aula do Fred, Duelo ou Games.
+  // Mostra uma vez por dia por aluno (marca no aparelho) e só em telas
+  // tranquilas: nunca no meio de um exercício, de uma partida ou da
+  // comemoração de patente.
+  const telaTranquila = ['results', 'home', 'selection', 'journey', 'profile', 'fred_explains', 'fred_lesson'].includes(state.status);
+  useEffect(() => {
+    const u = state.user;
+    if (!u || isGuest || avisoTeto || !telaTranquila || !isDailyXpCapReached(u.gamification)) return;
+    const chave = `freedom_teto_${u.userId}_${todayKey()}`;
+    try {
+      if (localStorage.getItem(chave)) return;
+      localStorage.setItem(chave, '1');
+    } catch { return; }
+    setAvisoTeto(true);
+  }, [state.user?.gamification.dailyXpEarned, state.user?.gamification.lastXpGainDate, telaTranquila]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Com a barra de abas na tela, os botões flutuantes (Fred, reportar
   // erro, convite de jogo) sobem para não ficar por baixo dela.
   useEffect(() => {
@@ -841,15 +861,17 @@ const App: React.FC = () => {
         const d = loadDraft(state.user.userId);
         return <SairExercicio detalhe={`${d ? resumoDoRascunho(d).pergunta : 'Seu progresso'}. O progresso fica salvo até amanhã.`} onFicar={() => setConfirmarSaida(false)} onSair={sairGuardando} />;
       })()}
-      {/* Cota do dia: a folha da meta aparece por cima do resultado (depois da Nova patente, se houver). */}
-      {showDailyLimitModal && state.user && state.status === 'results' && !showExtraModal && (
+      {/* Teto diário de XP: uma vez por dia, na primeira tela tranquila depois de bater 1.000 XP. */}
+      {avisoTeto && <TetoAtingido onFechar={() => setAvisoTeto(false)} />}
+      {/* Cota do dia: a folha da meta aparece por cima do resultado (depois da Nova patente e do aviso do teto, se houver). */}
+      {showDailyLimitModal && state.user && state.status === 'results' && !showExtraModal && !avisoTeto && (
         <MetaConcluida feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST}
           onFechar={() => setShowDailyLimitModal(false)}
           onQueroMais={() => { setShowDailyLimitModal(false); setShowExtraModal(true); }} />
       )}
       {showExtraModal && state.user && (
         <PacoteExtra feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST} saldo={state.user.gamification.frBalance || 0}
-          comprando={buyingExtra} onComprar={handleBuyExtraDaily} onFechar={() => setShowExtraModal(false)} />
+          comprando={buyingExtra} onComprar={handleBuyExtraDaily} onFechar={() => setShowExtraModal(false)} tetoAtingido={isDailyXpCapReached(state.user.gamification)} />
       )}
       {(state.status === 'home' || state.status === 'selection') && state.user && unreadMessages.length > 0 && (
         <AdminMessageModal
@@ -1152,6 +1174,7 @@ const App: React.FC = () => {
             xpGained={state.lastXpGained}
             frGained={state.lastFrGained}
             wasRepeat={state.lastWasRepeat}
+            tetoDoDia={state.lastDailyCapped}
             journeyLabel={journeyLabel}
             journeyNext={state.journeyContext ? journeyNext : null}
             onJourneyNext={handleJourneyNext}

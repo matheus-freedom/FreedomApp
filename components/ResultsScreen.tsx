@@ -14,6 +14,8 @@ interface ResultsScreenProps {
   xpGained?: number;
   frGained?: number;
   wasRepeat?: boolean;
+  // O teto diário geral (1.000 XP / FR$ 10) cortou o prêmio deste exercício.
+  tetoDoDia?: boolean;
   // Quando o exercício veio da Journey, o botão principal volta para o
   // MAPA da trilha (e não para o menu), para o aluno emendar o próximo.
   journeyLabel?: string;
@@ -46,7 +48,7 @@ const formatFR = (value: number) => {
   return "FR$ " + (value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic, christmas, onPracticeMore, userName }) => {
+const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, onRetry, onHome, xpGained = 0, frGained = 0, wasRepeat = false, tetoDoDia = false, journeyLabel, journeyNext, onJourneyNext, onReviewWithFred, reviewTopic, christmas, onPracticeMore, userName }) => {
   const percentage = Math.round((score / (totalQuestions || 1)) * 100);
   // Pose e frase do Fred pela nota (sorteadas uma vez, ao abrir a tela).
   const [fred] = useState(() => reacaoDoResultado(percentage, userName));
@@ -114,6 +116,16 @@ const ResultsScreen: React.FC<ResultsScreenProps> = ({ score, totalQuestions, on
       </div>
 
       <div className="v2-resultado__lista">
+        {tetoDoDia && !wasRepeat && (
+          <div className="v2-cartao" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <Zap size={20} color="#F2C14E" style={{ flexShrink: 0, marginTop: 2 }} />
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--texto-medio)' }}>
+              {xpGained > 0
+                ? 'Com este exercício você chegou ao máximo de 1.000 XP de hoje. Os próximos exercícios de hoje não somam XP nem Freedom Coins.'
+                : 'Você já atingiu o máximo de 1.000 XP de hoje, então este exercício não somou XP nem Freedom Coins. Ele fica no seu histórico normalmente.'}
+            </p>
+          </div>
+        )}
         {wasRepeat && (
           <div className="v2-cartao" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
             <RotateCcw size={20} color="#F7931E" style={{ flexShrink: 0, marginTop: 2 }} />

@@ -50,6 +50,9 @@ const core = require("./lib/games-core");
 const duelCore = require("./lib/duel-core");
 const { staticPool } = require("./lib/duel-bank");
 const { addXpFr, updateLeagueChallenges } = require("./lib/economy");
+// Teto diário GERAL (1.000 XP e FR$ 10 por dia, somando tudo): aplicado
+// depois do teto próprio dos Games.
+const { capDaily } = require("./lib/daily-cap");
 
 const ALLOWED_ORIGINS = [
   "https://freedom.app.br",
@@ -196,9 +199,12 @@ const preparePay = async (tx, db, room, now) => {
       if (player.currentRoom === room.id) stats.currentRoom = null;
       if (r && user) {
         const cap = core.applyDailyCap(player.daily, r, now);
-        addXpFr(user, cap.xp, cap.fr, now);
-        stats.daily = cap.daily;
-        paid[u] = { ...r, xp: cap.xp, fr: cap.fr, capped: cap.capped };
+        const g = user.gamification || (user.gamification = {});
+        const geral = capDaily(g, cap.xp, cap.fr, now);
+        addXpFr(user, geral.xp, geral.fr, now);
+        // O teto dos Games conta só o que foi pago de verdade.
+        stats.daily = { ...cap.daily, xp: cap.daily.xp - (cap.xp - geral.xp), fr: Math.round((cap.daily.fr - (cap.fr - geral.fr)) * 100) / 100 };
+        paid[u] = { ...r, xp: geral.xp, fr: geral.fr, capped: cap.capped || geral.capped, tetoDia: geral.capped };
         tx.set(db.collection("users").doc(u), user);
       }
       stats.updatedAt = now;

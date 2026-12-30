@@ -252,6 +252,8 @@ export interface UserGamification {
   lastLoginDate: string | null;
   dailyXpEarned: number;
   lastXpGainDate: string | null;
+  /** FR$ ganhos hoje (no dia lastXpGainDate), para o teto diário de FR$ 10. */
+  dailyFrEarned?: number;
   dailyActivitiesCount: number;
   lastActivityDate: string | null;
   isPro: boolean;
@@ -388,6 +390,8 @@ export interface AppState {
   // Verdadeiro quando a última atividade foi uma repetição (sem XP,
   // por já ter sido feita antes) — usado para explicar o "0 XP".
   lastWasRepeat?: boolean;
+  // O teto diário geral (1.000 XP / FR$ 10) cortou o prêmio do último exercício.
+  lastDailyCapped?: boolean;
   newTierReached?: UserTier | null;
   activeChatUserId?: string | null;
   // ── Novo: habilidade sendo testada quando o hub abre um teste ──

@@ -182,13 +182,14 @@ console.log('\n== Ofensiva, cota e compras ==');
   check('logou ontem: ofensiva +1', r.body.streak === 4, JSON.stringify(r.body));
   r = await call('checkin', {}, 'u1');
   check('segunda vez no mesmo dia não soma', r.body.streak === 4);
-  for (let i = 0; i < 8; i++) await call('countActivity', {}, 'u1');
+  // Cota diária de 10 (era 8 até 30/12/2026).
+  for (let i = 0; i < 10; i++) await call('countActivity', {}, 'u1');
   r = await call('countActivity', {}, 'u1');
-  check('9º exercício do dia recusado pelo servidor', r.status === 429, JSON.stringify(r));
+  check('11º exercício do dia recusado pelo servidor', r.status === 429, JSON.stringify(r));
   r = await call('buyExtraDaily', {}, 'u1');
   check('pacote extra cobra FR$ 10', r.status === 200 && r.body.newBalance === 15);
   r = await call('countActivity', {}, 'u1');
-  check('com o pacote, volta a contar', r.status === 200 && r.body.count === 9);
+  check('com o pacote, volta a contar', r.status === 200 && r.body.count === 11);
   r = await call('buyExtraDaily', {}, 'u2');
   check('saldo insuficiente: nada muda', r.status === 402 && DB._data.users.u2.gamification.frBalance === 3);
   r = await call('payRetake', { skill: 'grammar' }, 'u1');

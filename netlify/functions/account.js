@@ -30,7 +30,7 @@ const {
   requireUser, isAdminDoc, isApproved, clientIp, rateLimit, todayKey,
 } = require("./lib/server-base");
 
-const DAILY_LIMIT = 8;          // igual a dailyLimit.ts
+const DAILY_LIMIT = 10;         // igual a dailyLimit.ts (era 8 até 30/12/2026)
 const EXTRA_DAILY_COST = 10;    // igual a dailyLimit.ts
 const RETAKE_COST = 10;         // igual a PLACEMENT_RETAKE_COST em api.ts
 const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
