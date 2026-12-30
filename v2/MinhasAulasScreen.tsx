@@ -18,7 +18,7 @@ import { useMinhasAulas, mesPorExtenso, diaDaSemana, diaDoMes } from './aulas';
 // Substitui components/MinhasAulasScreen.tsx (a versão no visual antigo).
 // ════════════════════════════════════════════════════════════════
 
-const LPG = 'https://freedomlpg.netlify.app/#/aluno';
+const LPG = 'https://freedom.app.br/lpg/#/aluno';
 
 const PRESENCA: Record<AulaDoAluno['status'], string> = { presente: 'Presente', falta: 'Faltou', justificada: 'Justificada' };
 

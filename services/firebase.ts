@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, initializeAuth, indexedDBLocalPersistence } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage'; // 💡 NOVO: Importando o Storage
 
@@ -17,6 +18,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 // Abrindo as portas
-export const auth = getAuth(app);
+// No app do iPhone o getAuth() trava esperando uma janela que só existe no
+// navegador; initializeAuth usa apenas o armazenamento do aparelho.
+export const auth = Capacitor.isNativePlatform() ? initializeAuth(app, { persistence: indexedDBLocalPersistence }) : getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app); // 💡 NOVO: Exportando o cofre de imagens

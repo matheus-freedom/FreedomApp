@@ -40,6 +40,10 @@
 [functions.ranking-snapshot]
   schedule = "10 3 * * *"
 
+# Lembrete da véspera da aula, no app do celular: 21:00 UTC = 18h em Brasília.
+[functions.push-aulas]
+  schedule = "0 21 * * *"
+
 # Apuração de fato: lê o histórico e grava o Top 3 de cada semana e
 # de cada mês encerrados. Background = até 15 minutos de folga.
 [functions.ranking-snapshot-background]

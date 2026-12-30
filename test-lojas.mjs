@@ -156,5 +156,25 @@ check('saiu das listas', !DB._data.users.bia.gamification.followers.includes('an
 check('foto e login', arquivos.join() === 'profile_photos/ana_' && apagados.join() === 'ana');
 check('rodar de novo não quebra', (await chamar(excluir, { confirmacao: 'EXCLUIR' }, 'ana')).status === 200);
 
+// ── Lembrete da véspera ───────────────────────────────────────
+const mens = requireF.resolve('firebase-admin/messaging'); const envios = []; let morto = null;
+require.cache[mens] = { id: mens, filename: mens, loaded: true, exports: { getMessaging: () => ({ sendEachForMulticast: async (m) => { envios.push(m); const responses = m.tokens.map((t) => (t === morto ? { success: false, error: { code: 'messaging/registration-token-not-registered' } } : { success: true })); return { responses, successCount: responses.filter((r) => r.success).length }; } }) } };
+const push = require('./netlify/functions/push.js').handler;
+const { lembrar } = require('./netlify/functions/push-aulas.js')._internals;
+const T1 = 'a'.repeat(40), T2 = 'b'.repeat(40);
+DB = makeDb({ ...semente(), aluno_vinculos: { ana: {}, bia: {} }, aluno_aulas: { ana: { aviso: { agenda: [{ dia: 2, hora: '09:00' }], semAula: [] } }, bia: { aviso: { agenda: [{ dia: 2, hora: '19:30' }], semAula: ['2027-01-12'] } } } });
+check('registra o aparelho', (await chamar(push, { acao: 'ligar', token: T1, plataforma: 'android' }, 'ana')).status === 200 && (await chamar(push, { acao: 'ligar', token: T2 }, 'bia')).status === 200);
+check('push sem login ou token ruim', (await chamar(push, { acao: 'ligar', token: T1 })).status === 401 && (await chamar(push, { acao: 'ligar', token: 'x' }, 'ana')).status === 400);
+const seg18 = Date.parse('2027-01-04T21:00:00Z');
+check('véspera avisa quem tem aula', (await lembrar(DB, seg18)) === 2 && envios.map((e) => e.notification.title).sort().join('|') === 'Amanhã tem aula às 19h30|Amanhã tem aula às 9h', JSON.stringify(envios.map((e) => e.notification)));
+check('não repete no mesmo dia', (await lembrar(DB, seg18 + 6e5)) === 0);
+check('outro dia da semana não avisa', (await lembrar(DB, seg18 + 864e5)) === 0);
+morto = T1;
+check('data sem aula e aparelho que saiu', (await lembrar(DB, Date.parse('2027-01-11T21:00:00Z'))) === 0 && Object.keys(DB._data.push_tokens.ana.aparelhos).length === 0);
+check('recesso não avisa', (await lembrar(DB, Date.parse('2026-12-28T21:00:00Z'))) === 0);
+await chamar(push, { acao: 'ligar', token: T2 }, 'ana');
+check('aparelho emprestado muda de dono', Object.keys(DB._data.push_tokens.bia.aparelhos).length === 0 && Object.keys(DB._data.push_tokens.ana.aparelhos).length === 1);
+check('desligar', (await chamar(push, { acao: 'desligar', token: T2 }, 'ana')).status === 200 && Object.keys(DB._data.push_tokens.ana.aparelhos).length === 0);
+
 console.log(`\n=========== ${pass} passaram, ${fail} falharam ===========`);
 process.exit(fail ? 1 : 0);
