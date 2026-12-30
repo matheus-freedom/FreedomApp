@@ -1262,9 +1262,10 @@ const App: React.FC = () => {
           />
         )}
       </main>
-      {state.status !== 'christmas_share' && state.status !== 'chat' && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 v2-reportar group" title="Avisar um erro para a escola" aria-label="Avisar um erro para a escola"><AlertTriangle className="w-[18px] h-[18px]" /><span className="v2-reportar__texto">Avisar erro</span></a>}
-      {/* Sem o Fred flutuante nas Mensagens (cobria o botão de enviar) e na prova do nivelamento (ele poderia dar a resposta). */}
-      {state.user && state.user.guide && !isGuest && !['login', 'loading', 'access_gate', 'christmas_share', 'chat', 'placement_test'].includes(state.status) && (
+      {!['christmas_share', 'chat', 'fred_vocab', 'fred_lesson'].includes(state.status) && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 v2-reportar group" title="Avisar um erro para a escola" aria-label="Avisar um erro para a escola"><AlertTriangle className="w-[18px] h-[18px]" /><span className="v2-reportar__texto">Avisar erro</span></a>}
+      {/* Sem o Fred flutuante nas Mensagens (cobria o botão de enviar), na prova do nivelamento (ele poderia dar a resposta)
+          e nas aulas do Fred explica (cobria o botão do rodapé; a aula já é a explicação). O "Avisar erro" também sai das aulas. */}
+      {state.user && state.user.guide && !isGuest && !['login', 'loading', 'access_gate', 'christmas_share', 'chat', 'placement_test', 'fred_vocab', 'fred_lesson'].includes(state.status) && (
         <div className="fixed bottom-0 right-0 z-[200] pointer-events-none">
           <div className="pointer-events-auto">
              {/* guide fixo em 'Fred' enquanto a Frida não é lançada (ver comentário acima) */}

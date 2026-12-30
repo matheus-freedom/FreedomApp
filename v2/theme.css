@@ -233,7 +233,8 @@ body {
 
 /* Cartões das jornadas: no celular, fileira que rola de lado com capas
    quadradas; no computador, 4 colunas com a foto mais larga. */
-.v2-jornadas { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; margin-right: -20px; padding-right: 20px; }
+.v2-jornadas { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; margin-right: -20px; padding-right: 20px; scrollbar-width: none; }
+.v2-jornadas::-webkit-scrollbar { display: none; }
 .v2-jornada { flex: 0 0 128px; scroll-snap-align: start; border: 0; padding: 0; background: none; color: var(--texto); text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
 .v2-jornada__foto { position: relative; display: block; width: 128px; height: 128px; border-radius: 12px; background: var(--superficie); overflow: hidden; }
 .v2-jornada__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -1596,7 +1597,7 @@ button.v2-guia__cartao:disabled { cursor: wait; }
 .v2-vocab__opcao-fig.v2-ex__opcao--certa { border-color: var(--verde); background: var(--verde-fundo); }
 .v2-vocab__opcao-fig.v2-ex__opcao--errada { border-color: var(--rosa); background: var(--rosa-fundo); }
 .v2-vocab__opcao-fig.v2-ex__opcao--apagada { opacity: .5; }
-.v2-vocab__retorno { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.v2-vocab__retorno { display: flex; align-items: center; gap: 12px; margin-top: 14px; scroll-margin-bottom: 120px; }
 .v2-vocab__retorno img { width: 56px; height: 64px; object-fit: contain; flex-shrink: 0; }
 .v2-vocab__retorno div { flex: 1; }
 .v2-vocab__retorno strong { font-size: 18px; font-weight: 900; }

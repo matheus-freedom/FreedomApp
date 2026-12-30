@@ -248,7 +248,7 @@ const PracticeScreen: React.FC<PracticeScreenProps> = ({
             <img src="/fred/fred-perfil-rosto.webp" alt="" style={{ width: 44, height: 44, borderRadius: '50%', background: '#2F8F7F', objectFit: 'cover', flexShrink: 0 }} />
             <span style={{ flex: 1 }}>
               <span style={{ display: 'block', fontSize: 16, fontWeight: 800 }}>Fred explica</span>
-              <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>Gramática sem complicação, do A1 ao C1</span>
+              <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>Gramática e vocabulário, do A1 ao C1</span>
             </span>
             <ChevronRight size={20} color="#8F857A" />
           </button>

@@ -211,6 +211,9 @@ const normalizeVocabLesson = (raw, entry) => {
       .filter(Boolean)
       .slice(0, 16);
     if (palavras.length < 8) return null;
+    // Uma figura por palavra na aula (senão a prática teria duas respostas certas).
+    const dona = new Set();
+    for (const p of palavras) { if (p.img) { if (dona.has(p.img)) p.img = null; else dona.add(p.img); } }
   }
 
   const combinacoes = (Array.isArray(data.combinacoes) ? data.combinacoes : [])

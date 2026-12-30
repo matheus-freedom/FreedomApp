@@ -92,8 +92,17 @@ export const indiceDeFiguras = (): Promise<Map<string, string>> => (indice ??= f
   })
   .catch(() => new Map()));
 
+/** Uma figura serve a uma palavra só por aula: "law" e "lawyer" com a
+ *  mesma balança deixavam a prática com duas respostas certas. Fica com
+ *  a primeira palavra; as outras viram cartão de texto. */
+export const semFigurasRepetidas = <P extends { img?: string | null }>(palavras: P[]): P[] => {
+  const dona = new Map<string, number>();
+  palavras.forEach((p, i) => { if (p.img && !dona.has(p.img)) dona.set(p.img, i); });
+  return palavras.map((p, i) => (p.img && dona.get(p.img) !== i ? { ...p, img: null } : p));
+};
+
 /** Completa as figuras que faltam na aula com o banco atual. */
 export const completarFiguras = (lesson: VocabLesson, mapa: Map<string, string>): VocabLesson => ({
   ...lesson,
-  palavras: lesson.palavras.map(p => (p.img || p.cor || p.rotulo ? p : { ...p, img: mapa.get(limpa(p.en)) || null })),
+  palavras: semFigurasRepetidas(lesson.palavras.map(p => (p.img || p.cor || p.rotulo ? p : { ...p, img: mapa.get(limpa(p.en)) || null }))),
 });

@@ -27,6 +27,14 @@ import { tracker } from '../../services/tracker';
 type Pagina =
   | { t: 'abertura' } | { t: 'palavra'; i: number } | { t: 'extras' }
   | { t: 'pratica'; i: number } | { t: 'quiz'; i: number } | { t: 'resultado' };
+// Em celular baixo, o retorno da prática nascia atrás do botão fixo do
+// rodapé: ao aparecer, ele rola até ficar visível (scroll-margin no CSS).
+const rolarParaVer = (el: HTMLElement | null) => {
+  if (!el) return;
+  const calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ block: 'nearest', behavior: calmo ? 'auto' : 'smooth' });
+};
+
 type Rodada = { tipo: 'figura' | 'ouvir-fig' | 'ouvir' | 'frase'; alvo: VocabPalavra; opcoes: VocabPalavra[] };
 
 const embaralha = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(v => v[1]);
@@ -386,7 +394,7 @@ const VocabLessonScreen: React.FC<Props> = ({ user, entry, onBack, onStartJourne
           </ul>
         )}
         {respondeu && (
-          <div className={`v2-cartao v2-vocab__retorno ${acertou ? 'v2-vocab__retorno--certo' : 'v2-vocab__retorno--errado'}`} role="status">
+          <div ref={rolarParaVer} className={`v2-cartao v2-vocab__retorno ${acertou ? 'v2-vocab__retorno--certo' : 'v2-vocab__retorno--errado'}`} role="status">
             <img src={acertou ? '/fred/fred-joinha.webp' : '/fred/fred-ops.webp'} alt="" />
             <div><strong>{acertou ? 'Isso!' : 'Quase'}</strong><p><span lang="en">{r.alvo.en}</span> = {r.alvo.pt}</p></div>
             <button type="button" className="v2-vocab__ouvir v2-vocab__ouvir--mini" onClick={() => ouvir(r.alvo.en)} aria-label={`Ouvir ${r.alvo.en}`}><Volume2 size={16} /></button>
