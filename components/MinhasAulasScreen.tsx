@@ -9,7 +9,7 @@ import { minhasAulas, AulaDoAluno, MinhasAulas } from '../services/minhasAulas';
 // Gestão; a apresentação e o worksheet abrem no LPG por um link próprio.
 // ══════════════════════════════════════════════════════════════
 
-const LPG = 'https://lpg.freedom.app.br/#/aluno';
+const LPG = 'https://freedomlpg.netlify.app/#/aluno';
 const STATUS: Record<AulaDoAluno['status'], { label: string; cls: string }> = {
   presente: { label: 'Presente', cls: 'bg-green-500/15 text-green-400' },
   falta: { label: 'Faltou', cls: 'bg-red-500/15 text-red-300' },
