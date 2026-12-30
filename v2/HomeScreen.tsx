@@ -11,7 +11,7 @@ import {
 } from '../journeys';
 import FreedomIcon from './FreedomIcon';
 import AvisoMoedas from './AvisoMoedas';
-import { useMinhasAulas, nodeDaAula, exercicioDoStep, quandoEhAAula } from './aulas';
+import { useMinhasAulas, nodeDaAula, exercicioDoStep, quandoEhAAula, stepAnterior } from './aulas';
 
 // ════════════════════════════════════════════════════════════════
 // Início da v2 (tela "Palco" aprovada em 17/12).
@@ -129,8 +129,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
   const nodeAula = aviso ? nodeDaAula(activeId, aviso.estudar) : null;
   const progDo = (season: number, node: JourneyNode) => progress?.journeys?.[activeId]?.nodes?.[nodeKeyOf(season, node.index)];
   const exAula = aviso && nodeAula ? exercicioDoStep(nodeAula, progDo(aviso.estudar.season, nodeAula)) : null;
-  const nodeSeguinte = aviso?.emSeguida ? nodeDaAula(activeId, aviso.emSeguida) : null;
-  const exSeguinte = aviso?.emSeguida && nodeSeguinte ? exercicioDoStep(nodeSeguinte, progDo(aviso.emSeguida.season, nodeSeguinte)) : null;
+  // Step da aula já feito: sugere revisar o step anterior, e não adiantar o
+  // próximo (o professor ainda não deu esse conteúdo). `emSeguida` do
+  // servidor continua chegando, só não é usado aqui.
+  const anterior = aviso && exAula?.completo ? stepAnterior(activeId, aviso.estudar) : null;
+  const exAnterior = anterior ? exercicioDoStep(anterior.node, progDo(anterior.season, anterior.node)) : null;
   const quando = aviso ? quandoEhAAula(aviso.proximaAula) : '';
   const mesmoStep = !!(aviso && nodeAula && next && next.season === aviso.estudar.season && next.node.index === nodeAula.index);
   // O cartão laranja é do aviso quando ele é novo, quando é o mesmo step
@@ -143,10 +146,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
     marcarVisto(aviso.id);
     abrir(aviso.estudar.season, nodeAula, exAula.kind);
   };
-  const adiantar = () => {
-    if (!aviso?.emSeguida || !nodeSeguinte || !exSeguinte) return;
+  const revisar = () => {
+    if (!aviso || !anterior || !exAnterior) return;
     marcarVisto(aviso.id);
-    abrir(aviso.emSeguida.season, nodeSeguinte, exSeguinte.kind);
+    abrir(anterior.season, anterior.node, exAnterior.kind);
   };
   const dispensar = () => { if (aviso) marcarVisto(aviso.id); };
   const jornadaCurta = active.def.name.replace(' Journey', '');
@@ -274,16 +277,18 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                       ? `Você fez os ${nodeAula.kinds.length} exercícios do step ${aviso.estudar.step}, ${aviso.estudar.tema}.`
                       : `Step ${aviso.estudar.step}, ${aviso.estudar.tema}: ${exAula.feitos} de ${nodeAula.kinds.length} exercícios`}
                   </p>
-                  {exAula.completo && aviso.emSeguida && nodeSeguinte && (
-                    <p className="v2-aula-aviso__sub">Quer adiantar? Step {aviso.emSeguida.step}, {aviso.emSeguida.tema}</p>
+                  {exAula.completo && anterior && (
+                    <p className="v2-aula-aviso__sub">
+                      Quer revisar o conteúdo anterior? Step {anterior.node.stepNumber}{anterior.season !== aviso.estudar.season ? ` da season ${anterior.nivel}` : ''}, {anterior.node.grammarTopic}
+                    </p>
                   )}
                 </div>
                 <div className="v2-aula-aviso__acoes">
                   {!exAula.completo && (
                     <button type="button" className="v2-botao" onClick={estudarAula} disabled={starting}>Estudar</button>
                   )}
-                  {exAula.completo && aviso.emSeguida && nodeSeguinte && (
-                    <button type="button" className="v2-botao" onClick={adiantar} disabled={starting}>Adiantar</button>
+                  {exAula.completo && anterior && (
+                    <button type="button" className="v2-botao" onClick={revisar} disabled={starting}>Revisar</button>
                   )}
                   {!aviso.visto && (
                     <button type="button" className="v2-redondo v2-aula-aviso__fechar" onClick={dispensar} aria-label="Dispensar o aviso da aula"><X size={18} /></button>
@@ -346,9 +351,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontSize: 15, fontWeight: 800 }}>Minhas aulas</span>
                   <span className="v2-suave" style={{ display: 'block', fontSize: 13, fontWeight: 500 }}>
-                    {aulas.frequencia.percentual !== null && aulas.frequencia.total > 0
-                      ? `${aulas.turma?.nome ? `${aulas.turma.nome}: f` : 'F'}requência de ${aulas.frequencia.percentual}%`
-                      : 'Presença, homework e materiais das aulas'}
+                    {/* Nível da turma, e não a frequência: um número baixo aqui, toda vez que o
+                        aluno abre o app, desanima justamente quem mais precisa voltar. */}
+                    {aulas.turma
+                      ? [aulas.turma.nome, aulas.turma.nivel && `nível ${aulas.turma.nivel}`].filter(Boolean).join(', ')
+                      : 'Homework, recados e materiais das aulas'}
                   </span>
                 </span>
                 <ChevronRight size={20} color="#8F857A" />

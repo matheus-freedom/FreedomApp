@@ -42,6 +42,16 @@ r = A.exercicioDoStep(node, { exercises: todos });
 t('todos feitos: completo', r.completo && r.feitos === node.kinds.length);
 t('todos feitos: oferece o de pior nota', r.kind === node.kinds[3]);
 
+// ── stepAnterior (revisar em vez de adiantar) ──
+let ant = A.stepAnterior('freedom', { nivel: 'A1', season: 0, step: 3, tema: '' });
+t('anterior do step 3 é o step 2', ant && ant.season === 0 && ant.node.type === 'step' && ant.node.stepNumber === 2 && ant.node.grammarTopic === CUR.grammar.A1[1]);
+ant = A.stepAnterior('freedom', { nivel: 'A1', season: 0, step: 4, tema: '' });
+t('anterior do step 4 pula o Review e é o step 3', ant && ant.node.type === 'step' && ant.node.stepNumber === 3 && ant.node.index === 2);
+ant = A.stepAnterior('business', { nivel: 'A2', season: 1, step: 1, tema: '' });
+t('anterior do step 1 do A2 é o último step do A1', ant && ant.season === 0 && ant.nivel === 'A1' && ant.node.stepNumber === CUR.grammar.A1.length);
+t('step 1 do A1 não tem anterior', A.stepAnterior('freedom', { nivel: 'A1', season: 0, step: 1, tema: '' }) === null);
+t('aviso sem step não tem anterior', A.stepAnterior('freedom', null) === null);
+
 // ── horaBR ──
 t('9:00 → 9h', A.horaBR('9:00') === '9h');
 t('09:00 → 9h', A.horaBR('09:00') === '9h');
