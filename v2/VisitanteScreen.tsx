@@ -16,8 +16,9 @@ import { FREEDOM_WHATSAPP_URL } from '../services/christmasApi';
 // Tocar num recurso abre uma folha com o mesmo convite.
 //
 // Condições comerciais usadas no texto (confirmadas pelo Matheus):
-// aula experimental grátis, sem taxa de matrícula, turmas online de
-// até 5 alunos com foco em conversação.
+// aula experimental grátis, sem taxa de matrícula, aulas online em tempo
+// real com o professor, individuais ou em grupos de até 5 alunos do mesmo
+// nível (texto igual ao do card do dia, pedido do Matheus em 01/01).
 // ════════════════════════════════════════════════════════════════
 
 interface Props {
@@ -67,7 +68,7 @@ const VisitanteScreen: React.FC<Props> = ({ user, onOpenProfile, onOpenChristmas
           <img src="/v2/entrar-aula.webp" alt="Aula online da Freedom" className="v2-visitante__foto" />
           <div className="v2-visitante__convite-texto">
             <h2 id="visitante-titulo">Que tal aprender inglês com a Freedom?</h2>
-            <p>Aulas online ao vivo, em turmas de até 5 alunos, com foco em conversação. A primeira aula é grátis e já inclui um nivelamento.</p>
+            <p>Aulas online em que você fala inglês em tempo real com o professor, individuais ou em pequenos grupos de no máximo 5 alunos do seu nível. A primeira aula é grátis e já inclui um nivelamento.</p>
             <BotaoAgendar largo />
             <span className="v2-visitante__nota">Sem taxa de matrícula. O agendamento é pelo WhatsApp.</span>
           </div>
