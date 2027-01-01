@@ -4,6 +4,7 @@ import { Speaker,
   StudyDay, StudyTask, GuideCharacter, ChatMessage
 } from '../types';
 import { blocoContextoPratica } from './contextos';
+import { TTS_BANCO_VERSAO, canonFalantes, chaveDoAudio } from './ttsChave';
 import { db, auth } from './firebase';
 import { deepFixEscapedText } from '../textFix';
 import { deepShuffleQuestions } from '../shuffleOptions';
@@ -246,7 +247,9 @@ LISTENING: "listeningScript" é o roteiro do áudio, lido por vozes sintéticas,
 export const generateAudioFromText = async (
   text: string, voiceGender: VoiceGender, voiceAccent: VoiceAccent, speakers?: Speaker[]
 ): Promise<string> => {
-  const cacheKey = `audio_${voiceGender}_${voiceAccent}_${text.toLowerCase().substring(0, 50)}`;
+  // Chave com o texto inteiro e os personagens: antes usava só os 50
+  // primeiros caracteres, e dois roteiros com o mesmo começo trocavam de áudio.
+  const cacheKey = `audio_${voiceGender}_${voiceAccent}_${canonFalantes(speakers)}_${text.trim()}`;
   if (audioCache.has(cacheKey)) return audioCache.get(cacheKey)!;
   try {
     const voiceName = getVoiceName(voiceGender, voiceAccent);
@@ -259,6 +262,95 @@ export const generateAudioFromText = async (
     console.warn("TTS generation failed", error);
     return "";
   }
+};
+
+// ══════════════════════════════════════════════════════════════
+// BANCO DE ÁUDIOS (pedido do Matheus, 01/01/2027)
+// ──────────────────────────────────────────────────────────────
+// O mesmo texto com a mesma voz é gerado UMA vez e fica guardado no
+// Storage (netlify/functions/lib/tts-banco.js). A function devolve o
+// endereço do arquivo; se ele ainda não existe, gera, guarda e devolve.
+// O aparelho anota as chaves que já tocou (localStorage): da próxima
+// vez, mesmo depois de fechar o app, toca o arquivo direto, sem chamar
+// a function. A chave é a mesma do servidor (services/ttsChave.ts).
+// ══════════════════════════════════════════════════════════════
+const BASE_TTS_KEY = 'freedom_tts_base';
+const INDICE_TTS_KEY = 'freedom_tts_indice';
+const INDICE_MAX = 3000;
+let baseDoBanco: string | null = (() => {
+  try { return localStorage.getItem(BASE_TTS_KEY); } catch { return null; }
+})();
+const indiceLocal: string[] = (() => {
+  try { const v = JSON.parse(localStorage.getItem(INDICE_TTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+})();
+const indiceSet = new Set(indiceLocal);
+const lembrarChave = (chave: string) => {
+  if (indiceSet.has(chave)) return;
+  indiceSet.add(chave); indiceLocal.push(chave);
+  while (indiceLocal.length > INDICE_MAX) indiceSet.delete(indiceLocal.shift()!);
+  try { localStorage.setItem(INDICE_TTS_KEY, JSON.stringify(indiceLocal)); } catch { /* sem armazenamento */ }
+};
+const urlDoBanco = (chave: string) => `${baseDoBanco}/tts_banco/v${TTS_BANCO_VERSAO}/${chave.slice(0, 2)}/${chave}.wav`;
+// Endereço tocável por chave (arquivo do banco ou blob local), para
+// o segundo clique na mesma sessão nem precisar procurar.
+const audioSrcCache = new Map<string, string>();
+
+const pcmBase64ParaWavUrl = (b64: string): string => {
+  const bin = atob(b64);
+  const pcm = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) pcm[i] = bin.charCodeAt(i);
+  const header = new ArrayBuffer(44);
+  const v = new DataView(header);
+  const escreve = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  escreve(0, 'RIFF'); v.setUint32(4, 36 + pcm.length, true); escreve(8, 'WAVE'); escreve(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 24000, true);
+  v.setUint32(28, 48000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); escreve(36, 'data'); v.setUint32(40, pcm.length, true);
+  return URL.createObjectURL(new Blob([header, pcm], { type: 'audio/wav' }));
+};
+
+// Devolve um endereço pronto para `new Audio(...)`, ou '' se não deu.
+export const audioDoTexto = async (
+  text: string, voiceGender: VoiceGender, voiceAccent: VoiceAccent, speakers?: Speaker[]
+): Promise<string> => {
+  if (!text || !text.trim()) return '';
+  const voiceName = getVoiceName(voiceGender, voiceAccent);
+  let chave = '';
+  try { chave = await chaveDoAudio(text, voiceName, speakers); } catch { /* navegador sem crypto.subtle: vai pela function */ }
+  if (chave && audioSrcCache.has(chave)) return audioSrcCache.get(chave)!;
+
+  // 1) Este aparelho já tocou esse áudio: o arquivo está no banco.
+  if (chave && baseDoBanco && indiceSet.has(chave)) {
+    const url = urlDoBanco(chave);
+    audioSrcCache.set(chave, url);
+    return url;
+  }
+
+  // 2) A function acha no banco ou gera, guarda e devolve.
+  try {
+    const result = await callGemini("generateAudio", { text, voiceName, speakers: speakers || [], banco: true });
+    if (result.audioUrl) {
+      const i = String(result.audioUrl).indexOf('/tts_banco/');
+      if (i > 0) {
+        baseDoBanco = result.audioUrl.slice(0, i);
+        try { localStorage.setItem(BASE_TTS_KEY, baseDoBanco); } catch { /* sem armazenamento */ }
+      }
+      if (chave) {
+        audioSrcCache.set(chave, result.audioUrl);
+        // Só anota se o endereço do servidor é o mesmo que o app calcula
+        // (as duas regras de chave iguais); senão, pergunta sempre à function.
+        if (result.audioUrl === urlDoBanco(chave)) lembrarChave(chave);
+      }
+      return result.audioUrl;
+    }
+    if (result.audioData) {
+      const url = pcmBase64ParaWavUrl(result.audioData);
+      if (chave) audioSrcCache.set(chave, url);
+      return url;
+    }
+  } catch (error) {
+    console.warn("TTS: áudio indisponível", error);
+  }
+  return '';
 };
 
 export const evaluateWritingExercise = async (

@@ -1,5 +1,7 @@
 const { GoogleGenAI, Modality } = require("@google/genai");
+const { getStorage } = require("firebase-admin/storage");
 const { buildTts, accentOfVoice, cleanSpeakers } = require("./lib/tts-speakers");
+const banco = require("./lib/tts-banco");
 const {
   buildHeaders, hasFirebaseEnv, initFirebase, FieldValue, requireUser, isAdminDoc, HttpError, todayKey,
 } = require("./lib/server-base");
@@ -83,6 +85,25 @@ exports.handler = async (event) => {
 
     if (action === "generateAudio") {
       const { text, voiceName, speakers } = payload;
+      // Banco de áudios (lib/tts-banco.js): o mesmo texto com a mesma
+      // voz vira UM arquivo no Storage. Com `banco: true` (app novo), a
+      // resposta é só o endereço do arquivo; sem ele (aba antiga da v1
+      // aberta), devolve o áudio em base64 como antes.
+      const querUrl = payload.banco === true;
+      const chave = banco.chaveDoAudio({ text, voiceName, speakers });
+      const caminho = banco.caminhoDoAudio(chave);
+      const bucket = getStorage().bucket(banco.nomeDoBucket());
+      const arquivo = bucket.file(caminho);
+
+      const [existe] = await arquivo.exists().catch(() => [false]);
+      if (existe) {
+        if (querUrl) {
+          return { statusCode: 200, headers, body: JSON.stringify({ audioUrl: banco.urlPublica(caminho, bucket.name), doBanco: true }) };
+        }
+        const [wav] = await arquivo.download();
+        return { statusCode: 200, headers, body: JSON.stringify({ audioData: wav.subarray(banco.CABECALHO_WAV).toString("base64"), doBanco: true }) };
+      }
+
       // Diálogo de 2 personagens ("Nome: fala") → uma voz por
       // personagem, com o gênero deduzido do nome e o sotaque
       // acompanhando a voz que o aluno escolheu. Palavra solta,
@@ -99,11 +120,21 @@ exports.handler = async (event) => {
         },
       });
       const audioPart = response.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-      return {
-        statusCode: 200,
-        headers,
-        body: JSON.stringify({ audioData: audioPart?.inlineData?.data || "" }),
-      };
+      const audioData = audioPart?.inlineData?.data || "";
+
+      // Guarda antes de responder (a function congela depois da
+      // resposta). Se o Storage falhar, o aluno ouve do mesmo jeito.
+      let audioUrl = null;
+      if (audioData) {
+        try {
+          await arquivo.save(banco.pcmToWav(Buffer.from(audioData, "base64")), { metadata: banco.METADADOS, public: true, resumable: false });
+          audioUrl = banco.urlPublica(caminho, bucket.name);
+        } catch (e) {
+          console.error("tts-banco: não guardou", caminho, e?.message || e);
+        }
+      }
+      const corpo = querUrl && audioUrl ? { audioUrl } : { audioData, audioUrl };
+      return { statusCode: 200, headers, body: JSON.stringify(corpo) };
     }
 
     if (action === "chat") {

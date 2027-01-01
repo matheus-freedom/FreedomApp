@@ -6,8 +6,7 @@ import { api } from '../services/api';
 import { showToast } from './Toast';
 import { saveFredDraft, loadFredDraft, clearFredDraft } from '../services/fredDraft';
 import { pingActivity } from '../services/activity';
-import { generateAudioFromText } from '../services/geminiService';
-import { decode, createWavBlob } from './QuizScreen';
+import { audioDoTexto } from '../services/geminiService';
 import { sons } from '../services/sons';
 import { FredImagem, FredFala } from '../v2/FredReacao';
 import { FredPose, reacaoDoCheckpoint } from '../v2/fredReage';
@@ -74,12 +73,12 @@ const Ouvir: React.FC<{ texto: string }> = ({ texto }) => {
     if (estado !== 'parado') return;
     setEstado('carregando');
     try {
-      const b64 = await generateAudioFromText(texto, 'Female', 'American');
-      if (!b64) throw new Error('sem áudio');
-      const url = URL.createObjectURL(createWavBlob(decode(b64)));
+      // Banco de áudios: o exemplo é gerado uma vez para a escola toda.
+      const url = await audioDoTexto(texto, 'Female', 'American');
+      if (!url) throw new Error('sem áudio');
       const a = new Audio(url);
-      a.onended = () => { setEstado('parado'); URL.revokeObjectURL(url); };
-      a.onerror = () => { setEstado('parado'); URL.revokeObjectURL(url); };
+      a.onended = () => setEstado('parado');
+      a.onerror = () => setEstado('parado');
       setEstado('tocando');
       await a.play();
     } catch {

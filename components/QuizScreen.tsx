@@ -6,7 +6,7 @@ import { sons } from '../services/sons';
 import { pingActivity } from '../services/activity';
 import { GeneratedContent, QuizQuestion, VoiceGender, VoiceAccent, Level, Theme, GuideCharacter } from '../types';
 import { separarFalas, personagensDoDialogo } from '../services/falas';
-import { generateAudioFromText, translateWordToPortuguese } from '../services/geminiService';
+import { audioDoTexto, translateWordToPortuguese } from '../services/geminiService';
 import FredReacao from '../v2/FredReacao';
 import { reacaoDoFred, ReacaoFred } from '../v2/fredReage';
 import { ArrowRight, Check, X, Home, Play, Pause, Volume2, FileText, Loader2, Languages, ChevronDown, ChevronUp, FastForward, Rewind, Image as ImageIcon, Sparkles, Gauge } from 'lucide-react';
@@ -116,15 +116,11 @@ export const InteractiveWord: React.FC<{ word: string; voiceGender?: VoiceGender
     if (!cleanWord || isPlaying || loadingAudio) return;
     
     setLoadingAudio(true);
-    let audioUrl: string | null = null;
     try {
-      const b64 = await generateAudioFromText(cleanWord, voiceGender as VoiceGender, voiceAccent as VoiceAccent);
-      if (!b64 || b64.length < 10) throw new Error("Invalid audio data");
-      
-      const pcm = decode(b64);
-      const blob = createWavBlob(pcm);
-      audioUrl = URL.createObjectURL(blob);
-      const audio = new Audio(audioUrl);
+      // Banco de áudios: a palavra é gerada uma vez e depois toca na hora.
+      const src = await audioDoTexto(cleanWord, voiceGender as VoiceGender, voiceAccent as VoiceAccent);
+      if (!src) throw new Error("Invalid audio data");
+      const audio = new Audio(src);
       
       audio.onplay = () => {
         setLoadingAudio(false);
@@ -133,7 +129,6 @@ export const InteractiveWord: React.FC<{ word: string; voiceGender?: VoiceGender
 
       audio.onended = () => {
         setIsPlaying(false);
-        if (audioUrl) URL.revokeObjectURL(audioUrl);
       };
       
       await audio.play();
@@ -141,7 +136,6 @@ export const InteractiveWord: React.FC<{ word: string; voiceGender?: VoiceGender
       console.warn("Word audio play failed", error);
       setLoadingAudio(false);
       setIsPlaying(false);
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
     }
   };
 
@@ -291,13 +285,11 @@ const QuizScreen: React.FC<QuizScreenProps> = ({ content, onFinish, onHome, them
     if (!text) return;
     setIsGeneratingAudio(true);
     try {
-      const b64 = await generateAudioFromText(text, voiceGender as VoiceGender, voiceAccent as VoiceAccent, content.speakers);
-      if (!b64) throw new Error("No audio data received");
+      // Banco de áudios: gerado uma vez por roteiro e voz; depois toca na hora.
+      const url = await audioDoTexto(text, voiceGender as VoiceGender, voiceAccent as VoiceAccent, content.speakers);
+      if (!url) throw new Error("No audio data received");
       
-      setLocalAudioData(b64);
-      const pcm = decode(b64);
-      const blob = createWavBlob(pcm);
-      const url = URL.createObjectURL(blob);
+      setLocalAudioData(url);
       const audio = new Audio(url);
       
       audio.onloadedmetadata = () => setDuration(audio.duration);

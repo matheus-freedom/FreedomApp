@@ -4,8 +4,7 @@ import { UserSession } from '../../types';
 import { fredVocabApi, VocabResultado } from '../../services/fredVocabApi';
 import { VocabEntry, VocabLesson, VocabPalavra, VocabQuiz, completarFiguras, indiceDeFiguras, VOCAB_XP } from '../../vocab';
 import { Figura, Destaque } from './VocabLesson';
-import { generateAudioFromText } from '../../services/geminiService';
-import { decode, createWavBlob } from '../../components/QuizScreen';
+import { audioDoTexto } from '../../services/geminiService';
 import { sons } from '../../services/sons';
 import { showToast } from '../../components/Toast';
 import { tracker } from '../../services/tracker';
@@ -58,12 +57,10 @@ const ouvir = async (texto: string) => {
     } catch { /* cai para a voz do app */ }
   }
   try {
-    const b64 = await generateAudioFromText(texto, 'Female', 'American');
-    if (!b64) throw new Error('sem áudio');
-    const url = URL.createObjectURL(createWavBlob(decode(b64)));
-    const a = new Audio(url);
-    a.onended = () => URL.revokeObjectURL(url);
-    await a.play();
+    // Banco de áudios: a palavra ou o exemplo é gerado uma vez para a escola toda.
+    const url = await audioDoTexto(texto, 'Female', 'American');
+    if (!url) throw new Error('sem áudio');
+    await new Audio(url).play();
   } catch { showToast('Não consegui tocar o áudio agora.', 'error'); }
 };
 
