@@ -27,7 +27,7 @@ const { hasFirebaseEnv, initFirebase, buildHeaders, respond, HttpError, requireU
 const { resolveVocab, scoreVocabQuiz, VOCAB_XP } = require("./lib/vocab-core");
 const { signScoped } = require("./lib/journey-sign");
 const { resumoAquecimento, ehSemCredito } = require("./lib/vocab-warm");
-const { MAX_PARALELO, metaRef, dispararGeracao, lerEstados, lerAquecimento, lancarProximas } = require("./lib/vocab-aquecer");
+const { MAX_PARALELO, metaRef, dispararGeracao, lerEstados, lerAquecimento, lancarProximas, reservarTema } = require("./lib/vocab-aquecer");
 const { capDaily } = require("./lib/daily-cap");
 const { addXpFr } = require("./lib/economy");
 
@@ -41,7 +41,20 @@ const STALE_MS = 10 * 60 * 1000;
 // atende um pedido por vez, então guardar aqui é seguro.
 let BASE_DO_PEDIDO = null;
 
-const triggerGeneration = (id, force = false) => dispararGeracao(BASE_DO_PEDIDO || siteBaseUrl(), id, force);
+// Reserva o tema (transação com claim) e só então dispara a background.
+// Sem reserva (outro pedido já reservou), não dispara nada.
+const triggerGeneration = async (db, entry, opts = {}) => {
+  const claim = await reservarTema(db, entry, opts);
+  if (!claim) return false;
+  await dispararGeracao(BASE_DO_PEDIDO || siteBaseUrl(), entry.id, !!opts.forcar, claim);
+  return true;
+};
+
+// Falta de crédito no Google não é culpa do tema: a aula volta a ser
+// tentada, mas no máximo uma vez a cada 10 min por tema (a tela do aluno
+// pergunta a cada 4 s; sem essa espera, cada pergunta virava uma chamada).
+const ESPERA_SEM_CREDITO_MS = 10 * 60 * 1000;
+const MSG_SEM_CREDITO = "As aulas novas de vocabulário estão temporariamente indisponíveis. Tente de novo mais tarde, por favor.";
 
 const handleGet = async (db, uid, entry) => {
   const ref = db.collection("fred_vocab").doc(entry.id);
@@ -57,28 +70,25 @@ const handleGet = async (db, uid, entry) => {
       return { status: "ready", id: entry.id, lesson: d.content, progress: prog };
     }
     if (d.status === "generating") {
-      if (now - (d.updatedAt || d.createdAt || 0) > STALE_MS) {
-        await ref.set({ updatedAt: now }, { merge: true });
-        await triggerGeneration(entry.id);
-      }
+      // Geração perdida (mais de 10 min): reserva de novo e dispara.
+      if (now - (d.updatedAt || d.createdAt || 0) > STALE_MS) await triggerGeneration(db, entry, { uid, now });
       return { status: "generating", id: entry.id };
+    }
+    if (ehSemCredito(d.lastError)) {
+      if (now - (d.updatedAt || 0) < ESPERA_SEM_CREDITO_MS) return { status: "failed", id: entry.id, error: MSG_SEM_CREDITO };
+      // Passou a espera: tenta de novo, com as tentativas devolvidas.
+      const foi = await triggerGeneration(db, entry, { uid, now, zerarTentativas: true });
+      return foi ? { status: "generating", id: entry.id } : { status: "failed", id: entry.id, error: MSG_SEM_CREDITO };
     }
     if ((d.attempts || 0) >= MAX_ATTEMPTS) {
       return { status: "failed", id: entry.id, error: "O Fred tentou algumas vezes e não conseguiu preparar esta aula. Avise o professor, por favor." };
     }
-    await ref.set({ status: "generating", updatedAt: now }, { merge: true });
-    await triggerGeneration(entry.id);
+    await triggerGeneration(db, entry, { uid, now });
     return { status: "generating", id: entry.id };
   }
 
-  try {
-    await ref.create({ id: entry.id, level: entry.level, theme: entry.theme, status: "generating", attempts: 0, requestedBy: uid, createdAt: now, updatedAt: now });
-  } catch (e) {
-    const corrida = e?.code === 6 || e?.code === "already-exists" || String(e?.message || "").includes("already exists");
-    if (!corrida) throw e;
-    return { status: "generating", id: entry.id };
-  }
-  await triggerGeneration(entry.id);
+  // Primeira vez que alguém abre este tema.
+  await triggerGeneration(db, entry, { uid, now });
   return { status: "generating", id: entry.id };
 };
 
@@ -133,10 +143,10 @@ const handleRegenerate = async (db, user, entry) => {
   if (!isAdminDoc(user)) throw new HttpError(403, "Só o administrador pode regerar uma aula.");
   const now = Date.now();
   await db.collection("fred_vocab").doc(entry.id).set({
-    id: entry.id, level: entry.level, theme: entry.theme, status: "generating", attempts: 0, updatedAt: now, regeneratedAt: now,
+    id: entry.id, level: entry.level, theme: entry.theme, attempts: 0, regeneratedAt: now,
     content: FieldValue.delete(),
   }, { merge: true });
-  await triggerGeneration(entry.id, true);
+  await triggerGeneration(db, entry, { uid: user?.uid || null, now, forcar: true, zerarTentativas: true });
   return { status: "generating", id: entry.id };
 };
 
@@ -175,7 +185,7 @@ const handleAdminWarm = async (db, uid, user, body) => {
   }
   const max = Math.min(MAX_PARALELO, Math.max(1, parseInt(body.max, 10) || 4));
   await devolverTentativas(db, await lerEstados(db), body.repetirFalhas === true);
-  await metaRef(db).set({ ativo: true, max, porUid: uid, iniciadoEm: now, motivo: null }, { merge: true });
+  await metaRef(db).set({ ativo: true, max, porUid: uid, iniciadoEm: now, motivo: null, disparos: 0, falhasSeguidas: 0 }, { merge: true });
   const { docs, disparar } = await lancarProximas(db, BASE_DO_PEDIDO || siteBaseUrl(), max, uid);
   return { ...resumoAquecimento(docs, now), ativo: true, motivo: null, disparadas: disparar };
 };

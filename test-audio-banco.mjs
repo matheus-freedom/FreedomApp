@@ -34,16 +34,25 @@ require.cache[require.resolve('@google/genai')] = { id: 'g', filename: 'g', load
   GoogleGenAI: class { constructor() { this.models = { generateContent: async () => { geracoes++; return { candidates: [{ content: { parts: [{ inlineData: { data: PCM.toString('base64') } }] } }] }; } }; this.chats = {}; } },
 } };
 
-// ── Login falso (admin, para não passar pela contagem diária) ──
+// ── Firestore mínimo (ai_usage) com incremento, e login falso ──
+const FV = { increment: (n) => ({ __inc: n }) };
+const uso = {};
+const aplicar = (alvo, v) => { for (const [k, x] of Object.entries(v)) { if (x && x.__inc !== undefined) alvo[k] = (alvo[k] || 0) + x.__inc; else if (x && typeof x === 'object' && !Array.isArray(x)) { alvo[k] = alvo[k] || {}; aplicar(alvo[k], x); } else alvo[k] = x; } };
+const dbFalso = { collection: (n) => ({ doc: (id) => ({
+  get: async () => ({ exists: !!uso[id], data: () => JSON.parse(JSON.stringify(uso[id] || {})) }),
+  set: async (v) => { uso[id] = uso[id] || {}; aplicar(uso[id], v); },
+}) }) };
+let quem = { uid: 'u1', user: { isAdmin: true } };
 const base = require('./netlify/functions/lib/server-base.js');
 base.hasFirebaseEnv = () => true;
-base.initFirebase = () => ({ db: {}, auth: {} });
-base.requireUser = async () => ({ uid: 'u1', user: { isAdmin: true } });
+base.initFirebase = () => ({ db: dbFalso, auth: {} });
+base.requireUser = async () => quem;
+base.FieldValue = FV;
 
 const { handler } = require('./netlify/functions/gemini.js');
 const banco = require('./netlify/functions/lib/tts-banco.js');
-const pedir = async (payload) => {
-  const r = await handler({ httpMethod: 'POST', headers: { origin: 'https://freedom.app.br' }, body: JSON.stringify({ action: 'generateAudio', payload }) });
+const pedir = async (payload, action = 'generateAudio') => {
+  const r = await handler({ httpMethod: 'POST', headers: { origin: 'https://freedom.app.br' }, body: JSON.stringify({ action, payload }) });
   return { status: r.statusCode, body: JSON.parse(r.body) };
 };
 
@@ -115,12 +124,39 @@ console.log('\n== Storage fora do ar ==');
   storageFora = false;
 }
 
+console.log('\n== Teto diário por aluno, por tipo de pedido ==');
+{
+  quem = { uid: 'aluno1', user: { isAdmin: false, accessStatus: 'approved' } };
+  let r;
+  for (let i = 0; i < 80; i++) r = await pedir({ text: `frase ${i % 3}`, voiceName: 'Kore', speakers: [], banco: true }, 'generateAudio');
+  check('80 áudios passam (teto de áudio é 300)', r.status === 200);
+  for (let i = 0; i < 80; i++) { r = await pedir({ word: 'house' }, 'translate'); }
+  check('Tradução conta separado do áudio', uso[Object.keys(uso).find(k => k.startsWith('aluno1_'))].porTipo.translate === 80);
+  const dia = Object.keys(uso).find(k => k.startsWith('aluno1_'));
+  uso[dia].porTipo.generateContent = 80;
+  r = await pedir({ contents: 'x' }, 'generateContent');
+  check('81º exercício do dia: 429 com aviso claro', r.status === 429 && /limite de exercícios/.test(r.body.error), JSON.stringify(r.body));
+  r = await pedir({ word: 'car' }, 'translate');
+  check('Com o teto de exercícios cheio, tradução continua funcionando', r.status !== 429);
+  uso[dia].porTipo.chat = 150;
+  r = await pedir({ history: [], message: 'oi' }, 'chat');
+  check('Chat tem teto próprio (150 por dia)', r.status === 429 && /Fred já conversou/.test(r.body.error));
+  quem = { uid: 'adm', user: { isAdmin: true } };
+  r = await pedir({ text: 'admin', voiceName: 'Kore', speakers: [], banco: true });
+  check('Admin não conta nem tem teto', r.status === 200 && !Object.keys(uso).some(k => k.startsWith('adm_')));
+}
+
 console.log('\n== Telas usam o banco ==');
 {
   const ler = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
   check('Quiz (palavra e listening) usa audioDoTexto', (ler('./components/QuizScreen.tsx').match(/audioDoTexto\(/g) || []).length === 2);
   check('Fred explica usa audioDoTexto', ler('./components/FredLessonScreen.tsx').includes('audioDoTexto('));
-  check('Vocabulário usa audioDoTexto quando não há voz em inglês no aparelho', ler('./v2/vocab/VocabLessonScreen.tsx').includes('audioDoTexto('));
+  const vocab = ler('./v2/vocab/VocabLessonScreen.tsx');
+  const corpoOuvir = vocab.slice(vocab.indexOf('const ouvir = async'), vocab.indexOf('// Frase com a palavra trocada'));
+  check('Vocabulário usa a voz da Freedom primeiro e a do aparelho só de reserva', corpoOuvir.indexOf('vozFreedom(') >= 0 && corpoOuvir.indexOf('vozFreedom(') < corpoOuvir.indexOf('vozDoAparelho('));
+  check('Vocabulário prepara o áudio da palavra atual e da próxima', /aula\.palavras\[pag\.i \+ 1\]/.test(vocab));
+  const svc = ler('./services/geminiService.ts');
+  check('Pedido de áudio em andamento é reaproveitado (não gera duas vezes)', svc.includes('audioEmAndamento.get(chave)'));
 }
 
 console.log(`\n${pass} passaram, ${fail} falharam`);

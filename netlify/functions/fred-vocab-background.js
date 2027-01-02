@@ -10,9 +10,10 @@
 // ============================================================
 
 const { GoogleGenAI } = require("@google/genai");
-const { hasFirebaseEnv, initFirebase } = require("./lib/server-base");
+const base = require("./lib/server-base");
+const { hasFirebaseEnv, initFirebase } = base;
 const { verifyScoped } = require("./lib/journey-sign");
-const { continuarAquecimento, metaRef } = require("./lib/vocab-aquecer");
+const { continuarAquecimento, metaRef, registrarResultado } = require("./lib/vocab-aquecer");
 const { ehSemCredito } = require("./lib/vocab-warm");
 const { baseDoPedido } = require("./lib/site-url");
 const { FRED_PERSONA } = require("./lib/fred-core");
@@ -74,7 +75,7 @@ exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, body: "" };
   let body;
   try { body = JSON.parse(event.body || "{}"); } catch { return { statusCode: 400, body: "" }; }
-  const { id, force, signature } = body;
+  const { id, force, signature, claim } = body;
   if (!verifyScoped("fred-vocab", id, signature)) { console.error("fred-vocab-background: assinatura inválida", id); return { statusCode: 403, body: "" }; }
   const entry = resolveVocab({ id });
   if (!entry) return { statusCode: 400, body: "" };
@@ -86,27 +87,44 @@ exports.handler = async (event) => {
   const current = snap.exists ? snap.data() : {};
   // Geração antecipada ligada no painel: ao terminar esta aula, dispara a próxima.
   const seguir = () => continuarAquecimento(db, baseDoPedido(event)).catch((e) => console.error("fred-vocab-background: corrente da geração", String(e?.message || e)));
-  if (current.status === "ready" && current.content && !force) { await seguir(); return { statusCode: 200, body: "" }; }
+  if (current.status === "ready" && current.content && !force) return { statusCode: 200, body: "" };
+  // Só gera quem tem a reserva do tema (vocab-aquecer.js, reservarTema).
+  // Disparo repetido ou antigo sai sem gerar e sem seguir a corrente: foi
+  // assim que, em 30/12, um erro rápido virou 6,6 mil disparos.
+  if (!claim || current.claim !== claim) {
+    console.warn("fred-vocab-background: sem a reserva do tema, não gera", id);
+    return { statusCode: 200, body: "" };
+  }
+
+  // Grava o fim da tentativa só se a reserva ainda é desta execução.
+  const fecharComErro = (campos) => db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (!s.exists || s.data().claim !== claim) return false;
+    tx.set(ref, { status: "error", claim: null, updatedAt: Date.now(), ...campos }, { merge: true });
+    return true;
+  });
 
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   try {
     const { lesson, model, usage } = await generateVocab(ai, entry);
+    // Aula boa fica, mesmo que outra execução tenha reservado depois.
     await ref.set({
       id, level: entry.level, theme: entry.theme, status: "ready", content: lesson, model, usage: usage || null,
-      generatedAt: Date.now(), updatedAt: Date.now(), attempts: (current.attempts || 0) + 1, lastError: null,
+      generatedAt: Date.now(), updatedAt: Date.now(), attempts: base.FieldValue.increment(1), lastError: null, claim: null,
     }, { merge: true });
+    await registrarResultado(db, true).catch(() => {});
   } catch (e) {
     console.error("fred-vocab-background: falhou", id, e);
     if (e?.semCredito || ehSemCredito(e?.message)) {
       // Créditos do Gemini esgotados (402). O tema não perde tentativa e a
       // geração antecipada pausa sozinha: continuar só queimaria a lista
       // inteira com o mesmo erro. O painel mostra o aviso para recarregar.
-      const now = Date.now();
-      await ref.set({ status: "error", attempts: current.attempts || 0, lastError: "Créditos do Gemini esgotados (erro 402 do Google). Recarregue no AI Studio.", updatedAt: now }, { merge: true }).catch(() => {});
-      await metaRef(db).set({ ativo: false, pausadoEm: now, motivo: "sem-credito" }, { merge: true }).catch(() => {});
+      await fecharComErro({ lastError: "Créditos do Gemini esgotados (erro 402 do Google). Recarregue no AI Studio." }).catch(() => {});
+      await metaRef(db).set({ ativo: false, pausadoEm: Date.now(), motivo: "sem-credito" }, { merge: true }).catch(() => {});
       return { statusCode: 200, body: "" };
     }
-    await ref.set({ status: "error", attempts: (current.attempts || 0) + 1, lastError: String(e?.message || e).slice(0, 500), updatedAt: Date.now() }, { merge: true }).catch(() => {});
+    await fecharComErro({ attempts: base.FieldValue.increment(1), lastError: String(e?.message || e).slice(0, 500) }).catch(() => {});
+    await registrarResultado(db, false).catch(() => {});
   }
   await seguir();
   return { statusCode: 200, body: "" };

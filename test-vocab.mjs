@@ -54,11 +54,20 @@ const makeDb = (seed = {}) => {
   return {
     _data: data,
     collection: (n) => ({ doc: (id) => ref(n, id), ...query(n) }),
+    // Transação otimista como a do Firestore: se um documento lido mudou
+    // antes do commit, roda a função de novo.
     async runTransaction(fn) {
-      const ops = [];
-      const r = await fn({ get: (x) => x.get(), set: (x, v, o) => ops.push(() => x.set(v, o)), update: (x, v) => ops.push(() => x.update(v)) });
-      for (const op of ops) await op();
-      return r;
+      for (let tentativa = 0; tentativa < 10; tentativa++) {
+        const ops = [], lidos = [];
+        const r = await fn({
+          get: async (x) => { lidos.push([x._n, x.id, JSON.stringify(col(x._n)[x.id])]); return x.get(); },
+          set: (x, v, o) => ops.push(() => x.set(v, o)), update: (x, v) => ops.push(() => x.update(v)),
+        });
+        if (lidos.some(([n, id, v]) => JSON.stringify(col(n)[id]) !== v)) continue;
+        for (const op of ops) await op();
+        return r;
+      }
+      throw new Error('transação: contenção demais');
     },
     batch() {
       const ops = [];
@@ -308,8 +317,10 @@ console.log('\n== Créditos do Gemini esgotados (erro 402) ==');
 
   // Gemini falso que sempre responde 402 (injetado antes de carregar a background).
   let chamadas = 0;
+  // modo: '402' (sem crédito) ou 'invalido' (erro rápido que não é de crédito)
+  globalThis.__modoGemini = '402';
   require.cache[require.resolve('@google/genai')] = { id: 'genai-falso', filename: 'genai-falso', loaded: true,
-    exports: { GoogleGenAI: class { constructor() { this.models = { generateContent: async () => { chamadas++; throw new Error(MSG402); } }; } } } };
+    exports: { GoogleGenAI: class { constructor() { this.models = { generateContent: async () => { chamadas++; throw new Error(globalThis.__modoGemini === '402' ? MSG402 : 'Conteúdo inválido (teste)'); } }; } } } };
   process.env.GEMINI_API_KEY = 'chave-de-teste';
   const bg = require('./netlify/functions/fred-vocab-background.js');
   const { signScoped } = require('./netlify/functions/lib/journey-sign.js');
@@ -320,8 +331,11 @@ console.log('\n== Créditos do Gemini esgotados (erro 402) ==');
   let r = await call('adminWarm', { max: 3 }, 'adm');
   const [id1] = r.body.disparadas;
   DB._data.fred_vocab[id1].attempts = 1;
+  const claim1 = DB._data.fred_vocab[id1].claim;
+  check('Reserva: cada tema disparado leva um claim e o disparo manda o mesmo claim', !!claim1 && disparos.find(x => x.body.id === id1)?.body.claim === claim1);
   disparos.length = 0;
-  const rb = await bg.handler({ httpMethod: 'POST', headers: { host: 'deploy-preview-16--webfreedom.netlify.app' }, body: JSON.stringify({ id: id1, signature: signScoped('fred-vocab', id1) }) });
+  const bgCall = (id, claim) => bg.handler({ httpMethod: 'POST', headers: { host: 'deploy-preview-16--webfreedom.netlify.app' }, body: JSON.stringify({ id, claim, signature: signScoped('fred-vocab', id) }) });
+  const rb = await bgCall(id1, claim1);
   const doc = DB._data.fred_vocab[id1];
   const meta = DB._data.fred_vocab_meta.aquecimento;
   check('402: para no primeiro erro (não tenta o outro modelo)', rb.statusCode === 200 && chamadas === 1, String(chamadas));
@@ -341,6 +355,65 @@ console.log('\n== Créditos do Gemini esgotados (erro 402) ==');
   check('Religar: falha de verdade (conteúdo inválido) continua parada', DB._data.fred_vocab[outro].attempts === 3);
   r = await call('adminWarm', { max: 8, repetirFalhas: true }, 'adm');
   check('"Gerar de novo as que falharam": todas voltam a ter tentativas', DB._data.fred_vocab[outro].attempts === 0);
+
+  // ── Correção de 02/01: disparos repetidos e cascata de erros ──
+  console.log('\n== Geração em lote: reserva, tentativas e freio ==');
+  DB = makeDb({ users: { adm: { username: 'admin', isAdmin: true, gamification: { xp: 0 } } } });
+  disparos.length = 0; chamadas = 0; globalThis.__modoGemini = 'invalido';
+  const erroOriginal2 = console.error; console.error = () => {};
+  r = await call('adminWarm', { max: 2 }, 'adm');
+  const [a1] = r.body.disparadas;
+  const claimA = DB._data.fred_vocab[a1].claim;
+  // Mesmo disparo chegando duas vezes (o que aconteceu milhares de vezes em 30/12):
+  const antes = chamadas;
+  await bgCall(a1, 'claim-velho');
+  check('Disparo sem a reserva atual não chama o Gemini', chamadas === antes);
+  await bgCall(a1, claimA);
+  const depois1 = chamadas;
+  await bgCall(a1, claimA);
+  check('O mesmo claim não gera duas vezes (a reserva é liberada ao terminar)', chamadas === depois1, `${depois1} -> ${chamadas}`);
+  check('Falha comum soma 1 tentativa pelo banco, e a corrente reserva de novo com outro claim', DB._data.fred_vocab[a1].attempts === 1 && DB._data.fred_vocab[a1].claim !== claimA, JSON.stringify(DB._data.fred_vocab[a1]));
+  // Reservas simultâneas do mesmo tema: só uma ganha.
+  const vocabAq = require('./netlify/functions/lib/vocab-aquecer.js');
+  const ent = warm.CATALOGO_EM_ORDEM.find(e => !DB._data.fred_vocab[e.id]);
+  const [c1, c2] = await Promise.all([vocabAq.reservarTema(DB, ent), vocabAq.reservarTema(DB, ent)]);
+  check('Duas reservas do mesmo tema ao mesmo tempo: só uma ganha', (!!c1) !== (!!c2));
+  // Corrente com erro rápido: para sozinha em vez de disparar sem fim.
+  DB = makeDb({ users: { adm: { username: 'admin', isAdmin: true, gamification: { xp: 0 } } } });
+  disparos.length = 0; chamadas = 0;
+  await call('adminWarm', { max: 5 }, 'adm');
+  let rodadas = 0;
+  while (disparos.length && rodadas < 500) {
+    const d = disparos.shift();
+    await bgCall(d.body.id, d.body.claim);
+    rodadas++;
+  }
+  console.error = erroOriginal2;
+  const metaF = DB._data.fred_vocab_meta.aquecimento;
+  check('Erro rápido em série: a geração pausa sozinha com "muitas-falhas"', metaF.ativo === false && metaF.motivo === 'muitas-falhas', JSON.stringify(metaF));
+  check('…depois de poucas execuções (não milhares)', rodadas <= 20, String(rodadas));
+  const tentMax = Math.max(...Object.values(DB._data.fred_vocab).map(d => d.attempts || 0));
+  check('Nenhum tema passou de 3 tentativas', tentMax <= 3, String(tentMax));
+
+  // Teto de disparos por rodada
+  DB = makeDb({ users: { adm: { username: 'admin', isAdmin: true, gamification: { xp: 0 } } }, fred_vocab_meta: { aquecimento: { ativo: true, max: 5, disparos: vocabAq.DISPAROS_MAX() } } });
+  const lancados = await vocabAq.continuarAquecimento(DB, 'https://deploy-preview-16--webfreedom.netlify.app');
+  check('Teto de disparos (3 por tema): pausa com "limite-disparos" sem disparar', lancados.length === 0 && DB._data.fred_vocab_meta.aquecimento.motivo === 'limite-disparos');
+
+  // Aluno abrindo aula que falhou por crédito: espera 10 min entre tentativas.
+  console.log('\n== Aula sob demanda sem crédito ==');
+  const temaC = warm.CATALOGO_EM_ORDEM[5];
+  DB = makeDb({ users: { u1: { username: 'ana', gamification: { xp: 0 } } },
+    fred_vocab: { [temaC.id]: { id: temaC.id, level: temaC.level, theme: temaC.theme, status: 'error', attempts: 3, lastError: 'Créditos do Gemini esgotados (erro 402 do Google). Recarregue no AI Studio.', updatedAt: Date.now() - 60 * 1000 } } });
+  disparos.length = 0;
+  r = await call('get', { id: temaC.id }, 'u1');
+  check('Dentro dos 10 min: responde "indisponível" e não dispara', r.body.status === 'failed' && /temporariamente indisponíveis/.test(r.body.error) && disparos.length === 0, JSON.stringify(r.body));
+  DB._data.fred_vocab[temaC.id].updatedAt = Date.now() - 11 * 60 * 1000;
+  r = await call('get', { id: temaC.id }, 'u1');
+  check('Depois de 10 min: tenta de novo com as tentativas devolvidas', r.body.status === 'generating' && disparos.length === 1 && DB._data.fred_vocab[temaC.id].attempts === 0 && !!disparos[0].body.claim, JSON.stringify(DB._data.fred_vocab[temaC.id]));
+  r = await call('get', { id: temaC.id }, 'u1');
+  check('Enquanto gera, a tela pergunta e nada é disparado de novo', r.body.status === 'generating' && disparos.length === 1);
+  globalThis.__modoGemini = '402';
 }
 
 console.error = errosOriginais;

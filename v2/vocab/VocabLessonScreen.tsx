@@ -38,8 +38,11 @@ type Rodada = { tipo: 'figura' | 'ouvir-fig' | 'ouvir' | 'frase'; alvo: VocabPal
 
 const embaralha = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 
-// Voz do navegador para palavras soltas (na hora, sem custo). Sem voz em
-// inglês no aparelho, usa a voz do app (a mesma dos exercícios).
+// Voz da Freedom (Gemini, a mesma dos exercícios), guardada no banco de
+// áudios: gerada uma vez para a escola toda e depois toca na hora, igual
+// em qualquer aparelho (decisão do Matheus, 02/01/2027; antes usava a voz
+// do aparelho, que em alguns celulares soa robótica). A voz do aparelho
+// fica de reserva, para quando o áudio não vier (sem internet ou sem IA).
 let vozIngles: SpeechSynthesisVoice | null | undefined;
 const temVozIngles = () => {
   try {
@@ -47,21 +50,22 @@ const temVozIngles = () => {
     return !!vozIngles;
   } catch { return false; }
 };
-const ouvir = async (texto: string) => {
-  if (temVozIngles()) {
-    try {
-      const u = new SpeechSynthesisUtterance(texto);
-      u.lang = 'en-US'; u.rate = 0.9; if (vozIngles) u.voice = vozIngles;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-      return;
-    } catch { /* cai para a voz do app */ }
-  }
+const vozDoAparelho = (texto: string) => {
+  if (!temVozIngles()) return false;
   try {
-    // Banco de áudios: a palavra ou o exemplo é gerado uma vez para a escola toda.
-    const url = await audioDoTexto(texto, 'Female', 'American');
-    if (!url) throw new Error('sem áudio');
-    await new Audio(url).play();
-  } catch { showToast('Não consegui tocar o áudio agora.', 'error'); }
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = 'en-US'; u.rate = 0.9; if (vozIngles) u.voice = vozIngles;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    return true;
+  } catch { return false; }
+};
+const vozFreedom = (texto: string) => audioDoTexto(texto, 'Female', 'American');
+const ouvir = async (texto: string) => {
+  try {
+    const url = await vozFreedom(texto);
+    if (url) { await new Audio(url).play(); return; }
+  } catch { /* cai para a voz do aparelho */ }
+  if (!vozDoAparelho(texto)) showToast('Não consegui tocar o áudio agora.', 'error');
 };
 
 // Frase com a palavra trocada por "_____" (para o "Complete a frase").
@@ -185,6 +189,14 @@ const VocabLessonScreen: React.FC<Props> = ({ user, entry, onBack, onStartJourne
     };
     return () => { backOverride.current = null; };
   }, [backOverride, pag, posicao, ordem, ir]);
+
+  // Deixa pronto o áudio da palavra desta página e da próxima: quando o
+  // aluno toca (ou chega a rodada de ouvir), o som sai na hora. Só a
+  // palavra, que toca de novo na prática; a frase de exemplo gera no clique.
+  useEffect(() => {
+    if (!aula || pag.t !== 'palavra') return;
+    [aula.palavras[pag.i], aula.palavras[pag.i + 1]].forEach(p => { if (p?.en) vozFreedom(p.en).catch(() => {}); });
+  }, [aula, pag]);
 
   // Toca a palavra quando a rodada é de ouvir.
   useEffect(() => {

@@ -179,6 +179,14 @@ const VocabTab: React.FC = () => {
             <p className="font-semibold text-red-100/80">Sem crédito, toda a IA do app para (exercícios, chat do Fred, correção de escrita). Recarregue em aistudio.google.com/billing e depois toque em Continuar a geração: os temas parados não perdem tentativa.</p>
           </div>
         )}
+        {!rodando && (resumo.motivo === 'muitas-falhas' || resumo.motivo === 'limite-disparos') && (
+          <p className="mt-4 text-[13px] font-bold text-yellow-200 bg-yellow-400/10 border border-yellow-400/30 rounded-xl px-3 py-2.5 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            {resumo.motivo === 'muitas-falhas'
+              ? 'A geração pausou sozinha depois de 10 falhas seguidas, para não gastar à toa. Veja os temas com problema abaixo antes de continuar.'
+              : 'A geração pausou sozinha porque disparou mais vezes do que o esperado (3 por tema). Confira os temas com problema antes de continuar.'}
+          </p>
+        )}
         {aviso && <p className="mt-4 text-[13px] font-bold text-yellow-200 bg-yellow-400/10 border border-yellow-400/30 rounded-xl px-3 py-2">{aviso}</p>}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">

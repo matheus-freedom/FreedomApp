@@ -294,6 +294,9 @@ const urlDoBanco = (chave: string) => `${baseDoBanco}/tts_banco/v${TTS_BANCO_VER
 // Endereço tocável por chave (arquivo do banco ou blob local), para
 // o segundo clique na mesma sessão nem precisar procurar.
 const audioSrcCache = new Map<string, string>();
+// Pedido em andamento por chave: um clique durante o preparo antecipado
+// espera o mesmo pedido, em vez de gerar o áudio duas vezes.
+const audioEmAndamento = new Map<string, Promise<string>>();
 
 const pcmBase64ParaWavUrl = (b64: string): string => {
   const bin = atob(b64);
@@ -317,7 +320,14 @@ export const audioDoTexto = async (
   let chave = '';
   try { chave = await chaveDoAudio(text, voiceName, speakers); } catch { /* navegador sem crypto.subtle: vai pela function */ }
   if (chave && audioSrcCache.has(chave)) return audioSrcCache.get(chave)!;
+  if (chave && audioEmAndamento.has(chave)) return audioEmAndamento.get(chave)!;
+  if (!chave) return buscarAudio(text, voiceName, speakers, '');
+  const pedido = buscarAudio(text, voiceName, speakers, chave).finally(() => audioEmAndamento.delete(chave));
+  audioEmAndamento.set(chave, pedido);
+  return pedido;
+};
 
+const buscarAudio = async (text: string, voiceName: string, speakers: Speaker[] | undefined, chave: string): Promise<string> => {
   // 1) Este aparelho já tocou esse áudio: o arquivo está no banco.
   if (chave && baseDoBanco && indiceSet.has(chave)) {
     const url = urlDoBanco(chave);
