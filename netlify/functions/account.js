@@ -63,6 +63,16 @@ const normUsername = (v) => {
   return u.slice(0, 40);
 };
 const validUsername = (u) => /^@[a-z0-9._-]{2,30}$/.test(u) && !RESERVED.has(u);
+// Nascimento (AAAA-MM-DD), como a tela manda, ou a idade das contas antigas.
+// Antes a data era cortada nos 3 primeiros caracteres e virava "200".
+const nascimento = (v) => {
+  const t = str(v, 10);
+  if (!t) return "";
+  if (/^\d{1,3}$/.test(t)) return t;
+  const ms = /^\d{4}-\d{2}-\d{2}$/.test(t) ? Date.parse(`${t}T12:00:00Z`) : NaN;
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== t || ms > Date.now() || t < "1900") throw new HttpError(400, "Data de nascimento inválida.");
+  return t;
+};
 const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 120;
 const validPhoto = (p) => p === null || (typeof p === "string" && p.length <= 800 && p.startsWith("https://firebasestorage.googleapis.com/"));
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
@@ -163,14 +173,13 @@ const register = async ({ db, auth, body, event }) => {
 
   const username = normUsername(body.username);
   const fullName = str(body.fullName, 80);
-  const age = str(body.age, 3);
+  const age = nascimento(body.age);
   const gender = str(body.gender, 30);
   const email = str(body.email, 120).toLowerCase();
   const password = typeof body.password === "string" ? body.password : "";
 
   if (!validUsername(username)) throw new HttpError(400, "O nome de usuário deve começar com @ e usar só letras, números, ponto, hífen ou sublinhado (3 a 31 caracteres).");
   if (fullName.length < 2) throw new HttpError(400, "Informe seu nome completo.");
-  if (age && !/^\d{1,3}$/.test(age)) throw new HttpError(400, "Idade inválida.");
   if (!validEmail(email)) throw new HttpError(400, "E-mail inválido.");
   if (password.length < MIN_PASSWORD || password.length > 128) throw new HttpError(400, `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
   if (await usernameTaken(db, username)) throw new HttpError(409, "Este nome de usuário já está em utilização.");
@@ -294,7 +303,7 @@ const updateProfile = async ({ db, auth, me, body }) => {
   if (body.userName !== undefined) { const v = str(body.userName, 40); if (!v) throw new HttpError(400, "Informe como quer ser chamado."); pub.userName = v; }
   if (body.profilePhoto !== undefined) { if (!validPhoto(body.profilePhoto)) throw new HttpError(400, "Foto inválida."); pub.profilePhoto = body.profilePhoto; }
   if (body.guide !== undefined) { if (!GUIDES.includes(body.guide)) throw new HttpError(400, "Guia inválido."); pub.guide = body.guide; }
-  if (body.age !== undefined) { const v = str(body.age, 3); if (v && !/^\d{1,3}$/.test(v)) throw new HttpError(400, "Idade inválida."); priv.age = v; }
+  if (body.age !== undefined) priv.age = nascimento(body.age);
   if (body.gender !== undefined) priv.gender = str(body.gender, 30);
 
   if (body.username !== undefined) {
