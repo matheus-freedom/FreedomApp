@@ -193,13 +193,16 @@ const JourneyMap: React.FC<JourneyMapProps> = ({ user, onStartExercise, onExplai
     const ex = progNodes[nodeKeyOf(seasonIdx, node.index)]?.exercises || {};
     const revisao = node.type === 'review';
     const proximo = next && next.season === seasonIdx && next.node.index === node.index ? next.kind : null;
-    const titulo = revisao ? `Revisão ${node.stepNumber}` : node.grammarTopic;
+    // Decisão do Matheus (02/01): igual ao balão, vocabulário em destaque e gramática embaixo.
+    const titulo = revisao ? `Revisão ${node.stepNumber}` : (node.vocabTheme || node.grammarTopic);
+    const subtitulo = !revisao && node.vocabTheme && node.grammarTopic ? node.grammarTopic : '';
     return (
       <div className="v2-step">
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p className="v2-suave" style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{season.title}, {revisao ? `revisão ${node.stepNumber}` : `step ${node.stepNumber}`}</p>
-            <h2 style={{ margin: '2px 0 0', fontSize: 24, lineHeight: 1.15, fontWeight: 900, letterSpacing: '-0.02em' }}>{titulo}</h2>
+            <h2 style={{ margin: '2px 0 0', fontSize: 24, lineHeight: 1.15, fontWeight: 900, letterSpacing: '-0.02em' }} lang={subtitulo ? 'en' : undefined}>{titulo}</h2>
+            {subtitulo && <p className="v2-suave" style={{ margin: '3px 0 0', fontSize: 15, fontWeight: 600 }}>{subtitulo}</p>}
           </div>
           {folha && <button type="button" className="v2-redondo" aria-label="Fechar" onClick={() => setAberto(null)}><X size={20} /></button>}
         </div>

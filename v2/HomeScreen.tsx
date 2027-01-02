@@ -60,6 +60,14 @@ interface HomeScreenProps {
 
 // Foto de cada jornada (geradas no Gemini em 29/12, no lugar do Fred):
 // dia a dia, reunião de trabalho, adolescentes e viagem.
+
+// Tema do step em destaque (vocabulário) e o gramatical para a linha de
+// baixo, como no balão do mapa. Revisão e step sem tema de vocabulário
+// continuam com o tema gramatical no título.
+const temaDoStep = (node: { vocabTheme?: string; grammarTopic?: string }) => node.vocabTheme || node.grammarTopic || '';
+const gramaticaDoStep = (node: { type?: string; vocabTheme?: string; grammarTopic?: string }) =>
+  node.type !== 'review' && node.vocabTheme && node.grammarTopic ? node.grammarTopic : '';
+
 const FOTO_JORNADA: Record<JourneyId, string> = {
   freedom: '/v2/jornada-freedom.webp',
   business: '/v2/jornada-business.webp',
@@ -231,7 +239,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                   {/* O "continue de onde parou" não some: vira uma linha, sem competir com o botão laranja. */}
                   {next && !mesmoStep && (
                     <button type="button" className="v2-inicio__outro" onClick={continuar} disabled={starting}>
-                      <span><span className="v2-suave">Ou continue de onde parou: </span><strong>{next.node.grammarTopic}</strong></span>
+                      <span><span className="v2-suave">Ou continue de onde parou: </span><strong lang={next.node.vocabTheme ? 'en' : undefined}>{temaDoStep(next.node)}</strong></span>
                       <ChevronRight size={18} color="#8F857A" />
                     </button>
                   )}
@@ -241,8 +249,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                   <img src="/fred/fred-professor.webp" alt="" className="v2-hero__fred" />
                   <div className="v2-hero__texto">
                     <p className="v2-hero__linha">{mesmoStep && aviso ? `Para a ${quando}` : 'Continue de onde parou'}</p>
-                    <h2 className="v2-hero__titulo">{next.node.grammarTopic}</h2>
+                    {/* Decisão do Matheus (02/01): igual ao balão do mapa, o tema de
+                        vocabulário vem em destaque e o gramatical fica na linha de baixo. */}
+                    <h2 className="v2-hero__titulo" lang={next.node.vocabTheme ? 'en' : undefined}>{temaDoStep(next.node)}</h2>
                     <p className="v2-hero__linha">
+                      {gramaticaDoStep(next.node) && <>{gramaticaDoStep(next.node)}<br /></>}
                       {active.def.name.replace(' Journey', '')}, season {SEASONS[next.season]?.level}, {next.node.type === 'review' ? 'revisão' : `step ${next.node.stepNumber}`}
                     </p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 12 }}>
@@ -283,7 +294,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({
                   </p>
                   {exAula.completo && anterior && (
                     <p className="v2-aula-aviso__sub">
-                      Quer revisar o conteúdo anterior? Step {anterior.node.stepNumber}{anterior.season !== aviso.estudar.season ? ` da season ${anterior.nivel}` : ''}, {anterior.node.grammarTopic}
+                      Quer revisar o conteúdo anterior? Step {anterior.node.stepNumber}{anterior.season !== aviso.estudar.season ? ` da season ${anterior.nivel}` : ''}, {temaDoStep(anterior.node)}
                     </p>
                   )}
                 </div>
