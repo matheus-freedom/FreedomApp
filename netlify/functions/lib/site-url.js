@@ -17,4 +17,18 @@ const siteBaseUrl = () => {
   return process.env.URL || prime || process.env.DEPLOY_URL || "";
 };
 
-module.exports = { siteBaseUrl };
+// Endereço a partir do próprio pedido (cabeçalho Host). Na hora de
+// rodar, a function do endereço de teste nem sempre recebe CONTEXT e
+// DEPLOY_PRIME_URL (são variáveis do build), e o siteBaseUrl caía no
+// endereço de produção: em 30/12 a fred-vocab do teste disparava a
+// fred-vocab-background da produção, que ainda não existe lá (404).
+// Só aceita os endereços deste site; qualquer outro usa siteBaseUrl().
+const HOSTS_DO_SITE = /^(?:[a-z0-9-]+--webfreedom\.netlify\.app|webfreedom\.netlify\.app|(?:www\.)?freedom\.app\.br)$/i;
+const baseDoPedido = (event) => {
+  const h = event && event.headers ? (event.headers["x-forwarded-host"] || event.headers.host || "") : "";
+  const host = String(h).split(",")[0].trim().toLowerCase();
+  if (host && HOSTS_DO_SITE.test(host)) return `https://${host}`;
+  return siteBaseUrl();
+};
+
+module.exports = { siteBaseUrl, baseDoPedido, HOSTS_DO_SITE };

@@ -5,6 +5,7 @@ import { GameRoom, gamesApi } from '../../services/gamesApi';
 import { gameAudio } from '../../services/gameAudio';
 import { fr } from '../challenges/ui';
 import { Avatar, Confetti, GZ } from './theme';
+import FreedomIcon from '../../v2/FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // FIM DE PARTIDA — pódio, prêmio e "jogar de novo"
@@ -20,7 +21,6 @@ const Podium: React.FC<Props> = ({ room, uid, onExit, onOpenRoom }) => {
   const won = !solo && reward?.place === 1;
 
   useEffect(() => {
-    gameAudio.play(null);
     gameAudio.fx(solo || (mine && mine.place <= 3) ? 'fanfare' : 'reveal');
     if (reward && reward.fr > 0) setTimeout(() => gameAudio.fx('coin'), 1300);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -43,7 +43,8 @@ const Podium: React.FC<Props> = ({ room, uid, onExit, onOpenRoom }) => {
       {(won || solo || (mine && mine.place <= 3)) && <Confetti />}
       <div className="text-center">
         <h2 className="text-4xl md:text-5xl font-bold">
-          {solo ? 'Fim de jogo!' : won ? 'Você venceu! 🏆' : mine ? `Você ficou em ${mine.place}º` : 'Fim de jogo!'}
+          {won && !solo && <FreedomIcon nome="trofeu" tamanho={64} style={{ display: 'block', margin: '0 auto 10px' }} />}
+          {solo ? 'Fim de jogo!' : won ? 'Você venceu!' : mine ? `Você ficou em ${mine.place}º` : 'Fim de jogo!'}
         </h2>
         {room.endReason === 'few' && <p className="mt-2" style={{ color: GZ.muted }}>A partida acabou mais cedo porque ficaram poucos jogadores.</p>}
       </div>
@@ -79,7 +80,7 @@ const Podium: React.FC<Props> = ({ room, uid, onExit, onOpenRoom }) => {
               {reward.fr > 0 && <span className="gz-chip text-base" style={{ background: '#ffc93c', color: GZ.ink }}>+{fr(reward.fr)}</span>}
             </div>
           )}
-          {reward?.capped && <p className="text-xs mt-3" style={{ color: GZ.muted }}>Você chegou ao limite de prêmios dos games de hoje. Amanhã tem mais!</p>}
+          {reward?.capped && <p className="text-xs mt-3" style={{ color: GZ.muted }}>{reward.tetoDia ? 'Você atingiu o máximo de 1.000 XP de hoje, então esta partida não somou todo o XP e as Freedom Coins. Amanhã tem mais!' : 'Você chegou ao limite de prêmios dos games de hoje. Amanhã tem mais!'}</p>}
           {mine && !reward && !solo && <p className="text-xs mt-3" style={{ color: GZ.muted }}>Para ganhar XP, participe respondendo ou adivinhando.</p>}
           {!room.paid && room.status === 'finished' && <Loader2 className="w-5 h-5 animate-spin mx-auto mt-4" style={{ color: GZ.cyan }} />}
         </div>

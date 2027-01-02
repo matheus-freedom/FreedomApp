@@ -30,7 +30,7 @@ const {
   requireUser, isAdminDoc, isApproved, clientIp, rateLimit, todayKey,
 } = require("./lib/server-base");
 
-const DAILY_LIMIT = 8;          // igual a dailyLimit.ts
+const DAILY_LIMIT = 10;         // igual a dailyLimit.ts (era 8 até 30/12/2026)
 const EXTRA_DAILY_COST = 10;    // igual a dailyLimit.ts
 const RETAKE_COST = 10;         // igual a PLACEMENT_RETAKE_COST em api.ts
 const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
@@ -371,11 +371,27 @@ const follow = async ({ db, me, body }) => {
   return { ok: true };
 };
 
+// Nome e foto que a Liga mostra (convite, ranking). Os colegas não leem
+// mais a coleção users pelo navegador (segurança de 28/12), então a liga
+// guarda junto o mínimo público de cada participante: @, primeiro nome e foto.
+const perfilDaLiga = (u) => ({
+  username: str(u.username, 40) || "@aluno",
+  name: str(u.userName || String(u.fullName || "").split(" ")[0], 40),
+  photo: validPhoto(u.profilePhoto) ? u.profilePhoto : null,
+});
+
 const league = async ({ db, me, body }) => {
   const c = body.challenge || {};
   const id = str(c.id, 60);
   if (!/^[a-zA-Z0-9-]{8,60}$/.test(id)) throw new HttpError(400, "Desafio inválido.");
   const ref = db.collection("challenges").doc(id);
+  // Perfis dos convidados (lidos fora da transação: é só exibição).
+  const pedidos = Array.isArray(c.pendingInvites) ? [...new Set(c.pendingInvites.filter((x) => typeof x === "string" && x && x !== me.uid))].slice(0, 30) : [];
+  const perfis = {};
+  if (!(await ref.get()).exists && pedidos.length) {
+    const snaps = await Promise.all(pedidos.map((uid) => db.collection("users").doc(uid).get()));
+    snaps.forEach((sn, i) => { if (sn.exists) perfis[pedidos[i]] = perfilDaLiga(sn.data()); });
+  }
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) {
@@ -383,13 +399,15 @@ const league = async ({ db, me, body }) => {
       // participantes e placar nascem aqui.
       const durationDays = Math.round(Number(c.durationDays));
       if (!(durationDays >= 1 && durationDays <= 60)) throw new HttpError(400, "Duração inválida.");
-      const invites = Array.isArray(c.pendingInvites) ? [...new Set(c.pendingInvites.filter((x) => typeof x === "string" && x && x !== me.uid))].slice(0, 30) : [];
+      // Só entra convite para quem existe de verdade.
+      const invites = pedidos.filter((uid) => perfis[uid]);
       const now = Date.now();
       const doc = {
         id, name: str(c.name, 60) || "Desafio", creatorId: me.uid, participantIds: [me.uid], pendingInvites: invites,
         startDate: now, endDate: now + durationDays * 86400000, durationDays,
         focus: str(c.focus, 60), rules: str(c.rules, 500), status: "active",
         participantStats: { [me.uid]: { xpGained: 0, activitiesDone: 0 } },
+        info: { ...perfis, [me.uid]: perfilDaLiga(me.user) },
       };
       tx.set(ref, doc);
       return { challenge: doc };
@@ -402,6 +420,7 @@ const league = async ({ db, me, body }) => {
     if (accept && cur.status === "active") {
       upd.participantIds = FieldValue.arrayUnion(me.uid);
       upd[`participantStats.${me.uid}`] = { xpGained: 0, activitiesDone: 0 };
+      upd[`info.${me.uid}`] = perfilDaLiga(me.user);
     }
     tx.update(ref, upd);
     return { ok: true, accepted: accept };

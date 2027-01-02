@@ -1,28 +1,30 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, CheckCircle2, XCircle, Lightbulb, AlertTriangle, Sparkles, ThumbsUp, ThumbsDown, Loader2, RefreshCw, Trophy, Dumbbell, Languages, Quote, ListChecks, Play, Map as MapIcon } from 'lucide-react';
+import { ChevronLeft, X, Check, Lightbulb, Volume2, Loader2, RefreshCw, ThumbsUp, ThumbsDown, Zap } from 'lucide-react';
 import { Level, Theme, UserSession } from '../types';
-import { CatalogEntry, FRED_CATALOG, FredLesson, FredOrigin, LessonProgress, LessonQuiz, LESSON_PASS_PCT, LESSON_XP, parseBold, splitParagraphs, scoreLocally } from '../fredExplains';
+import { CatalogEntry, FRED_CATALOG, FredLesson, FredOrigin, LessonProgress, LessonQuiz, LESSON_PASS_PCT, LESSON_XP, parseBold, splitParagraphs } from '../fredExplains';
 import { api } from '../services/api';
 import { showToast } from './Toast';
-import FredAvatar, { FredExpression } from './FredAvatar';
 import { saveFredDraft, loadFredDraft, clearFredDraft } from '../services/fredDraft';
 import { pingActivity } from '../services/activity';
+import { audioDoTexto } from '../services/geminiService';
+import { sons } from '../services/sons';
+import { FredImagem, FredFala } from '../v2/FredReacao';
+import { FredPose, reacaoDoCheckpoint } from '../v2/fredReage';
 
 // ══════════════════════════════════════════════════════════════
-// FRED EXPLICA — a aula
+// FRED EXPLICA — a aula (visual da v2)
 // ──────────────────────────────────────────────────────────────
-// Como funciona a leitura:
+// Como funciona:
 //  1) A tela pede a aula à function (api.getFredLesson). Se ela já
-//     existe no banco, chega na hora. Se não, o servidor manda gerar
-//     e respondemos "generating": aí escutamos o documento no
-//     Firestore (onSnapshot) e, quando a background function grava
-//     a aula, ela aparece sozinha — sem F5.
-//  2) As seções aparecem UMA de cada vez ("Continuar"): ler tudo de
-//     uma vez é o que faz gramática parecer um muro de texto. Quando
-//     a seção tem mini-quiz, o aluno precisa responder para seguir.
-//  3) No fim: pegadinhas, resumo e o checkpoint (5 questões). O
-//     servidor corrige e dá +XP uma vez por tema.
-//  Quem já concluiu o tema entra em "modo revisão": tudo aberto.
+//     existe no banco, chega na hora. Se não, o servidor manda gerar e
+//     a tela escuta o documento no Firestore até a aula aparecer.
+//  2) Uma página por vez: cada seção, depois as pegadinhas, o resumo
+//     e o checkpoint (uma questão por página). Ler tudo de uma vez é o
+//     que faz gramática parecer um muro de texto. Seção com mini-quiz
+//     só libera o "Próxima" depois da resposta.
+//  3) No fim do checkpoint o servidor corrige e dá +XP uma vez por
+//     tema. Quem já concluiu o tema pode pular entre as páginas.
+//  O progresso fica salvo neste aparelho (fredDraft) para retomar.
 // ══════════════════════════════════════════════════════════════
 
 interface FredLessonScreenProps {
@@ -33,131 +35,153 @@ interface FredLessonScreenProps {
   onUserUpdate: (u: UserSession) => void;
   // "Praticar este tema": abre um exercício normal de gramática.
   onPractice: (level: Level, theme: Theme, topic: string) => void;
-  // Quando a aula foi aberta de um Step da Journey: a tela troca o
-  // "voltar" por "voltar à trilha" e, no fim, oferece o exercício
-  // seguinte daquele Step em vez de "próximo tema".
+  // Quando a aula foi aberta de um Step da Journey: o fim oferece o
+  // exercício seguinte daquele Step em vez de "próximo tema".
   journeyOrigin?: FredOrigin | null;
   // Inicia o exercício da trilha. Devolve false se foi recusado (cota
-  // do dia estourada abre o modal de compra) — aí o botão destrava.
+  // do dia estourada abre o modal de compra) e o botão destrava.
   onStartJourneyExercise?: () => Promise<boolean>;
+  // O voltar do celular volta uma página antes de sair da aula.
+  backOverride?: React.MutableRefObject<(() => boolean) | null>;
 }
 
 type DocState = 'loading' | 'generating' | 'ready' | 'failed' | 'error';
+type Pagina =
+  | { tipo: 'secao'; i: number }
+  | { tipo: 'pegadinhas' }
+  | { tipo: 'resumo' }
+  | { tipo: 'checkpoint'; i: number }
+  | { tipo: 'resultado' };
+type Resultado = { score: number; total: number; pct: number; passed: boolean; xpGained: number; alreadyCompleted: boolean };
 
-const MOOD_LABEL: Record<FredExpression, string> = {
-  perfil: 'Fred explica', feliz: 'Fred comemora', surpreso: 'Fred se surpreende', triste: 'Fred alerta', motivado: 'Fred desafia', professor: 'Fred ensina',
-};
-
-// ── Texto do Fred (parágrafos + **negrito**) ──────────────────
-const FredText: React.FC<{ text: string; className?: string }> = ({ text, className = '' }) => (
-  <div className={`space-y-3 ${className}`}>
+// ── Texto do Fred: parágrafos + **negrito** ───────────────────
+const FredTexto: React.FC<{ text: string; className?: string }> = ({ text, className = 'v2-aula__texto' }) => (
+  <div className={className}>
     {splitParagraphs(text).map((p, i) => (
-      <p key={i} className="text-[15px] md:text-base text-gray-200 leading-relaxed font-medium">
-        {parseBold(p).map((piece, j) => piece.bold
-          ? <strong key={j} className="text-[#f7931e] font-black">{piece.text}</strong>
-          : <React.Fragment key={j}>{piece.text}</React.Fragment>)}
-      </p>
+      <p key={i}>{parseBold(p).map((piece, j) => piece.bold ? <strong key={j}>{piece.text}</strong> : <React.Fragment key={j}>{piece.text}</React.Fragment>)}</p>
     ))}
   </div>
 );
+const Negrito: React.FC<{ text: string }> = ({ text }) => (
+  <>{parseBold(text).map((piece, j) => piece.bold ? <strong key={j}>{piece.text}</strong> : <React.Fragment key={j}>{piece.text}</React.Fragment>)}</>
+);
 
-// ── Questão de múltipla escolha com correção na hora ──────────
-const QuizCard: React.FC<{
-  quiz: LessonQuiz;
-  label: string;
-  chosen: number | null;
-  onChoose: (idx: number) => void;
-  userName: string;
-}> = ({ quiz, label, chosen, onChoose, userName }) => {
-  const answered = chosen !== null;
-  const correct = answered && chosen === quiz.correctIndex;
-  const letters = ['A', 'B', 'C', 'D'];
+// ── Botão de ouvir uma frase (voz do app, com cache) ──────────
+const Ouvir: React.FC<{ texto: string }> = ({ texto }) => {
+  const [estado, setEstado] = useState<'parado' | 'carregando' | 'tocando'>('parado');
+  const tocar = async () => {
+    if (estado !== 'parado') return;
+    setEstado('carregando');
+    try {
+      // Banco de áudios: o exemplo é gerado uma vez para a escola toda.
+      const url = await audioDoTexto(texto, 'Female', 'American');
+      if (!url) throw new Error('sem áudio');
+      const a = new Audio(url);
+      a.onended = () => setEstado('parado');
+      a.onerror = () => setEstado('parado');
+      setEstado('tocando');
+      await a.play();
+    } catch {
+      setEstado('parado');
+      showToast('Não consegui tocar o áudio agora.', 'error');
+    }
+  };
   return (
-    <div className={`rounded-[1.75rem] border-2 p-5 md:p-6 transition-all ${answered ? (correct ? 'border-green-500/50 bg-green-500/5' : 'border-red-500/40 bg-red-500/5') : 'border-[#f7931e]/40 bg-[#f7931e]/5'}`}>
-      <div className="flex items-center gap-2 mb-3">
-        <ListChecks className={`w-4 h-4 ${answered ? (correct ? 'text-green-400' : 'text-red-400') : 'text-[#f7931e]'}`} />
-        <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${answered ? (correct ? 'text-green-400' : 'text-red-400') : 'text-[#f7931e]'}`}>{label}</p>
-      </div>
-      <p className="text-white font-black text-base md:text-lg leading-snug mb-4">{quiz.question}</p>
-      <div className="grid grid-cols-1 gap-2">
+    <button type="button" className="v2-aula__ouvir" onClick={tocar} aria-label={`Ouvir: ${texto}`}>
+      {estado === 'carregando' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Volume2 className="w-4 h-4" />}
+    </button>
+  );
+};
+
+// ── Questão com correção na hora (mini-quiz e checkpoint) ─────
+const Questao: React.FC<{ quiz: LessonQuiz; escolhida: number | null; onEscolher: (i: number) => void; grande?: boolean }> = ({ quiz, escolhida, onEscolher, grande }) => {
+  const respondida = escolhida !== null;
+  const acertou = respondida && escolhida === quiz.correctIndex;
+  return (
+    <div className="v2-aula__questao">
+      <p className={grande ? 'v2-ex__enunciado' : 'v2-aula__pergunta'}>{quiz.question}</p>
+      <ul className="v2-ex__opcoes">
         {quiz.options.map((opt, i) => {
-          const isRight = i === quiz.correctIndex;
-          const isChosen = chosen === i;
-          let cls = 'bg-[#222222] border-white/5 hover:border-[#f7931e]/60 hover:bg-[#f7931e]/5 text-gray-200';
-          if (answered) {
-            if (isRight) cls = 'bg-green-500/15 border-green-500 text-white';
-            else if (isChosen) cls = 'bg-red-500/10 border-red-500 text-gray-300 line-through decoration-red-400';
-            else cls = 'bg-[#222222] border-white/5 text-gray-600';
-          }
+          const certa = i === quiz.correctIndex;
+          const marcada = i === escolhida;
+          const estado = !respondida ? '' : certa ? ' v2-ex__opcao--certa' : marcada ? ' v2-ex__opcao--errada' : ' v2-ex__opcao--apagada';
           return (
-            <button key={i} disabled={answered} onClick={() => onChoose(i)}
-              className={`w-full flex items-center gap-3 p-3.5 rounded-2xl border-2 text-left text-sm font-bold transition-all disabled:cursor-default ${cls}`}>
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-black shrink-0 ${answered && isRight ? 'bg-green-500 text-[#222222]' : answered && isChosen ? 'bg-red-500 text-white' : 'bg-[#333333] text-gray-400'}`}>{letters[i]}</span>
-              <span className="flex-1">{opt}</span>
-              {answered && isRight && <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0" />}
-              {answered && isChosen && !isRight && <XCircle className="w-5 h-5 text-red-400 shrink-0" />}
-            </button>
+            <li key={i}>
+              <button type="button" disabled={respondida} onClick={() => { if (i === quiz.correctIndex) sons.acerto(1); else sons.erro(); onEscolher(i); }} className={`v2-ex__opcao${estado}`}
+                aria-label={`${opt}${respondida && certa ? ', resposta certa' : respondida && marcada ? ', sua resposta, errada' : ''}`}>
+                <span className="v2-ex__radio" aria-hidden="true">
+                  {respondida && certa ? <Check className="w-4 h-4" strokeWidth={3.5} /> : respondida && marcada ? <X className="w-4 h-4" strokeWidth={3.5} /> : null}
+                </span>
+                <span style={{ flex: 1 }}>{opt}</span>
+              </button>
+            </li>
           );
         })}
-      </div>
-      {answered && (
-        <div className="mt-4 flex items-start gap-3 animate-fade-in">
-          <FredAvatar expression={correct ? 'feliz' : 'triste'} className="w-12 h-16 shrink-0" />
-          <div className="flex-1 bg-[#222222] border border-white/5 rounded-2xl p-4">
-            <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${correct ? 'text-green-400' : 'text-red-400'}`}>
-              {correct ? `Isso, ${userName}!` : 'Quase!'}
-            </p>
-            <p className="text-sm text-gray-300 leading-relaxed">
-              {parseBold(quiz.explanation || (correct ? 'Você pegou a ideia.' : `A certa era a ${letters[quiz.correctIndex]}.`)).map((piece, j) => piece.bold ? <strong key={j} className="text-white font-black">{piece.text}</strong> : <React.Fragment key={j}>{piece.text}</React.Fragment>)}
-            </p>
-          </div>
-        </div>
+      </ul>
+      {respondida && (
+        <p className={`v2-aula__retorno ${acertou ? 'v2-aula__retorno--certo' : 'v2-aula__retorno--errado'}`} role="status">
+          <strong>{acertou ? 'Isso! ' : 'Quase. '}</strong>
+          <Negrito text={quiz.explanation || (acertou ? 'Você pegou a ideia.' : `A certa era "${quiz.options[quiz.correctIndex]}".`)} />
+        </p>
       )}
     </div>
   );
 };
 
-const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack, onOpenLesson, onUserUpdate, onPractice, journeyOrigin = null, onStartJourneyExercise }) => {
+// Frase do checkpoint com a lacuna preenchida: "She ~~lived~~ has lived here".
+const FraseCorrigida: React.FC<{ quiz: LessonQuiz; marcada: number }> = ({ quiz, marcada }) => {
+  const certa = quiz.options[quiz.correctIndex];
+  const errada = marcada >= 0 ? quiz.options[marcada] : '';
+  const m = quiz.question.match(/_{2,}/);
+  if (!m || m.index === undefined) {
+    return (
+      <>
+        <p className="v2-aula__errou-pergunta">{quiz.question}</p>
+        <p className="v2-aula__errou-frase">{errada && <del>{errada}</del>}{errada && ' '}<ins>{certa}</ins></p>
+      </>
+    );
+  }
+  return (
+    <p className="v2-aula__errou-frase">
+      {quiz.question.slice(0, m.index)}{errada && <del>{errada}</del>}{errada && ' '}<ins>{certa}</ins>{quiz.question.slice(m.index + m[0].length)}
+    </p>
+  );
+};
+
+const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack, onOpenLesson, onUserUpdate, onPractice, journeyOrigin = null, onStartJourneyExercise, backOverride }) => {
   const [docState, setDocState] = useState<DocState>('loading');
   const [lesson, setLesson] = useState<FredLesson | null>(null);
   const [progress, setProgress] = useState<LessonProgress | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [waitSeconds, setWaitSeconds] = useState(0);
 
-  // Leitura progressiva
-  const [revealed, setRevealed] = useState(1);
+  const [pagina, setPagina] = useState(0);
+  const [maxPagina, setMaxPagina] = useState(0);
   const [sectionAnswers, setSectionAnswers] = useState<Record<number, number>>({});
   const [finalAnswers, setFinalAnswers] = useState<Record<number, number>>({});
   const [submitting, setSubmitting] = useState(false);
-  const [finalResult, setFinalResult] = useState<{ score: number; total: number; pct: number; passed: boolean; xpGained: number; alreadyCompleted: boolean } | null>(null);
+  const [finalResult, setFinalResult] = useState<Resultado | null>(null);
   const [vote, setVote] = useState<'up' | 'down' | null>(null);
-
-  const firstName = (user.userName || '').split(' ')[0] || 'você';
-  const alreadyDone = !!progress?.completedAt;
-  const bottomRef = useRef<HTMLDivElement>(null);
-  // Trava do botão "fazer o exercício da trilha" (evita clique duplo e
-  // mostra o spinner enquanto o exercício é preparado).
   const [startingJourney, setStartingJourney] = useState(false);
-  const goToJourneyExercise = async () => {
-    if (!onStartJourneyExercise || startingJourney) return;
-    setStartingJourney(true);
-    const ok = await onStartJourneyExercise();
-    if (!ok) setStartingJourney(false);
-  };
+  const rascunho = useRef<{ revealed: number; temCheckpoint: boolean } | null>(null);
+  const topoRef = useRef<HTMLDivElement>(null);
+
+  const nome = user.fullName || user.userName;
+  const alreadyDone = !!progress?.completedAt;
 
   // ── Carrega (ou acompanha a geração) ──────────────────────────
   useEffect(() => {
     let unsub: (() => void) | null = null;
     let alive = true;
-    setDocState('loading'); setLesson(null); setProgress(null); setRevealed(1);
+    setDocState('loading'); setLesson(null); setProgress(null); setPagina(0); setMaxPagina(0);
     setSectionAnswers({}); setFinalAnswers({}); setFinalResult(null); setVote(null); setWaitSeconds(0);
-    // Retomada: se este aluno já tinha começado ESTA aula (aba
-    // recarregou, sessão caiu...), volta para onde parou.
+    rascunho.current = null;
+    // Retomada: se este aluno já tinha começado ESTA aula, volta para onde parou.
     const draft = loadFredDraft(user.userId);
     if (draft && draft.lessonId === entry.id) {
-      setRevealed(draft.revealed);
       setSectionAnswers(draft.sectionAnswers);
       setFinalAnswers(draft.finalAnswers);
+      rascunho.current = { revealed: draft.revealed, temCheckpoint: Object.keys(draft.finalAnswers || {}).length > 0 };
     }
 
     (async () => {
@@ -170,7 +194,6 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
         }
         if (res.status === 'failed') { setErrorMsg(res.error || ''); setDocState('failed'); return; }
         setDocState('generating');
-        // Acompanha em tempo real até ficar pronta.
         unsub = api.subscribeFredLesson(entry.id, (d) => {
           if (!alive || !d) return;
           if (d.status === 'ready' && d.lesson) {
@@ -181,9 +204,7 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
             setErrorMsg('O Fred tentou algumas vezes e não conseguiu preparar esta aula. Avise o professor, por favor.');
             setDocState('failed'); unsub?.(); unsub = null;
           } else if (d.status === 'error') {
-            // Falhou, mas ainda há tentativas: pedir de novo faz o servidor
-            // redisparar a geração. Sem isto o aluno ficaria esperando
-            // um doc que nunca mais mudaria.
+            // Ainda há tentativas: pedir de novo faz o servidor redisparar.
             api.getFredLesson(entry.id).catch(() => {});
           }
         });
@@ -196,52 +217,99 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
     return () => { alive = false; unsub?.(); };
   }, [entry.id, user.userId]);
 
-  // Contador de espera (só informativo).
   useEffect(() => {
     if (docState !== 'generating') return;
     const t = setInterval(() => setWaitSeconds(s => s + 1), 1000);
     return () => clearInterval(t);
   }, [docState]);
 
-  // Salva o progresso da leitura a cada mudança (seção aberta, resposta
-  // de mini-quiz ou do checkpoint). Barato: só um JSON pequeno no
-  // localStorage. Também conta como "sinal de vida" para o timer de
-  // inatividade — responder um quiz é o oposto de estar ausente.
+  // ── As páginas da aula ───────────────────────────────────────
+  const total = lesson?.sections.length || 0;
+  const paginas: Pagina[] = useMemo(() => {
+    if (!lesson) return [];
+    const p: Pagina[] = lesson.sections.map((_, i) => ({ tipo: 'secao' as const, i }));
+    if (lesson.mistakes.length) p.push({ tipo: 'pegadinhas' });
+    p.push({ tipo: 'resumo' });
+    lesson.finalQuiz.forEach((_, i) => p.push({ tipo: 'checkpoint', i }));
+    p.push({ tipo: 'resultado' });
+    return p;
+  }, [lesson]);
+  const primeiraCheckpoint = paginas.findIndex(p => p.tipo === 'checkpoint');
+  const posResumo = paginas.findIndex(p => p.tipo === 'pegadinhas' || p.tipo === 'resumo');
+  const atual: Pagina | undefined = paginas[pagina];
+
+  // Etapas da lista lateral e da barra: seções, pegadinhas, resumo, checkpoint.
+  const etapas = useMemo(() => {
+    if (!lesson) return [] as { nome: string; pagina: number }[];
+    const e = lesson.sections.map((s, i) => ({ nome: s.heading, pagina: i }));
+    paginas.forEach((p, i) => {
+      if (p.tipo === 'pegadinhas') e.push({ nome: 'Pegadinhas', pagina: i });
+      if (p.tipo === 'resumo') e.push({ nome: 'Resumo', pagina: i });
+    });
+    if (primeiraCheckpoint >= 0) e.push({ nome: 'Checkpoint', pagina: primeiraCheckpoint });
+    return e;
+  }, [lesson, paginas, primeiraCheckpoint]);
+  const etapaAtual = (() => {
+    let k = 0;
+    etapas.forEach((e, i) => { if (pagina >= e.pagina) k = i; });
+    return k;
+  })();
+
+  // Aula pronta: posiciona na página do rascunho (ou tudo aberto para
+  // quem já concluiu, a partir do começo).
+  useEffect(() => {
+    if (docState !== 'ready' || !lesson || paginas.length === 0) return;
+    const r = rascunho.current;
+    let inicio = 0;
+    if (r) {
+      if (r.temCheckpoint && primeiraCheckpoint >= 0) {
+        const respondidas = Object.keys(finalAnswers).length;
+        inicio = Math.min(primeiraCheckpoint + respondidas, primeiraCheckpoint + lesson.finalQuiz.length - 1);
+      } else if (r.revealed > total) inicio = posResumo >= 0 ? posResumo : total;
+      else inicio = Math.max(0, r.revealed - 1);
+    }
+    setPagina(inicio);
+    setMaxPagina(m => Math.max(m, inicio));
+    rascunho.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docState, lesson]);
+
+  // Quem já concluiu pode pular entre as páginas (modo revisão).
+  useEffect(() => {
+    if (alreadyDone && paginas.length) setMaxPagina(paginas.length - 2);
+  }, [alreadyDone, paginas.length]);
+
+  // Salva o progresso a cada mudança (JSON pequeno no localStorage) e
+  // conta como "sinal de vida" para o timer de inatividade.
   useEffect(() => {
     if (docState !== 'ready' || !lesson || finalResult) return;
     pingActivity();
+    const revealed = atual?.tipo === 'secao' ? atual.i + 1 : total + 1;
     saveFredDraft(user.userId, { lessonId: entry.id, revealed, sectionAnswers, finalAnswers, origin: journeyOrigin, active: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [docState, revealed, sectionAnswers, finalAnswers]);
+  }, [docState, pagina, sectionAnswers, finalAnswers]);
 
-  // Quem já concluiu vê tudo aberto (modo revisão).
+  // Página nova: volta ao topo.
   useEffect(() => {
-    if (docState === 'ready' && lesson && alreadyDone) setRevealed(lesson.sections.length + 1);
-  }, [docState, lesson, alreadyDone]);
+    if (docState === 'ready') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [pagina, docState]);
 
-  // Rola até a seção recém-aberta.
+  // Voltar do celular: página anterior antes de sair da aula.
   useEffect(() => {
-    if (revealed > 1) setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  }, [revealed]);
+    if (!backOverride) return;
+    backOverride.current = () => {
+      if (docState === 'ready' && pagina > 0 && atual?.tipo !== 'resultado') { setPagina(p => p - 1); return true; }
+      return false;
+    };
+    return () => { backOverride.current = null; };
+  }, [backOverride, docState, pagina, atual]);
 
-  const total = lesson?.sections.length || 0;
-  const allSectionsRevealed = revealed > total;
-  const finalDone = lesson ? Object.keys(finalAnswers).length === lesson.finalQuiz.length : false;
-  const localFinal = useMemo(() => lesson ? scoreLocally(lesson.finalQuiz, lesson.finalQuiz.map((_, i) => finalAnswers[i] ?? -1)) : null, [lesson, finalAnswers]);
-
-  // Barra de progresso: seções + checkpoint.
-  const stepsTotal = total + 1;
-  const stepsDone = Math.min(revealed - 1, total) + (finalResult ? 1 : 0);
+  const irPara = (p: number) => { setPagina(p); setMaxPagina(m => Math.max(m, p)); };
 
   const nextEntry = useMemo(() => {
     const same = FRED_CATALOG.filter(c => c.level === entry.level);
     return same.find(c => c.order === entry.order + 1) || null;
   }, [entry]);
-
-  const canContinue = (idx: number) => {
-    const s = lesson!.sections[idx];
-    return s.quiz.length === 0 || sectionAnswers[idx] !== undefined;
-  };
 
   const handleSubmitFinal = async () => {
     if (!lesson || submitting) return;
@@ -250,7 +318,7 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
       const answers = lesson.finalQuiz.map((_, i) => finalAnswers[i] ?? -1);
       const r = await api.completeFredLesson(entry.id, answers);
       setFinalResult({ score: r.score, total: r.total, pct: r.pct, passed: r.passed, xpGained: r.xpGained, alreadyCompleted: r.alreadyCompleted });
-      // Checkpoint entregue: o rascunho cumpriu o papel dele.
+      sons.fim(r.pct);
       clearFredDraft(user.userId);
       setProgress(r.progress);
       if (r.xpGained > 0 && r.totalXp !== null) {
@@ -264,20 +332,28 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
             lastXpGainDate: today,
           },
         });
-        showToast(`+${r.xpGained} XP! Tema concluído. 🎓`, 'success');
       }
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      irPara(paginas.length - 1);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Não consegui registrar seu checkpoint. Tente de novo.', 'error', 7000);
     }
     setSubmitting(false);
   };
 
+  const refazerCheckpoint = () => { setFinalAnswers({}); setFinalResult(null); if (primeiraCheckpoint >= 0) setPagina(primeiraCheckpoint); };
+
   const handleVote = async (v: 'up' | 'down') => {
     if (vote === v) return;
     setVote(v);
-    try { await api.sendFredFeedback(entry.id, v); showToast(v === 'up' ? 'Valeu! O Fred agradece. 💛' : 'Anotado — o professor vai revisar esta aula.', 'info'); }
-    catch { /* silencioso: feedback é opcional */ }
+    try { await api.sendFredFeedback(entry.id, v); showToast(v === 'up' ? 'Valeu! O Fred agradece.' : 'Anotado. O professor vai revisar esta aula.', 'info'); }
+    catch { /* feedback é opcional */ }
+  };
+
+  const goToJourneyExercise = async () => {
+    if (!onStartJourneyExercise || startingJourney) return;
+    setStartingJourney(true);
+    const ok = await onStartJourneyExercise();
+    if (!ok) setStartingJourney(false);
   };
 
   const retryLoad = async () => {
@@ -290,58 +366,35 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
     } catch (e) { setErrorMsg(e instanceof Error ? e.message : 'Erro'); setDocState('error'); }
   };
 
-  // ── Cabeçalho comum ───────────────────────────────────────────
-  const header = (
-    <div className="flex items-center gap-3">
-      <button onClick={onBack} title={journeyOrigin ? 'Voltar à trilha' : 'Todos os temas'} className="p-3 rounded-2xl bg-[#2a2a2a] border border-white/5 text-gray-400 hover:text-white transition-all flex items-center gap-2">
-        <ArrowLeft className="w-5 h-5" />{journeyOrigin && <MapIcon className="w-4 h-4 text-[#f7931e]" />}
-      </button>
-      <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#f7931e]">Fred explica · {entry.level}{journeyOrigin ? ` · ${journeyOrigin.stepLabel}` : ''}</p>
-        <p className="text-white font-black truncate">{entry.topic}</p>
-      </div>
-      {docState === 'ready' && (
-        <div className="hidden md:flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-500">
-          {alreadyDone && <span className="text-green-400 flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Concluído</span>}
-        </div>
-      )}
-    </div>
-  );
-
   // ── Estados de carregamento ───────────────────────────────────
-  if (docState !== 'ready' || !lesson) {
+  if (docState !== 'ready' || !lesson || !atual) {
     return (
-      <div className="max-w-3xl mx-auto py-6 md:py-10 space-y-6 animate-fade-in">
-        {header}
-        <div className="bg-[#2a2a2a] rounded-[2.5rem] border border-white/10 p-8 md:p-12 text-center shadow-2xl">
-          {docState === 'loading' && (<>
-            <Loader2 className="w-14 h-14 text-[#f7931e] animate-spin mx-auto mb-4" />
-            <p className="text-white font-black">Abrindo a aula...</p>
-          </>)}
+      <div className="v2 v2-aula">
+        <header className="v2-aula__topo">
+          <button type="button" className="v2-redondo" aria-label={journeyOrigin ? 'Voltar à trilha' : 'Voltar aos temas'} onClick={onBack}><ChevronLeft className="w-5 h-5" /></button>
+          <div style={{ minWidth: 0 }}>
+            <p className="v2-aula__titulo">{entry.topic}</p>
+            <p className="v2-aula__sub">Fred explica · {entry.level}</p>
+          </div>
+        </header>
+        <div className="v2-aula__espera">
+          {docState === 'loading' && (<><Loader2 className="w-10 h-10 animate-spin" style={{ color: 'var(--laranja)' }} /><p className="v2-aula__espera-titulo">Abrindo a aula...</p></>)}
           {docState === 'generating' && (<>
-            <FredAvatar expression="professor" className="w-40 h-52 mx-auto mb-4 animate-pulse" />
-            <h3 className="text-2xl font-black text-white uppercase tracking-tighter mb-2">Estou escrevendo esta aula agora</h3>
-            <p className="text-gray-400 text-sm leading-relaxed max-w-md mx-auto">
-              Você é a primeira pessoa a pedir <span className="text-white font-bold">{entry.topic}</span> — capricho leva mais ou menos um minuto. Depois de pronta, ela abre na hora para todo mundo.
-            </p>
-            <div className="mt-6 inline-flex items-center gap-2 bg-[#222222] border border-white/5 rounded-2xl px-5 py-3">
-              <Loader2 className="w-4 h-4 text-[#f7931e] animate-spin" />
-              <span className="text-xs font-black text-gray-300">{waitSeconds}s</span>
-            </div>
+            <img src="/fred/fred-professor.webp" alt="" className="v2-aula__espera-fred" />
+            <p className="v2-aula__espera-titulo">O Fred está escrevendo esta aula</p>
+            <p className="v2-suave" style={{ margin: 0, maxWidth: 420, lineHeight: 1.5 }}>Você é a primeira pessoa a abrir <strong style={{ color: 'var(--texto)' }}>{entry.topic}</strong>. Leva cerca de um minuto; depois ela abre na hora para todo mundo.</p>
+            <span className="v2-pilula" style={{ marginTop: 6 }}><Loader2 className="w-4 h-4 animate-spin" /> {waitSeconds}s</span>
             {waitSeconds > 150 && (
-              <div className="mt-6 space-y-3">
-                <p className="text-xs text-gray-500">Está demorando mais que o normal.</p>
-                <button onClick={retryLoad} className="px-6 py-3 bg-[#333333] text-white rounded-2xl text-xs font-black uppercase tracking-widest flex items-center gap-2 mx-auto"><RefreshCw className="w-4 h-4" /> Tentar de novo</button>
-              </div>
+              <button type="button" className="v2-botao" style={{ marginTop: 8 }} onClick={retryLoad}><RefreshCw className="w-4 h-4" /> Tentar de novo</button>
             )}
           </>)}
           {(docState === 'failed' || docState === 'error') && (<>
-            <FredAvatar expression="triste" className="w-32 h-40 mx-auto mb-4" />
-            <h3 className="text-xl font-black text-white mb-2">Não deu desta vez</h3>
-            <p className="text-gray-400 text-sm max-w-md mx-auto leading-relaxed">{errorMsg}</p>
-            <div className="mt-6 flex gap-3 justify-center">
-              <button onClick={retryLoad} className="px-6 py-3 bg-[#f7931e] text-[#222222] rounded-2xl text-xs font-black uppercase tracking-widest flex items-center gap-2"><RefreshCw className="w-4 h-4" /> Tentar de novo</button>
-              <button onClick={onBack} className="px-6 py-3 bg-[#333333] text-gray-300 rounded-2xl text-xs font-black uppercase tracking-widest">Voltar</button>
+            <img src="/fred/fred-triste.webp" alt="" className="v2-aula__espera-fred" />
+            <p className="v2-aula__espera-titulo">Não deu desta vez</p>
+            <p className="v2-suave" style={{ margin: 0, maxWidth: 420, lineHeight: 1.5 }}>{errorMsg}</p>
+            <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+              <button type="button" className="v2-botao v2-botao--principal" onClick={retryLoad}><RefreshCw className="w-4 h-4" /> Tentar de novo</button>
+              <button type="button" className="v2-botao" onClick={onBack}>Voltar</button>
             </div>
           </>)}
         </div>
@@ -349,257 +402,238 @@ const FredLessonScreen: React.FC<FredLessonScreenProps> = ({ user, entry, onBack
     );
   }
 
-  // ── A aula ────────────────────────────────────────────────────
-  return (
-    <div className="max-w-3xl mx-auto py-6 md:py-10 space-y-6 animate-fade-in pb-24">
-      {header}
+  // ── Botão de baixo (avançar) ──────────────────────────────────
+  const proxima = paginas[pagina + 1];
+  let rotulo = 'Continuar';
+  let podeAvancar = true;
+  let acao = () => irPara(pagina + 1);
+  if (atual.tipo === 'secao') {
+    const s = lesson.sections[atual.i];
+    podeAvancar = s.quiz.length === 0 || sectionAnswers[atual.i] !== undefined;
+    rotulo = !podeAvancar ? 'Responda para continuar' : proxima?.tipo === 'secao' ? 'Próxima seção' : proxima?.tipo === 'pegadinhas' ? 'Ver as pegadinhas' : 'Ver o resumo';
+  } else if (atual.tipo === 'pegadinhas') {
+    rotulo = 'Ver o resumo';
+  } else if (atual.tipo === 'resumo') {
+    rotulo = alreadyDone ? 'Refazer o checkpoint' : 'Fazer o checkpoint';
+    acao = () => { if (alreadyDone) setFinalAnswers({}); setFinalResult(null); irPara(pagina + 1); };
+  } else if (atual.tipo === 'checkpoint') {
+    podeAvancar = finalAnswers[atual.i] !== undefined && !submitting;
+    const ultima = atual.i === lesson.finalQuiz.length - 1;
+    rotulo = submitting ? 'Corrigindo...' : !podeAvancar ? 'Escolha uma resposta' : ultima ? 'Ver resultado' : 'Próxima questão';
+    if (ultima) acao = handleSubmitFinal;
+  }
 
-      {/* Barra de progresso (sticky abaixo do header do app) */}
-      <div className="sticky top-[76px] z-30 -mx-4 px-4 py-2 bg-[#222222]/90 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-2 bg-black/40 rounded-full overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-[#f7931e] to-[#ff5e3a] rounded-full transition-all duration-500" style={{ width: `${(stepsDone / stepsTotal) * 100}%` }} />
+  const subtitulo = atual.tipo === 'secao' ? `${entry.level}, seção ${atual.i + 1} de ${total}`
+    : atual.tipo === 'pegadinhas' ? `${entry.level}, pegadinhas`
+    : atual.tipo === 'resumo' ? `${entry.level}, resumo`
+    : atual.tipo === 'checkpoint' ? `Checkpoint, questão ${atual.i + 1} de ${lesson.finalQuiz.length}`
+    : journeyOrigin ? `Aberta pela Jornada: ${journeyOrigin.stepLabel}` : `Fred explica · ${entry.level}`;
+
+  // Fred da lateral (computador): a "cara" da seção.
+  const poseLado: FredPose = atual.tipo === 'secao' ? (lesson.sections[atual.i].mood as FredPose) || 'professor'
+    : atual.tipo === 'pegadinhas' ? 'ops' : atual.tipo === 'resumo' ? 'joinha' : atual.tipo === 'checkpoint' ? 'torcendo' : 'professor';
+
+  // ── Conteúdo de cada página ───────────────────────────────────
+  let corpo: React.ReactNode = null;
+  if (atual.tipo === 'secao') {
+    const s = lesson.sections[atual.i];
+    corpo = (
+      <>
+        {atual.i === 0 && (
+          <div className="v2-aula__gancho">
+            <img src="/fred/fred-perfil-rosto.webp" alt="" />
+            <FredTexto text={lesson.hook} className="v2-aula__gancho-texto" />
           </div>
-          <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest shrink-0">{Math.min(revealed, total)}/{total} seções{finalResult ? ' · ✓' : ''}</span>
-        </div>
-      </div>
-
-      {/* Capa */}
-      <div className="relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-[#2a2a2a] shadow-2xl">
-        <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-gradient-to-br from-[#f7931e] to-[#ff5e3a] opacity-20 blur-3xl" />
-        <div className="relative p-6 md:p-8 flex flex-col md:flex-row gap-6 items-center">
-          <FredAvatar expression="professor" className="w-32 h-40 md:w-36 md:h-44 shrink-0 drop-shadow-[0_15px_30px_rgba(247,147,30,0.3)]" />
-          <div className="flex-1 text-center md:text-left">
-            <div className="flex items-center gap-2 justify-center md:justify-start mb-2">
-              <span className="text-[9px] font-black uppercase tracking-[0.2em] bg-[#f7931e] text-[#222222] px-2 py-0.5 rounded">{entry.level}</span>
-              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-500">{total} seções · {lesson.finalQuiz.length} questões no checkpoint</span>
-            </div>
-            <h1 className="text-2xl md:text-4xl font-black text-white tracking-tight leading-tight mb-3">{lesson.title}</h1>
-            <div className="relative bg-[#222222] border border-white/5 rounded-2xl p-4 md:p-5">
-              <Quote className="absolute -top-3 -left-2 w-6 h-6 text-[#f7931e] fill-current opacity-80" />
-              <FredText text={lesson.hook} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Seções */}
-      {lesson.sections.slice(0, Math.min(revealed, total)).map((s, idx) => {
-        const isLast = idx === Math.min(revealed, total) - 1;
-        return (
-          <section key={idx} ref={isLast && !allSectionsRevealed ? bottomRef : undefined} className="space-y-4 animate-fade-in scroll-mt-32">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#f7931e] text-[#222222] flex items-center justify-center font-black text-sm shadow-lg shadow-[#f7931e]/30">{idx + 1}</div>
-              <h2 className="text-xl md:text-2xl font-black text-white tracking-tight leading-tight">{s.heading}</h2>
-            </div>
-
-            <div className="flex flex-col md:flex-row gap-4 items-start">
-              <div className="shrink-0 flex md:flex-col items-center gap-2 md:w-28">
-                <FredAvatar expression={s.mood} className="w-20 h-24 md:w-28 md:h-32" />
-                <span className="text-[9px] font-black uppercase tracking-widest text-gray-600 text-center">{MOOD_LABEL[s.mood]}</span>
-              </div>
-              <div className="flex-1 min-w-0 space-y-4">
-                <div className="relative bg-[#2a2a2a] border border-white/10 rounded-[1.75rem] rounded-tl-md p-5 md:p-6 shadow-xl">
-                  <FredText text={s.body} />
-                </div>
-
-                {s.examples.length > 0 && (
-                  <div className="bg-[#1e1e1e] border border-white/5 rounded-[1.5rem] p-4 md:p-5 space-y-3">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 flex items-center gap-2"><Languages className="w-3.5 h-3.5" /> Exemplos</p>
-                    {s.examples.map((ex, i) => (
-                      <div key={i} className="pl-4 border-l-2 border-[#f7931e]/60">
-                        <p className="text-white font-black text-base leading-snug">{ex.en}</p>
-                        <p className="text-gray-400 text-sm italic mt-0.5">{ex.pt}</p>
-                        {ex.note && <p className="text-[#f7931e] text-xs font-bold mt-1">↳ {ex.note}</p>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {s.ptAnalogy && (
-                  <div className="bg-gradient-to-br from-sky-500/10 to-purple-500/10 border border-sky-400/20 rounded-[1.5rem] p-4 md:p-5">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-sky-300 mb-2 flex items-center gap-2">🇧🇷 E no português?</p>
-                    <FredText text={s.ptAnalogy} />
-                  </div>
-                )}
-
-                {s.tip && (
-                  <div className="flex items-start gap-3 bg-yellow-400/5 border border-yellow-400/20 rounded-2xl p-4">
-                    <Lightbulb className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-                    <p className="text-sm text-gray-200 leading-relaxed font-medium">
-                      {parseBold(s.tip).map((piece, j) => piece.bold ? <strong key={j} className="text-[#f7931e] font-black">{piece.text}</strong> : <React.Fragment key={j}>{piece.text}</React.Fragment>)}
-                    </p>
-                  </div>
-                )}
-
-                {s.quiz.length > 0 && (
-                  <QuizCard
-                    quiz={s.quiz[0]}
-                    label="Mini-quiz · você pegou?"
-                    chosen={sectionAnswers[idx] ?? null}
-                    onChoose={(i) => setSectionAnswers(a => ({ ...a, [idx]: i }))}
-                    userName={firstName}
-                  />
-                )}
-
-                {isLast && !allSectionsRevealed && (
-                  <button disabled={!canContinue(idx)} onClick={() => setRevealed(r => r + 1)}
-                    className="w-full py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-sm flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 shadow-lg shadow-[#f7931e]/20">
-                    {!canContinue(idx) ? 'Responda o mini-quiz para continuar' : idx + 1 === total ? 'Ver pegadinhas e resumo' : 'Continuar'} <ChevronRight className="w-5 h-5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
-        );
-      })}
-
-      {/* Pegadinhas, resumo e checkpoint */}
-      {allSectionsRevealed && (
-        <div ref={bottomRef} className="space-y-6 animate-fade-in scroll-mt-32">
-          {lesson.mistakes.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center gap-3">
-                <FredAvatar expression="triste" className="w-14 h-16" />
-                <div>
-                  <h2 className="text-xl md:text-2xl font-black text-white tracking-tight">Pegadinhas para brasileiros</h2>
-                  <p className="text-xs text-gray-500 font-bold">Os erros que o Fred mais vê — e que fazem ele chorar um pouquinho.</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 gap-3">
-                {lesson.mistakes.map((m, i) => (
-                  <div key={i} className="bg-[#2a2a2a] border border-red-500/20 rounded-[1.5rem] p-4 md:p-5">
-                    <div className="flex items-start gap-2"><XCircle className="w-4 h-4 text-red-400 mt-1 shrink-0" /><p className="text-gray-400 line-through decoration-red-400/70 font-bold">{m.wrong}</p></div>
-                    <div className="flex items-start gap-2 mt-1"><CheckCircle2 className="w-4 h-4 text-green-400 mt-1 shrink-0" /><p className="text-white font-black">{m.right}</p></div>
-                    {m.why && <p className="text-sm text-gray-400 mt-2 leading-relaxed pl-6">{m.why}</p>}
-                  </div>
+        )}
+        <h1 className="v2-aula__h1">{s.heading}</h1>
+        <FredTexto text={s.body} />
+        {(s.ptAnalogy || s.examples.length > 0) && (
+          <div className="v2-aula__caixa">
+            <p className="v2-aula__caixa-rotulo">{s.ptAnalogy ? 'E no português?' : 'Exemplos'}</p>
+            {s.ptAnalogy && <FredTexto text={s.ptAnalogy} className="v2-aula__texto v2-aula__texto--caixa" />}
+            {s.examples.length > 0 && (
+              <ul className="v2-aula__exemplos">
+                {s.examples.map((ex, i) => (
+                  <li key={i}>
+                    <Ouvir texto={ex.en} />
+                    <div style={{ minWidth: 0 }}>
+                      <p lang="en" className="v2-aula__ex-en">{ex.en}</p>
+                      <p className="v2-aula__ex-pt">{ex.pt}{ex.note ? <> <span className="v2-aula__ex-nota">{ex.note}</span></> : null}</p>
+                    </div>
+                  </li>
                 ))}
-              </div>
-            </section>
-          )}
-
-          <section className="space-y-3">
-            <div className="flex items-center gap-3">
-              <FredAvatar expression="feliz" className="w-14 h-16" />
-              <h2 className="text-xl md:text-2xl font-black text-white tracking-tight">Resumo do Fred</h2>
-            </div>
-            <div className="bg-gradient-to-br from-[#f7931e]/15 to-[#ff5e3a]/10 border border-[#f7931e]/30 rounded-[1.75rem] p-5 md:p-6 space-y-2.5">
-              {lesson.summary.map((line, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <Sparkles className="w-4 h-4 text-[#f7931e] shrink-0 mt-1" />
-                  <p className="text-gray-100 font-medium leading-relaxed">{line}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="space-y-4">
-            <div className="flex items-center gap-3">
-              <FredAvatar expression="motivado" className="w-14 h-16" />
-              <div>
-                <h2 className="text-xl md:text-2xl font-black text-white tracking-tight">Checkpoint</h2>
-                <p className="text-xs text-gray-500 font-bold">
-                  {alreadyDone ? `Você já concluiu este tema (melhor nota ${progress?.bestPct ?? 0}%). Refazer é só para revisar.` : `${lesson.finalQuiz.length} questões. Acerte ${LESSON_PASS_PCT}% ou mais e ganhe +${LESSON_XP} XP.`}
-                </p>
-              </div>
-            </div>
-            {lesson.finalQuiz.map((q, i) => (
-              <QuizCard key={i} quiz={q} label={`Questão ${i + 1} de ${lesson.finalQuiz.length}`}
-                chosen={finalAnswers[i] ?? null}
-                onChoose={(c) => setFinalAnswers(a => ({ ...a, [i]: c }))}
-                userName={firstName} />
-            ))}
-
-            {!finalResult ? (
-              <button disabled={!finalDone || submitting} onClick={handleSubmitFinal}
-                className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-sm flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 shadow-xl shadow-[#f7931e]/20">
-                {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trophy className="w-5 h-5" />}
-                {submitting ? 'Corrigindo...' : !finalDone ? `Responda as ${lesson.finalQuiz.length} questões` : `Concluir checkpoint${localFinal ? ` (${localFinal.score}/${localFinal.total})` : ''}`}
-              </button>
-            ) : (
-              <div className={`rounded-[2rem] border-2 p-6 md:p-8 text-center animate-pop ${finalResult.passed ? 'border-green-500/40 bg-green-500/5' : 'border-[#f7931e]/40 bg-[#f7931e]/5'}`}>
-                <FredAvatar expression={finalResult.pct >= 90 ? 'surpreso' : finalResult.passed ? 'feliz' : 'motivado'} className="w-32 h-40 mx-auto mb-3" />
-                <h3 className="text-3xl font-black text-white uppercase tracking-tighter">{finalResult.score}/{finalResult.total} · {finalResult.pct}%</h3>
-                <p className="text-gray-300 font-medium mt-2 max-w-md mx-auto leading-relaxed">
-                  {finalResult.pct >= 90 ? `Isso foi de mestre, ${firstName}. Esse tema é seu.`
-                    : finalResult.passed ? `Mandou bem, ${firstName}! O tema está entendido — agora é praticar para virar automático.`
-                    : `Faltou pouco. Dá uma relida no resumo e nas pegadinhas e tenta o checkpoint de novo — não tem limite de tentativas.`}
-                </p>
-                {finalResult.xpGained > 0 && (
-                  <div className="mt-4 inline-flex items-center gap-2 bg-[#222222] border border-yellow-400/30 rounded-2xl px-5 py-3">
-                    <Sparkles className="w-5 h-5 text-yellow-400" /><span className="text-yellow-400 font-black">+{finalResult.xpGained} XP</span>
-                  </div>
-                )}
-                {finalResult.passed && finalResult.xpGained === 0 && (
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 mt-4">{finalResult.alreadyCompleted ? 'Tema já concluído antes — sem XP na repetição' : 'Teto diário de XP atingido — a conclusão foi registrada'}</p>
-                )}
-                <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {!finalResult.passed && (
-                    <button onClick={() => { setFinalAnswers({}); setFinalResult(null); }} className="py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4" /> Refazer checkpoint</button>
-                  )}
-                  {journeyOrigin ? (
-                    // Veio da trilha: o caminho natural é o exercício do Step
-                    // (não a prática livre, que gastaria cota fora da trilha).
-                    <>
-                      <button disabled={startingJourney} onClick={goToJourneyExercise}
-                        className="py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 md:col-span-2 hover:scale-[1.02] transition-transform shadow-xl shadow-[#f7931e]/20 disabled:opacity-60 disabled:scale-100">
-                        {startingJourney ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-                        {startingJourney ? 'Preparando o exercício...' : `Fazer o exercício de ${journeyOrigin.nextLabel} · ${journeyOrigin.stepLabel}`}
-                      </button>
-                      <button onClick={onBack} className="py-4 bg-[#333333] text-white rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 border border-white/10 hover:border-[#f7931e]/50 md:col-span-2"><MapIcon className="w-4 h-4 text-[#f7931e]" /> Voltar ao mapa da trilha</button>
-                    </>
-                  ) : (
-                    <>
-                      <button onClick={() => onPractice(entry.level, Theme.Grammar, entry.topic)} className="py-4 bg-[#333333] text-white rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 border border-white/10 hover:border-[#f7931e]/50"><Dumbbell className="w-4 h-4 text-[#f7931e]" /> Praticar este tema</button>
-                      {nextEntry && finalResult.passed && (
-                        <button onClick={() => onOpenLesson(nextEntry)} className="py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 md:col-span-2">Próximo tema: {nextEntry.topic} <ChevronRight className="w-4 h-4" /></button>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
+              </ul>
             )}
-          </section>
-
-          {/* Veio da trilha e não passou pelo checkpoint agora (ex.: já
-              tinha concluído o tema e só releu): mesmo assim o exercício
-              do Step fica a um clique. */}
-          {journeyOrigin && !finalResult && (
-            <div className="rounded-[2rem] border-2 border-[#f7931e]/40 bg-[#f7931e]/5 p-5 md:p-6 flex flex-col md:flex-row items-center gap-4">
-              <FredAvatar expression="motivado" className="w-16 h-20 shrink-0" />
-              <div className="flex-1 text-center md:text-left">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#f7931e]">{journeyOrigin.stepLabel}</p>
-                <p className="text-white font-black">Entendeu a teoria? Então bora praticar na trilha.</p>
-                <p className="text-xs text-gray-400 font-bold mt-0.5">O checkpoint acima é opcional — vale +{LESSON_XP} XP na primeira vez.</p>
+          </div>
+        )}
+        {s.tip && (
+          <p className="v2-aula__dica"><Lightbulb className="w-5 h-5" aria-hidden="true" /><span><Negrito text={s.tip} /></span></p>
+        )}
+        {s.quiz.length > 0 && (
+          <div>
+            <p className="v2-aula__voce-pegou">Você pegou?</p>
+            <Questao quiz={s.quiz[0]} escolhida={sectionAnswers[atual.i] ?? null} onEscolher={(i) => setSectionAnswers(a => ({ ...a, [atual.i]: i }))} />
+          </div>
+        )}
+      </>
+    );
+  } else if (atual.tipo === 'pegadinhas') {
+    corpo = (
+      <>
+        <h1 className="v2-aula__h1">Pegadinhas para brasileiros</h1>
+        <p className="v2-suave" style={{ margin: '-4px 0 0', fontWeight: 600 }}>Os erros que o Fred mais vê neste tema.</p>
+        <ul className="v2-aula__pegadinhas">
+          {lesson.mistakes.map((m, i) => (
+            <li key={i} className="v2-cartao">
+              <p className="v2-aula__errado"><X className="w-4 h-4" aria-hidden="true" /><del lang="en">{m.wrong}</del></p>
+              <p className="v2-aula__certo"><Check className="w-4 h-4" aria-hidden="true" /><span lang="en">{m.right}</span></p>
+              {m.why && <p className="v2-aula__porque">{m.why}</p>}
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  } else if (atual.tipo === 'resumo') {
+    corpo = (
+      <>
+        <h1 className="v2-aula__h1">Resumo do Fred</h1>
+        <ul className="v2-aula__resumo v2-cartao">
+          {lesson.summary.map((line, i) => (
+            <li key={i}><Check className="w-4 h-4" aria-hidden="true" /><span><Negrito text={line} /></span></li>
+          ))}
+        </ul>
+        <p className="v2-suave" style={{ margin: 0, fontWeight: 600, lineHeight: 1.5 }}>
+          {alreadyDone
+            ? `Você já concluiu este tema (melhor nota ${progress?.bestPct ?? 0}%). Refazer o checkpoint é só para revisar.`
+            : `Agora o checkpoint: ${lesson.finalQuiz.length} questões. Acerte ${LESSON_PASS_PCT}% ou mais e ganhe +${LESSON_XP} XP.`}
+        </p>
+      </>
+    );
+  } else if (atual.tipo === 'checkpoint') {
+    const q = lesson.finalQuiz[atual.i];
+    corpo = (
+      <>
+        <p className="v2-aula__voce-pegou" style={{ marginTop: 4 }}>Checkpoint</p>
+        {atual.i === 0 && !alreadyDone && <p className="v2-suave" style={{ margin: '-6px 0 0', fontSize: 14, fontWeight: 600 }}>Acerte {LESSON_PASS_PCT}% ou mais e ganhe +{LESSON_XP} XP.</p>}
+        <Questao quiz={q} grande escolhida={finalAnswers[atual.i] ?? null} onEscolher={(c) => setFinalAnswers(a => ({ ...a, [atual.i]: c }))} />
+      </>
+    );
+  } else if (atual.tipo === 'resultado' && finalResult) {
+    const fred = reacaoDoCheckpoint(finalResult.pct, nome);
+    const erradas = lesson.finalQuiz.map((q, i) => ({ q, marcada: finalAnswers[i] ?? -1 })).filter(x => x.marcada !== x.q.correctIndex);
+    corpo = (
+      <>
+        <div className="v2-aula__placar">
+          <FredImagem pose={fred.pose} className={`v2-aula__placar-fred v2-aula__placar-fred--n${fred.nivel}`} />
+          <div style={{ minWidth: 0 }}>
+            <p className="v2-aula__caixa-rotulo" style={{ margin: 0 }}>Checkpoint</p>
+            <p className="v2-aula__placar-num">{finalResult.score} de {finalResult.total}</p>
+            <FredFala fala={fred.fala} className="v2-aula__placar-frase" />
+            {finalResult.xpGained > 0 && <span className="v2-pilula" style={{ marginTop: 8 }}><Zap className="w-4 h-4" aria-hidden="true" /> +{finalResult.xpGained} XP</span>}
+            {finalResult.passed && finalResult.xpGained === 0 && (
+              <p className="v2-suave" style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 600 }}>{finalResult.alreadyCompleted ? 'Tema já concluído antes: refazer não vale XP.' : 'Teto diário de XP atingido; a conclusão foi registrada.'}</p>
+            )}
+            {!finalResult.passed && (
+              <p className="v2-suave" style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 600 }}>Para concluir o tema, acerte {LESSON_PASS_PCT}% ou mais. Pode tentar quantas vezes quiser.</p>
+            )}
+          </div>
+        </div>
+        {erradas.length > 0 && (
+          <div className="v2-cartao v2-aula__errou">
+            <p className="v2-aula__caixa-rotulo">O que você errou</p>
+            {erradas.map(({ q, marcada }, i) => (
+              <div key={i} className="v2-aula__errou-item">
+                <FraseCorrigida quiz={q} marcada={marcada} />
+                {q.explanation && <p className="v2-aula__porque"><Negrito text={q.explanation} /></p>}
               </div>
-              <button disabled={startingJourney} onClick={goToJourneyExercise}
-                className="shrink-0 px-6 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform disabled:opacity-60 disabled:scale-100">
-                {startingJourney ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-                {startingJourney ? 'Preparando...' : `Exercício de ${journeyOrigin.nextLabel}`}
-              </button>
-            </div>
-          )}
-
-          {/* Feedback sobre a aula */}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-3 bg-[#2a2a2a] border border-white/5 rounded-[1.5rem] p-4 md:p-5">
-            <p className="text-sm text-gray-400 font-bold">Esta explicação ajudou?</p>
-            <div className="flex gap-2">
-              <button onClick={() => handleVote('up')} className={`px-4 py-2.5 rounded-xl border text-xs font-black uppercase tracking-widest flex items-center gap-2 transition-all ${vote === 'up' ? 'bg-green-500 text-[#222222] border-green-500' : 'bg-[#222222] text-gray-400 border-white/5 hover:text-white'}`}><ThumbsUp className="w-4 h-4" /> Sim</button>
-              <button onClick={() => handleVote('down')} className={`px-4 py-2.5 rounded-xl border text-xs font-black uppercase tracking-widest flex items-center gap-2 transition-all ${vote === 'down' ? 'bg-red-500 text-white border-red-500' : 'bg-[#222222] text-gray-400 border-white/5 hover:text-white'}`}><ThumbsDown className="w-4 h-4" /> Não muito</button>
-            </div>
+            ))}
           </div>
-
-          <div className="flex justify-center">
-            <button onClick={onBack} className="px-8 py-4 bg-[#2a2a2a] text-gray-400 rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2 hover:text-white transition-all border border-white/5"><ArrowLeft className="w-4 h-4" /> {journeyOrigin ? 'Voltar à trilha' : 'Todos os temas'}</button>
+        )}
+        <div className="v2-aula__voto">
+          <p style={{ margin: 0, fontWeight: 700 }}>Esta explicação ajudou?</p>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="v2-chip" aria-pressed={vote === 'up'} onClick={() => handleVote('up')}><ThumbsUp className="w-4 h-4" /> Sim</button>
+            <button type="button" className="v2-chip" aria-pressed={vote === 'down'} onClick={() => handleVote('down')}><ThumbsDown className="w-4 h-4" /> Não muito</button>
           </div>
+        </div>
+      </>
+    );
+  }
+
+  // ── Rodapé ────────────────────────────────────────────────────
+  let rodape: React.ReactNode;
+  if (atual.tipo === 'resultado' && finalResult) {
+    const principal = journeyOrigin
+      ? <button type="button" className="v2-botao v2-botao--principal v2-botao--largo v2-aula__botao" disabled={startingJourney} onClick={goToJourneyExercise}>{startingJourney ? <><Loader2 className="w-5 h-5 animate-spin" /> Preparando o exercício...</> : `Fazer o exercício do ${journeyOrigin.stepLabel}`}</button>
+      : !finalResult.passed
+        ? <button type="button" className="v2-botao v2-botao--principal v2-botao--largo v2-aula__botao" onClick={refazerCheckpoint}>Refazer o checkpoint</button>
+        : nextEntry
+          ? <button type="button" className="v2-botao v2-botao--principal v2-botao--largo v2-aula__botao" onClick={() => onOpenLesson(nextEntry)}>Próximo tema: {nextEntry.topic}</button>
+          : <button type="button" className="v2-botao v2-botao--principal v2-botao--largo v2-aula__botao" onClick={() => onPractice(entry.level, Theme.Grammar, entry.topic)}>Praticar este tema</button>;
+    const secundario = journeyOrigin
+      ? (!finalResult.passed ? <button type="button" className="v2-chip v2-chip--texto" onClick={refazerCheckpoint}>Refazer o checkpoint</button> : <button type="button" className="v2-chip v2-chip--texto" onClick={onBack}>Voltar à trilha</button>)
+      : finalResult.passed && nextEntry
+        ? <button type="button" className="v2-chip v2-chip--texto" onClick={() => onPractice(entry.level, Theme.Grammar, entry.topic)}>Praticar este tema</button>
+        : !finalResult.passed
+          ? <button type="button" className="v2-chip v2-chip--texto" onClick={() => onPractice(entry.level, Theme.Grammar, entry.topic)}>Praticar este tema</button>
+          : <button type="button" className="v2-chip v2-chip--texto" onClick={onBack}>Todos os temas</button>;
+    rodape = <>{principal}{secundario}</>;
+  } else {
+    rodape = (
+      <>
+        {/* Veio da trilha e já concluiu o tema: o exercício do Step fica a um toque. */}
+        {journeyOrigin && alreadyDone && atual.tipo !== 'checkpoint' && (
+          <button type="button" className="v2-chip v2-chip--texto" disabled={startingJourney} onClick={goToJourneyExercise}>{startingJourney ? 'Preparando...' : `Pular para o exercício do ${journeyOrigin.stepLabel}`}</button>
+        )}
+        <button type="button" className="v2-botao v2-botao--principal v2-botao--largo v2-aula__botao" disabled={!podeAvancar} onClick={acao}>
+          {submitting && <Loader2 className="w-5 h-5 animate-spin" />}{rotulo}
+        </button>
+      </>
+    );
+  }
+
+  return (
+    <div className="v2 v2-aula" ref={topoRef}>
+      <header className="v2-aula__topo">
+        {atual.tipo === 'resultado'
+          ? <button type="button" className="v2-redondo" aria-label={journeyOrigin ? 'Voltar à trilha' : 'Voltar aos temas'} onClick={onBack}><X className="w-5 h-5" /></button>
+          : <button type="button" className="v2-redondo" aria-label={journeyOrigin ? 'Voltar à trilha' : 'Voltar aos temas'} onClick={onBack}><ChevronLeft className="w-5 h-5" /></button>}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <p className="v2-aula__titulo">{entry.topic}</p>
+          <p className="v2-aula__sub">{subtitulo}</p>
+        </div>
+      </header>
+      {atual.tipo !== 'resultado' && (
+        <div className="v2-aula__segmentos" role="progressbar" aria-label="Progresso na aula" aria-valuemin={1} aria-valuemax={etapas.length} aria-valuenow={etapaAtual + 1}>
+          {etapas.map((e, i) => <span key={i} className={i < etapaAtual ? 'feito' : i === etapaAtual ? 'atual' : ''} />)}
         </div>
       )}
 
-      {!allSectionsRevealed && (
-        <div className="flex items-center gap-2 justify-center text-[10px] font-black uppercase tracking-widest text-gray-600">
-          <AlertTriangle className="w-3 h-3" /> Leia no seu ritmo — seu progresso nesta aula fica salvo neste aparelho, e o tema aparece como "em andamento" no catálogo.
-        </div>
-      )}
+      <div className="v2-aula__grade">
+        <aside className="v2-aula__lado" aria-label="Nesta aula">
+          <p className="v2-aula__lado-titulo">Nesta aula</p>
+          <ol>
+            {etapas.map((e, i) => {
+              const liberada = e.pagina <= maxPagina;
+              const estado = atual.tipo === 'resultado' || i < etapaAtual ? 'feita' : i === etapaAtual ? 'atual' : '';
+              return (
+                <li key={i}>
+                  <button type="button" disabled={!liberada || atual.tipo === 'resultado' || e.pagina === pagina} onClick={() => irPara(e.pagina)} className={`v2-aula__etapa ${estado}`} aria-current={i === etapaAtual && atual.tipo !== 'resultado' ? 'step' : undefined}>
+                    <span className="v2-aula__etapa-num" aria-hidden="true">{estado === 'feita' ? <Check className="w-4 h-4" strokeWidth={3} /> : i + 1}</span>
+                    <span>{e.nome}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <FredImagem pose={poseLado} className="v2-aula__lado-fred" />
+        </aside>
+        <section className="v2-aula__conteudo" key={pagina} aria-live="polite">{corpo}</section>
+      </div>
+
+      <div className="v2-aula__rodape">
+        <div className="v2-aula__rodape-dentro">{rodape}</div>
+      </div>
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { showToast } from '../Toast';
 import { GameRoom, GamesApiError, gamesApi, toLocal } from '../../services/gamesApi';
 import { gameAudio } from '../../services/gameAudio';
 import { CAT_META } from '../../duelConfig';
+import FreedomIcon from '../../v2/FreedomIcon';
 import { pickEnglishVoice } from '../challenges/DuelGame';
 import { ANSWER_STYLES, Avatar, GZ, TimerRing, useNow } from './theme';
 
@@ -46,7 +47,7 @@ const QuizPlay: React.FC<Props> = ({ room, uid, accept }) => {
     const until = Math.max(0, startsAt - Date.now());
     [3, 2, 1].forEach((s) => { const at = until - s * 1000; if (at > 0) ts.push(window.setTimeout(() => gameAudio.fx('countdown'), at)); });
     ts.push(window.setTimeout(() => { gameAudio.fx('go'); if (q.cat === 'listening' && q.audio && !presenterMuteTts) speak(q.audio); }, until));
-    return () => { ts.forEach(clearTimeout); window.speechSynthesis?.cancel(); gameAudio.duck(false); };
+    return () => { ts.forEach(clearTimeout); window.speechSynthesis?.cancel(); };
   }, [q.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const secs = Math.ceil(leftMs / 1000);
@@ -86,18 +87,18 @@ const QuizPlay: React.FC<Props> = ({ room, uid, accept }) => {
       {/* Barra de cima */}
       <div className="flex items-center gap-3">
         <span className="gz-chip gz-num" style={{ background: GZ.cream, color: GZ.ink }}>{q.n + 1} de {q.total}</span>
-        <span className="gz-chip" style={{ background: cat.color, color: GZ.ink }}>{cat.emoji} {cat.label}</span>
+        <span className="gz-chip" style={{ background: cat.color, color: cat.tinta, display: 'inline-flex', alignItems: 'center', gap: 6 }}><FreedomIcon nome={cat.icone} tamanho={18} />{cat.label}</span>
         <div className="ml-auto flex items-center gap-3">
-          {!presenter && me && <span className="text-lg font-semibold gz-num" aria-label="Seus pontos">⭐ {me.score.toLocaleString('pt-BR')}</span>}
+          {!presenter && me && <span className="text-lg font-semibold gz-num" aria-label="Seus pontos" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><FreedomIcon nome="estrela" tamanho={22} />{me.score.toLocaleString('pt-BR')}</span>}
           {presenter && !reveal && <span className="text-lg font-semibold gz-num">{answeredCount} de {activeCount} responderam</span>}
           {!reveal && <TimerRing leftMs={leftMs} totalMs={q.ms} size={presenter ? 84 : 60} />}
         </div>
       </div>
 
       {/* Pergunta */}
-      <div className="gz-card p-5 md:p-7" style={{ background: GZ.cream, color: GZ.ink }}>
+      <div className="gz-card p-5 md:p-7" style={{ background: GZ.panel, color: GZ.text }}>
         {q.passage && (
-          <div className="gz-read mb-4 p-4 rounded-2xl text-[15px] md:text-base leading-relaxed max-h-56 overflow-y-auto gz-scroll" style={{ background: '#f3ede0', border: `2px solid ${GZ.ink}` }}>
+          <div className="gz-read mb-4 p-4 rounded-2xl text-[15px] md:text-base leading-relaxed max-h-56 overflow-y-auto gz-scroll" style={{ background: GZ.grapeDeep }}>
             {q.passage}
           </div>
         )}
@@ -108,7 +109,7 @@ const QuizPlay: React.FC<Props> = ({ room, uid, accept }) => {
         {intro && (
           <div className="mt-5">
             <p className="font-semibold mb-2">Prepare-se…</p>
-            <div className="h-3 rounded-full overflow-hidden" style={{ background: '#e2d6bd', border: `2px solid ${GZ.ink}` }}>
+            <div className="h-3 rounded-full overflow-hidden" style={{ background: GZ.grapeDeep }}>
               <div key={q.n} className="h-full origin-left" style={{ background: GZ.orange, animation: `gzBar ${Math.max(0.2, (startsAt - Date.now()) / 1000)}s linear forwards` }} />
             </div>
           </div>
@@ -212,14 +213,12 @@ const speak = (text: string) => {
   if (v) u.voice = v;
   u.lang = 'en-US';
   u.rate = 0.9;
-  u.onstart = () => gameAudio.duck(true);
-  u.onend = () => gameAudio.duck(false);
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);
 };
 
 export const MiniBoard: React.FC<{ room: GameRoom; rows: { uid: string; place: number; score: number }[]; uid: string; big?: boolean }> = ({ room, rows, uid, big }) => {
-  const medal = ['🥇', '🥈', '🥉'];
+  const medal = ['medalha-ouro', 'medalha-prata', 'medalha-bronze'] as const;
   return (
     <ol className="space-y-2">
       {rows.map((r) => {
@@ -228,7 +227,7 @@ export const MiniBoard: React.FC<{ room: GameRoom; rows: { uid: string; place: n
         const d = room.phase === 'reveal' ? room.reveal?.results[r.uid]?.pts || 0 : 0;
         return (
           <li key={r.uid} className="gz-inset flex items-center gap-3 p-2.5" style={{ outline: r.uid === uid ? `2px solid ${GZ.orange}` : undefined }}>
-            <span className={`w-8 text-center font-bold gz-num ${big ? 'text-2xl' : 'text-lg'}`}>{medal[r.place - 1] || `${r.place}º`}</span>
+            <span className={`w-8 flex justify-center font-bold gz-num ${big ? 'text-2xl' : 'text-lg'}`} aria-label={`${r.place}º lugar`}>{medal[r.place - 1] ? <FreedomIcon nome={medal[r.place - 1]} tamanho={big ? 34 : 28} /> : `${r.place}º`}</span>
             <Avatar photo={p.photo} name={p.username || p.name} size={big ? 44 : 34} />
             <span className={`flex-1 truncate font-semibold ${big ? 'text-lg' : ''}`}>{p.username || p.name}</span>
             {d > 0 && <span className="text-xs font-semibold gz-num" style={{ color: GZ.green }}>+{d}</span>}

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { GeneratedContent, Level, WritingFeedback, Theme } from '../types';
 import { evaluateWritingExercise, generateWritingExample } from '../services/geminiService';
 import { InteractiveText } from './QuizScreen';
-import { Home, Send, PenTool, Lightbulb, Loader2, BookOpen, Sparkles, Languages, ChevronDown, ChevronUp, RotateCcw, CheckCircle2, AlertCircle, Book, Target } from 'lucide-react';
+import { X, Home, Send, PenTool, Lightbulb, Loader2, BookOpen, Sparkles, Languages, ChevronDown, ChevronUp, RotateCcw, CheckCircle2, AlertCircle, Book, Target } from 'lucide-react';
 
 import { showToast } from './Toast';
 interface WritingScreenProps {
@@ -67,190 +67,135 @@ const WritingScreen: React.FC<WritingScreenProps> = ({ content, level, theme, to
     setIsGeneratingExample(false);
   };
 
+  // A correção vem da IA como HTML (<span class="error-text"> e
+  // <span class="improvement-text">). Antes de pôr na tela, só passam
+  // span/b/i/em/strong/br/p/del/ins e o atributo class: nada de script,
+  // link ou evento.
+  const htmlSeguro = (html: string): string => {
+    try {
+      const doc = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
+      const PERMITIDAS = new Set(['SPAN', 'B', 'I', 'EM', 'STRONG', 'BR', 'P', 'DEL', 'INS']);
+      const limpar = (el: Element) => {
+        [...el.children].forEach(filho => {
+          if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'TEMPLATE'].includes(filho.tagName)) { filho.remove(); return; }
+          if (!PERMITIDAS.has(filho.tagName)) { filho.replaceWith(...[...filho.childNodes].map(n => (n.nodeType === 1 ? n : document.createTextNode(n.textContent || '')))); return; }
+          [...filho.attributes].forEach(a => { if (a.name !== 'class') filho.removeAttribute(a.name); });
+          limpar(filho);
+        });
+      };
+      const raiz = doc.body.firstElementChild as Element;
+      limpar(raiz); limpar(raiz); // segunda passada pega o que subiu de nível
+      return raiz.innerHTML;
+    } catch { return ''; }
+  };
+
+  const palavras = userText.trim() ? userText.trim().split(/\s+/).length : 0;
+
+  // ── Correção ─────────────────────────────────────────────────
   if (feedback) {
     return (
-      <div className="max-w-5xl mx-auto p-6 pb-24 animate-fade-in">
-        <div className="flex justify-between items-center mb-8">
-          <button onClick={onHome} className="text-gray-400 hover:text-white flex items-center gap-1 text-sm"><Home className="w-4 h-4" /> Início</button>
-          <div className="text-[#f7931e] font-black text-xl uppercase tracking-tighter">Análise Pedagógica</div>
+      <div className="v2 v2-ex v2-escrita">
+        <header className="v2-ex__topo">
+          <button type="button" className="v2-redondo" aria-label="Sair do exercício" onClick={onHome}><X className="w-5 h-5" /></button>
+          <div style={{ flex: 1 }}>
+            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Correção</h1>
+            <p className="v2-suave" style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>Escrita, nível {level}</p>
+          </div>
+        </header>
+
+        <div className="v2-escrita__grade">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <section className="v2-cartao v2-escrita__nota">
+              <div style={{ position: 'relative', zIndex: 1, maxWidth: '62%' }}>
+                <div><strong style={{ fontSize: 44, fontWeight: 900, letterSpacing: '-0.03em' }}>{feedback.score}</strong> <span className="v2-suave" style={{ fontSize: 15, fontWeight: 700 }}>de 100</span></div>
+                <p style={{ margin: '6px 0 0', fontSize: 15, lineHeight: 1.5, color: 'var(--texto-medio)' }}>{cleanMarkdown(feedback.feedback)}</p>
+              </div>
+              <img src="/fred/fred-professor.webp" alt="" className="v2-escrita__fred" />
+            </section>
+
+            <section className="v2-cartao">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Seu texto corrigido</h2>
+                <span className="v2-suave" style={{ fontSize: 13, fontWeight: 600 }}><span className="error-text">riscado</span>: seu texto. <span className="improvement-text">verde</span>: correção.</span>
+              </div>
+              <div className="v2-escrita__corrigido correction-container" dangerouslySetInnerHTML={{ __html: htmlSeguro(feedback.annotatedHtml) }} />
+            </section>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {feedback.suggestions?.length > 0 && (
+              <section className="v2-cartao">
+                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Dicas do Fred</h2>
+                <ul className="v2-escrita__dicas">
+                  {feedback.suggestions.map((tip, i) => <li key={i}>{cleanMarkdown(tip)}</li>)}
+                </ul>
+              </section>
+            )}
+            {feedback.recommendedTopics?.length > 0 && (
+              <section className="v2-cartao">
+                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Para treinar depois</h2>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                  {feedback.recommendedTopics.map((t, i) => <span key={i} className="v2-chip" style={{ cursor: 'default' }}>{t}</span>)}
+                </div>
+              </section>
+            )}
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-12 gap-8">
-          {/* Sidebar - Score & Stats */}
-          <div className="md:col-span-4 space-y-6">
-            <div className="bg-[#333333] p-8 rounded-3xl border border-[#444444] text-center shadow-2xl relative overflow-hidden group">
-              <div className="absolute -top-4 -right-4 opacity-10 group-hover:scale-110 transition-transform"><CheckCircle2 className="w-24 h-24 text-[#f7931e]" /></div>
-              <div className="text-gray-400 text-[10px] uppercase font-black tracking-[0.2em] mb-2">Desempenho Final</div>
-              <div className="text-8xl font-black text-[#f7931e] mb-2 animate-pop">{feedback.score}</div>
-              <div className="text-xs font-bold text-gray-500 uppercase tracking-widest">Pontos / 100</div>
-            </div>
-
-            {/* Recommended Topics to Study */}
-            {feedback.recommendedTopics && feedback.recommendedTopics.length > 0 && (
-              <div className="bg-[#2a2a2a] p-6 rounded-3xl border border-[#f7931e]/20 shadow-xl">
-                 <h4 className="text-[#f7931e] text-[10px] font-black uppercase mb-4 flex items-center gap-2 tracking-widest">
-                   <Target className="w-4 h-4" /> Plano de Reforço
-                 </h4>
-                 <div className="space-y-2">
-                    {feedback.recommendedTopics.map((topic, i) => (
-                      <div key={i} className="flex items-center gap-3 bg-[#333333] p-3 rounded-xl border border-white/5 group hover:border-[#f7931e]/50 transition-all">
-                        <div className="w-2 h-2 rounded-full bg-[#f7931e]"></div>
-                        <span className="text-xs font-bold text-gray-300 uppercase tracking-tighter">{topic}</span>
-                      </div>
-                    ))}
-                 </div>
-                 <p className="mt-4 text-[9px] text-gray-500 italic font-medium leading-relaxed">
-                   Baseado nos seus erros, foque nestes temas para evoluir sua escrita no nível {level}.
-                 </p>
-              </div>
-            )}
-
-            {/* General Tips */}
-            <div className="bg-[#333333] p-6 rounded-3xl border border-[#444444] shadow-xl">
-               <h4 className="text-white text-[10px] font-black uppercase mb-4 flex items-center gap-2 tracking-widest">
-                 <Lightbulb className="w-4 h-4 text-yellow-400" /> Dicas Rápidas
-               </h4>
-               <ul className="space-y-3">
-                  {feedback.suggestions.map((tip, i) => (
-                    <li key={i} className="flex gap-2 text-xs text-gray-300 leading-relaxed bg-[#222222] p-3 rounded-xl border border-white/5">
-                       <span className="text-[#f7931e] font-bold">{i+1}.</span> {tip}
-                    </li>
-                  ))}
-               </ul>
-            </div>
-          </div>
-
-          {/* Main Correction Display */}
-          <div className="md:col-span-8 space-y-6">
-            <div className="bg-[#333333] p-8 rounded-3xl border border-[#444444] shadow-xl space-y-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-white/5 pb-4 gap-4">
-                <h3 className="text-white font-bold flex items-center gap-2"><Sparkles className="w-5 h-5 text-[#f7931e]" /> Correção Comparativa</h3>
-                <div className="flex flex-wrap gap-4 text-[9px] font-black uppercase tracking-widest">
-                  <span className="flex items-center gap-1.5 px-2 py-1 bg-red-500/10 rounded-md text-red-500 border border-red-500/20"><AlertCircle className="w-3 h-3"/> Seu texto</span>
-                  <span className="flex items-center gap-1.5 px-2 py-1 bg-green-500/10 rounded-md text-green-500 border border-green-500/20"><CheckCircle2 className="w-3 h-3"/> Sugestão</span>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <p className="text-[#f7931e] text-[10px] font-black uppercase tracking-widest italic">Comentário do Professor:</p>
-                <div className="bg-[#222222] p-5 rounded-2xl border-l-4 border-[#f7931e] text-gray-300 text-sm italic leading-relaxed shadow-inner">
-                  "{feedback.feedback}"
-                </div>
-              </div>
-              
-              <div className="bg-[#222222] p-8 rounded-2xl border border-[#444444] text-gray-100 font-serif text-lg md:text-xl leading-[2.5] shadow-inner selection:bg-[#f7931e] selection:text-[#222222]">
-                <div 
-                  className="correction-container"
-                  dangerouslySetInnerHTML={{ __html: feedback.annotatedHtml }} 
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 pt-4">
-               <button 
-                 onClick={handleRetry} 
-                 className="py-5 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 bg-[#444444] text-white hover:bg-gray-600 transition-all border border-white/5 active:scale-95 shadow-lg"
-               >
-                 <RotateCcw className="w-4 h-4" /> Tentar Novamente
-               </button>
-               <button 
-                 onClick={handleFinishWriting} 
-                 className="py-5 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 bg-[#f7931e] text-[#222222] hover:bg-[#e08215] shadow-xl shadow-[#f7931e]/20 active:scale-95 transition-all"
-               >
-                 Finalizar Atividade <Send className="w-4 h-4" />
-               </button>
-            </div>
-          </div>
+        <div className="v2-escrita__rodape">
+          <button type="button" className="v2-botao" style={{ flex: 1, height: 54, fontSize: 16 }} onClick={handleRetry}><RotateCcw className="w-4 h-4" /> Reescrever</button>
+          <button type="button" className="v2-botao v2-botao--principal" style={{ flex: 1, height: 54, fontSize: 17 }} onClick={handleFinishWriting}>Concluir</button>
         </div>
       </div>
     );
   }
 
+  // ── Escrevendo ───────────────────────────────────────────────
   return (
-    <div className="max-w-4xl mx-auto p-6 pb-24 animate-fade-in">
-      <div className="flex justify-between items-start mb-6">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-black text-gray-500 uppercase tracking-widest bg-[#2a2a2a] px-3 py-1 rounded-lg border border-white/5">
-             <span className="text-[#f7931e]">{level}</span>
-             <span className="opacity-30">•</span>
-             <span>{theme}</span>
-             <span className="opacity-30">•</span>
-             <span className="truncate max-w-[120px] md:max-w-[200px]">{topic}</span>
+    <div className="v2 v2-ex v2-escrita">
+      <header className="v2-ex__topo">
+        <button type="button" className="v2-redondo" aria-label="Sair do exercício" onClick={onHome}><X className="w-5 h-5" /></button>
+        <div style={{ flex: 1 }}>
+          <h1 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Escrita</h1>
+          <p className="v2-suave" style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>{topic ? `${topic}, ` : ''}nível {level}</p>
+        </div>
+      </header>
+
+      <div className="v2-escrita__grade">
+        <section className="v2-cartao" style={{ alignSelf: 'start' }}>
+          <p className="v2-suave" style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>Sua tarefa</p>
+          <p style={{ margin: '6px 0 0', fontSize: 17, lineHeight: 1.5, fontWeight: 700 }}>{cleanMarkdown(content.writingPrompt)}</p>
+          {content.writingLengthHint && <p className="v2-suave" style={{ margin: '8px 0 0', fontSize: 14, fontWeight: 600 }}>{content.writingLengthHint}</p>}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+            <button type="button" className="v2-chip" aria-expanded={showTranslation} onClick={() => setShowTranslation(!showTranslation)}><Languages className="w-4 h-4" /> {showTranslation ? 'Esconder tradução' : 'Ver em português'}</button>
+            <button type="button" className="v2-chip" onClick={handleSeeExample} disabled={isGeneratingExample || !!example}>
+              {isGeneratingExample ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4" />} {example ? 'Exemplo abaixo' : isGeneratingExample ? 'Preparando…' : 'Ver um exemplo'}
+            </button>
           </div>
-          <button onClick={onHome} className="text-gray-400 hover:text-white flex items-center gap-1 text-xs mt-1 transition-colors"><Home className="w-3.5 h-3.5" /> Sair</button>
+          {showTranslation && <p className="v2-ex__traducao">{cleanMarkdown(content.writingPromptPT) || 'Tradução não disponível para esta atividade.'}</p>}
+          {example && (
+            <div className="v2-ex__traducao" style={{ color: 'var(--texto)' }}>
+              <p className="v2-suave" style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 700 }}>Exemplo do Fred</p>
+              <div className="v2-ex__texto" style={{ fontSize: 15 }}><InteractiveText text={cleanMarkdown(example)} /></div>
+            </div>
+          )}
+        </section>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <label htmlFor="v2-escrita-texto" className="v2-visualmente-oculto">Seu texto em inglês</label>
+          <textarea id="v2-escrita-texto" value={userText} onChange={(e) => setUserText(e.target.value)} disabled={isSubmitting}
+            placeholder="Escreva seu texto aqui, em inglês" className="v2-escrita__caixa" spellCheck={false} />
+          <div className="v2-suave" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600, padding: '0 2px' }}>
+            <span>{userText.trim() ? 'Rascunho salvo' : ''}</span>
+            <span>{palavras} {palavras === 1 ? 'palavra' : 'palavras'}</span>
+          </div>
         </div>
-        <div className="text-[#f7931e] font-bold uppercase tracking-widest text-xs flex items-center gap-2 pt-1"><PenTool className="w-4 h-4" /> Prática de Escrita</div>
       </div>
-      
-      <div className="space-y-6">
-        <div className="bg-[#333333] p-6 rounded-2xl border border-[#444444] shadow-lg relative overflow-hidden">
-           <div className="absolute top-0 right-0 p-4 opacity-5"><PenTool className="w-24 h-24 text-[#f7931e]" /></div>
-           <h3 className="text-[#f7931e] text-[10px] font-bold uppercase tracking-tighter mb-1">Tarefa (Assignment)</h3>
-           <p className="text-lg md:text-xl text-white font-medium leading-relaxed mb-4">{content.writingPrompt}</p>
-           {/* Tamanho esperado — vem da trilha e cresce a cada Season
-               (frases curtas → parágrafo → texto). Deixa claro quanto se
-               espera do aluno antes de ele começar a escrever. */}
-           {content.writingLengthHint && (
-             <p className="inline-flex items-center gap-2 mb-6 px-3 py-1.5 rounded-xl bg-[#f7931e]/10 border border-[#f7931e]/30 text-[#f7931e] text-[11px] font-black uppercase tracking-widest">
-               ✍️ {content.writingLengthHint}
-             </p>
-           )}
 
-           <div className="flex flex-wrap gap-3">
-             <button 
-                onClick={handleSeeExample} 
-                disabled={isGeneratingExample} 
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#222222] text-[#f7931e] border border-[#f7931e]/30 text-xs font-bold hover:bg-[#f7931e] hover:text-[#222222] transition-all disabled:opacity-50"
-             >
-               {isGeneratingExample ? <Loader2 className="w-4 h-4 animate-spin"/> : <BookOpen className="w-4 h-4" />} 
-               {example ? "Exemplo Ativo" : "Ver um Exemplo"}
-             </button>
-
-             <button 
-                onClick={() => setShowTranslation(!showTranslation)} 
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold border transition-all ${showTranslation ? 'bg-[#f7931e] text-[#222222] border-[#f7931e]' : 'bg-[#222222] text-gray-400 border-[#444444] hover:border-gray-300'}`}
-             >
-               <Languages className="w-4 h-4" />
-               Traduzir enunciado
-               {showTranslation ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-             </button>
-           </div>
-
-           {showTranslation && (
-             <div className="mt-4 p-4 bg-[#222222] rounded-xl border border-blue-500/20 animate-pop text-blue-100/80 text-sm leading-relaxed italic">
-                <span className="text-blue-400 font-bold block mb-1 text-[10px] uppercase">Tradução:</span>
-                {cleanMarkdown(content.writingPromptPT) || "Tradução não disponível para esta atividade."}
-             </div>
-           )}
-
-           {example && (
-             <div className="mt-6 p-4 bg-[#222222] rounded-xl border border-[#f7931e]/20 animate-pop">
-                <h4 className="text-[#f7931e] font-bold text-[10px] uppercase mb-2 flex items-center gap-1"><Sparkles className="w-3 h-3" /> Modelo Sugerido</h4>
-                <div className="text-gray-300 text-sm italic leading-relaxed">
-                   <InteractiveText text={cleanMarkdown(example)} />
-                </div>
-             </div>
-           )}
-        </div>
-
-        <textarea 
-          value={userText} 
-          onChange={(e) => setUserText(e.target.value)} 
-          placeholder="Escreva seu texto aqui em inglês..." 
-          className="w-full h-80 bg-[#222222] border-2 border-[#333333] focus:border-[#f7931e] rounded-2xl p-6 text-lg text-white placeholder-gray-600 resize-none outline-none transition-all shadow-inner" 
-          spellCheck={false}
-          disabled={isSubmitting}
-        />
-
-        <div className="flex justify-end pt-4">
-           <button 
-             onClick={handleSubmit} 
-             disabled={!userText.trim() || isSubmitting} 
-             className="px-10 py-4 rounded-xl font-black text-lg bg-[#f7931e] text-[#222222] hover:bg-[#e08215] flex items-center justify-center gap-3 transition-all transform active:scale-95 shadow-xl disabled:opacity-50 min-w-[300px]"
-           >
-             {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-6 h-6" />} {isSubmitting ? "O Professor está corrigindo..." : "Entregar para Correção"}
-           </button>
-        </div>
+      <div className="v2-escrita__rodape">
+        <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 56, fontSize: 17 }} onClick={handleSubmit} disabled={!userText.trim() || isSubmitting}>
+          {isSubmitting ? <><Loader2 className="w-5 h-5 animate-spin" /> O Fred está corrigindo…</> : 'Enviar para correção'}
+        </button>
       </div>
     </div>
   );

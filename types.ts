@@ -171,9 +171,17 @@ export interface WritingFeedback {
   recommendedTopics: string[];
 }
 
+// Personagem de um diálogo de listening, declarado pela IA junto com o
+// roteiro. O gênero decide a voz (masculina/feminina) no áudio.
+export interface Speaker {
+  name: string;
+  gender: 'male' | 'female';
+}
+
 export interface GeneratedContent {
   readingText?: string;
   listeningScript?: string;
+  speakers?: Speaker[];
   audioData?: string;
   // Áudio JÁ pronto no Firebase Storage (exercícios da Journey). Quando
   // presente, o quiz toca este arquivo em vez de pedir um TTS novo —
@@ -244,6 +252,8 @@ export interface UserGamification {
   lastLoginDate: string | null;
   dailyXpEarned: number;
   lastXpGainDate: string | null;
+  /** FR$ ganhos hoje (no dia lastXpGainDate), para o teto diário de FR$ 10. */
+  dailyFrEarned?: number;
   dailyActivitiesCount: number;
   lastActivityDate: string | null;
   isPro: boolean;
@@ -360,7 +370,7 @@ export interface UserChallenge {
 }
 
 export interface AppState {
-  status: 'login' | 'access_gate' | 'guide_selection' | 'selection' | 'loading' | 'quiz' | 'writing' | 'gapfill' | 'results' | 'error' | 'plan_setup' | 'dashboard' | 'placement_test' | 'placement_hub' | 'placement_result' | 'level_up' | 'my_activities' | 'profile' | 'admin_panel' | 'challenges' | 'chat' | 'ranking_history' | 'journey' | 'fred_explains' | 'fred_lesson' | 'christmas' | 'christmas_share';
+  status: 'login' | 'access_gate' | 'guide_selection' | 'home' | 'selection' | 'loading' | 'quiz' | 'writing' | 'gapfill' | 'results' | 'error' | 'plan_setup' | 'dashboard' | 'placement_test' | 'placement_hub' | 'placement_result' | 'level_up' | 'my_activities' | 'profile' | 'admin_panel' | 'challenges' | 'chat' | 'ranking_history' | 'journey' | 'fred_explains' | 'fred_lesson' | 'christmas' | 'christmas_share' | 'minhas_aulas' | 'fred_vocab';
   user: UserSession | null;
   level: Level | null;
   theme: Theme | null;
@@ -380,6 +390,8 @@ export interface AppState {
   // Verdadeiro quando a última atividade foi uma repetição (sem XP,
   // por já ter sido feita antes) — usado para explicar o "0 XP".
   lastWasRepeat?: boolean;
+  // O teto diário geral (1.000 XP / FR$ 10) cortou o prêmio do último exercício.
+  lastDailyCapped?: boolean;
   newTierReached?: UserTier | null;
   activeChatUserId?: string | null;
   // ── Novo: habilidade sendo testada quando o hub abre um teste ──
@@ -403,6 +415,9 @@ export interface AppState {
   // Journey, a aula termina oferecendo o exercício seguinte daquele
   // Step (e o botão "voltar" leva ao mapa, não ao catálogo).
   fredOrigin?: import('./fredExplains').FredOrigin | null;
+  // Aula de vocabulário aberta (Fred explica: vocabulário, 30/12) e a aba do catálogo.
+  vocabLesson?: import('./vocab').VocabEntry | null;
+  fredTab?: 'gramatica' | 'vocabulario';
   // ── Retomada de exercício ─────────────────────────────────
   // Preenchido quando o exercício na tela veio de um rascunho salvo
   // (recarga da aba, queda por inatividade): diz às telas de

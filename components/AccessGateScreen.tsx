@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Send, Clock, XCircle, Ban, Loader2, MessageCircle, CheckCircle2 } from 'lucide-react';
+import { Send, MessageCircle } from 'lucide-react';
+import { Avatar } from '../v2/Topo';
 import { UserSession, AccessStatus } from '../types';
 import { api } from '../services/api';
 import { christmasApi, CHRISTMAS_ACTIVE } from '../services/christmasApi';
@@ -64,85 +65,84 @@ const AccessGateScreen: React.FC<Props> = ({ user, onApproved, onLogout }) => {
 
   const view = {
     new: {
-      icon: <ShieldCheck className="w-12 h-12 text-[#f7931e]" />, tone: 'bg-[#f7931e]/10',
+      pose: 'feliz',
       title: `Quase lá, ${user.userName}!`,
-      text: 'Sua conta foi criada. O FreedomApp é exclusivo para alunos da Freedom, então falta só um passo: pedir a liberação do seu acesso à escola.',
+      text: 'Sua conta foi criada. O FreedomApp é só para alunos da Freedom, então falta um passo: pedir à escola a liberação do seu acesso.',
     },
     pending: {
-      icon: <Clock className="w-12 h-12 text-yellow-400" />, tone: 'bg-yellow-400/10',
+      pose: 'torcendo',
       title: 'Pedido enviado!',
-      text: 'A equipe da Freedom já recebeu sua solicitação. Assim que ela for aprovada, esta tela libera sua entrada automaticamente — pode deixar aberta ou voltar mais tarde.',
+      text: 'A equipe da Freedom já recebeu seu pedido. Quando ele for aprovado, esta tela libera a entrada sozinha. Pode deixar aberta ou voltar mais tarde.',
     },
     rejected: {
-      icon: <XCircle className="w-12 h-12 text-red-400" />, tone: 'bg-red-500/10',
+      pose: 'triste',
       title: 'Pedido não aprovado',
-      text: 'Sua solicitação de acesso não foi aprovada. Se você é aluno da Freedom e acha que houve um engano, fale com a secretaria e peça de novo.',
+      text: 'Seu pedido de acesso não foi aprovado. Se você é aluno da Freedom e acha que foi engano, fale com a secretaria e peça de novo.',
     },
     blocked: {
-      icon: <Ban className="w-12 h-12 text-red-400" />, tone: 'bg-red-500/10',
+      pose: 'ops',
       title: 'Acesso suspenso',
-      text: 'Seu acesso à plataforma está suspenso no momento. Fale com a secretaria da Freedom para regularizar.',
+      text: 'Seu acesso está suspenso no momento. Fale com a secretaria da Freedom para resolver.',
     },
     approved: {
-      icon: <CheckCircle2 className="w-12 h-12 text-green-400" />, tone: 'bg-green-500/10',
+      pose: 'vibrando',
       title: 'Acesso liberado!', text: 'Entrando...',
     },
   }[status];
 
   return (
-    <div className="max-w-md mx-auto pt-16 px-4 animate-fade-in">
-      <div className="text-center mb-8">
-        <div className={`inline-block p-4 rounded-full mb-4 ${view.tone}`}>{view.icon}</div>
-        <h2 className="text-3xl font-black text-white uppercase tracking-tighter mb-3">{view.title}</h2>
-        <p className="text-gray-400 text-sm font-medium leading-relaxed">{view.text}</p>
-      </div>
+    <main className="v2 v2-tela" style={{ paddingBottom: 40 }}>
+      <div className="v2-porta">
+        <img src="/v2/logo-freedom.webp" alt="Freedom" className="v2-porta__logo" />
+        <img src={`/fred/fred-${view.pose}.webp`} alt="" className="v2-porta__fred" />
+        <h1 className="v2-porta__titulo">{view.title}</h1>
+        <p className="v2-porta__texto" aria-live="polite">{view.text}</p>
 
-      <div className="bg-[#2a2a2a] p-8 rounded-[2.5rem] border border-white/5 shadow-2xl space-y-4">
-        <div className="flex items-center gap-3 bg-[#222222] rounded-2xl p-4 border border-white/5">
-          <div className="w-11 h-11 rounded-full bg-[#333333] overflow-hidden flex items-center justify-center shrink-0 text-[#f7931e] font-black">
-            {user.profilePhoto ? <img src={user.profilePhoto} alt="" className="w-full h-full object-cover" /> : (user.userName || '?').charAt(0).toUpperCase()}
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-black text-white truncate">{user.fullName}</p>
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest truncate">{user.username} · {user.email}</p>
+        {(status === 'new' || status === 'pending') && (
+          <ol className="v2-porta__passos" aria-label="Etapas para entrar">
+            <li className="v2-feito">Conta criada</li>
+            <li className={status === 'pending' ? 'v2-feito' : 'v2-aqui'}>Pedir acesso</li>
+            <li className={status === 'pending' ? 'v2-aqui' : ''}>Escola libera</li>
+          </ol>
+        )}
+
+        <div className="v2-cartao v2-porta__conta">
+          <Avatar foto={user.profilePhoto} nome={user.fullName || user.userName || user.username} />
+          <div>
+            <strong>{user.fullName}</strong>
+            <span>{user.username} · {user.email}</span>
           </div>
         </div>
 
-        {(status === 'new' || status === 'rejected') && (
-          <button onClick={handleRequest} disabled={sending}
-            className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-[1.02] transition-all shadow-xl shadow-[#f7931e]/20 disabled:opacity-60 disabled:scale-100">
-            {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
-            {status === 'rejected' ? 'Solicitar novamente' : 'Solicitar acesso'}
-          </button>
-        )}
+        <div className="v2-porta__acoes">
+          {(status === 'new' || status === 'rejected') && (
+            <button type="button" onClick={handleRequest} disabled={sending} className="v2-botao v2-botao--principal v2-botao--largo">
+              {sending ? <span className="v2-girando v2-girando--escuro" style={{ width: 20, height: 20 }} /> : <Send size={18} />}
+              {status === 'rejected' ? 'Pedir de novo' : 'Pedir acesso'}
+            </button>
+          )}
 
-        {CHRISTMAS_ACTIVE && (status === 'new' || status === 'pending') && (
-          <button onClick={handleGuest} disabled={activating}
-            className="w-full py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] text-white flex items-center justify-center gap-2 border border-[#f5c542]/40 hover:scale-[1.02] transition-transform disabled:opacity-60"
-            style={{ background: 'linear-gradient(120deg, #b51f2e, #1f7a4d)' }}>
-            {activating ? <Loader2 className="w-4 h-4 animate-spin" /> : '🎄'} Não sou aluno — quero só o Christmas Challenge
-          </button>
-        )}
+          {CHRISTMAS_ACTIVE && (status === 'new' || status === 'pending') && (
+            <button type="button" onClick={handleGuest} disabled={activating} className="v2-botao v2-botao--largo">
+              {activating && <span className="v2-girando" style={{ width: 18, height: 18 }} />}
+              Não sou aluno: quero só o Christmas Challenge
+            </button>
+          )}
 
-        {status === 'pending' && (
-          <div className="flex items-center justify-center gap-3 py-4 text-yellow-400 text-[11px] font-black uppercase tracking-widest">
-            <Loader2 className="w-4 h-4 animate-spin" /> Aguardando aprovação
-          </div>
-        )}
+          {status === 'pending' && (
+            <div className="v2-porta__espera" role="status"><span className="v2-girando" style={{ width: 18, height: 18 }} /> Esperando a aprovação</div>
+          )}
 
-        {status !== 'new' && status !== 'approved' && (
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer"
-            className="w-full py-4 bg-[#333333] text-white rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 border border-white/5 hover:border-[#f7931e]/40 transition-all">
-            <MessageCircle className="w-4 h-4 text-green-400" /> Falar com a Freedom
-          </a>
-        )}
+          {status !== 'new' && status !== 'approved' && (
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="v2-botao v2-botao--largo" style={{ textDecoration: 'none' }}>
+              <MessageCircle size={18} color="var(--verde)" /> Falar com a Freedom
+            </a>
+          )}
 
-        <button type="button" onClick={onLogout}
-          className="w-full py-3 text-gray-500 hover:text-white transition-colors text-[10px] font-black uppercase tracking-widest">
-          Sair da conta
-        </button>
+          <button type="button" onClick={onLogout} className="v2-link" style={{ alignSelf: 'center', marginTop: 6 }}>Sair da conta</button>
+        </div>
       </div>
-    </div>
+    </main>
   );
 };
 

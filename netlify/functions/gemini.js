@@ -1,5 +1,7 @@
 const { GoogleGenAI, Modality } = require("@google/genai");
+const { getStorage } = require("firebase-admin/storage");
 const { buildTts, accentOfVoice, cleanSpeakers } = require("./lib/tts-speakers");
+const banco = require("./lib/tts-banco");
 const {
   buildHeaders, hasFirebaseEnv, initFirebase, FieldValue, requireUser, isAdminDoc, HttpError, todayKey,
 } = require("./lib/server-base");
@@ -11,20 +13,38 @@ const {
 // que o app usa, e um teto diário de chamadas por aluno.
 const ALLOWED_MODELS = ["gemini-3.5-flash"];
 const DEFAULT_MODEL = "gemini-3.5-flash";
-const DAILY_CALLS = 400;
+
+// Teto diário por aluno, por tipo de pedido (decisão do Matheus em
+// 02/01/2027: proteger contra abuso e contra loops sem atrapalhar o uso
+// normal). Antes era um teto único de 400 chamadas de qualquer tipo.
+// Os números ficam bem acima do uso normal: a cota é de 10 exercícios por
+// dia (18 com o pacote extra), e passar o mouse nas palavras do texto pede
+// uma tradução por palavra. O admin não tem teto.
+const TETO_DIARIO = {
+  generateContent: { max: 80, msg: "Você chegou ao limite de exercícios e correções com IA por hoje. Amanhã libera de novo." },
+  chat: { max: 150, msg: "O Fred já conversou bastante com você hoje! Amanhã ele volta a responder." },
+  translate: { max: 500, msg: "Você chegou ao limite de traduções de palavras por hoje. Amanhã libera de novo." },
+  generateAudio: { max: 300, msg: "Você chegou ao limite de áudios por hoje. Amanhã libera de novo." },
+};
+const TETO_OUTROS = { max: 80, msg: "Você atingiu o limite de uso da IA por hoje. Volte amanhã." };
 
 const pickModel = (m) => (ALLOWED_MODELS.includes(m) ? m : DEFAULT_MODEL);
 
-// Conta a chamada no dia do aluno e recusa quando passa do teto.
-const countCall = async (db, uid, user) => {
+// Conta a chamada no dia do aluno (no total e por tipo) e recusa quando
+// aquele tipo passa do teto.
+const countCall = async (db, uid, user, action) => {
   if (isAdminDoc(user)) return;
+  const tipo = TETO_DIARIO[action] ? action : "outros";
+  const teto = TETO_DIARIO[action] || TETO_OUTROS;
   const ref = db.collection("ai_usage").doc(`${uid}_${todayKey()}`);
   const snap = await ref.get();
-  if (snap.exists && (snap.data().count || 0) >= DAILY_CALLS) {
-    throw new HttpError(429, "Você atingiu o limite de uso da IA por hoje. Volte amanhã.");
-  }
-  await ref.set({ uid, day: todayKey(), count: FieldValue.increment(1) }, { merge: true });
+  const usado = snap.exists ? ((snap.data().porTipo || {})[tipo] || 0) : 0;
+  if (usado >= teto.max) throw new HttpError(429, teto.msg);
+  await ref.set({ uid, day: todayKey(), count: FieldValue.increment(1), porTipo: { [tipo]: FieldValue.increment(1) } }, { merge: true });
 };
+
+// Crédito do Gemini esgotado (402 do Google).
+const ehSemCredito = (msg) => /prepayment credits|credits are depleted|"code"\s*:\s*402/i.test(String(msg || ""));
 
 exports.handler = async (event) => {
   const origin = event.headers.origin || "";
@@ -61,7 +81,7 @@ exports.handler = async (event) => {
   try {
     const { db, auth } = initFirebase();
     const me = await requireUser(db, auth, event);
-    await countCall(db, me.uid, me.user);
+    await countCall(db, me.uid, me.user, action);
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     if (!(e instanceof HttpError)) console.error("gemini auth:", e);
@@ -83,6 +103,25 @@ exports.handler = async (event) => {
 
     if (action === "generateAudio") {
       const { text, voiceName, speakers } = payload;
+      // Banco de áudios (lib/tts-banco.js): o mesmo texto com a mesma
+      // voz vira UM arquivo no Storage. Com `banco: true` (app novo), a
+      // resposta é só o endereço do arquivo; sem ele (aba antiga da v1
+      // aberta), devolve o áudio em base64 como antes.
+      const querUrl = payload.banco === true;
+      const chave = banco.chaveDoAudio({ text, voiceName, speakers });
+      const caminho = banco.caminhoDoAudio(chave);
+      const bucket = getStorage().bucket(banco.nomeDoBucket());
+      const arquivo = bucket.file(caminho);
+
+      const [existe] = await arquivo.exists().catch(() => [false]);
+      if (existe) {
+        if (querUrl) {
+          return { statusCode: 200, headers, body: JSON.stringify({ audioUrl: banco.urlPublica(caminho, bucket.name), doBanco: true }) };
+        }
+        const [wav] = await arquivo.download();
+        return { statusCode: 200, headers, body: JSON.stringify({ audioData: wav.subarray(banco.CABECALHO_WAV).toString("base64"), doBanco: true }) };
+      }
+
       // Diálogo de 2 personagens ("Nome: fala") → uma voz por
       // personagem, com o gênero deduzido do nome e o sotaque
       // acompanhando a voz que o aluno escolheu. Palavra solta,
@@ -99,11 +138,21 @@ exports.handler = async (event) => {
         },
       });
       const audioPart = response.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-      return {
-        statusCode: 200,
-        headers,
-        body: JSON.stringify({ audioData: audioPart?.inlineData?.data || "" }),
-      };
+      const audioData = audioPart?.inlineData?.data || "";
+
+      // Guarda antes de responder (a function congela depois da
+      // resposta). Se o Storage falhar, o aluno ouve do mesmo jeito.
+      let audioUrl = null;
+      if (audioData) {
+        try {
+          await arquivo.save(banco.pcmToWav(Buffer.from(audioData, "base64")), { metadata: banco.METADADOS, public: true, resumable: false });
+          audioUrl = banco.urlPublica(caminho, bucket.name);
+        } catch (e) {
+          console.error("tts-banco: não guardou", caminho, e?.message || e);
+        }
+      }
+      const corpo = querUrl && audioUrl ? { audioUrl } : { audioData, audioUrl };
+      return { statusCode: 200, headers, body: JSON.stringify(corpo) };
     }
 
     if (action === "chat") {
@@ -144,6 +193,14 @@ exports.handler = async (event) => {
   } catch (error) {
     console.error("Erro na função Gemini:", error);
     const msg = error?.message || "";
+    // Sem crédito não é "aguarde um momento": o aluno precisa saber que é temporário.
+    if (ehSemCredito(msg)) {
+      return {
+        statusCode: 503,
+        headers,
+        body: JSON.stringify({ error: "A IA da Freedom está temporariamente indisponível. Tente de novo mais tarde." }),
+      };
+    }
     if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
       return {
         statusCode: 429,

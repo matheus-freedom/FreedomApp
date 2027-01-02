@@ -1,0 +1,614 @@
+[
+ {
+  "id": "cat",
+  "en": "cat",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/cat.webp"
+ },
+ {
+  "id": "dog",
+  "en": "dog",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/dog.webp"
+ },
+ {
+  "id": "bird",
+  "en": "bird",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/bird.webp"
+ },
+ {
+  "id": "fish",
+  "en": "fish",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/fish.webp"
+ },
+ {
+  "id": "horse",
+  "en": "horse",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/horse.webp"
+ },
+ {
+  "id": "cow",
+  "en": "cow",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/cow.webp"
+ },
+ {
+  "id": "pig",
+  "en": "pig",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/pig.webp"
+ },
+ {
+  "id": "duck",
+  "en": "duck",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/duck.webp"
+ },
+ {
+  "id": "chicken",
+  "en": "chicken",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/chicken.webp"
+ },
+ {
+  "id": "rabbit",
+  "en": "rabbit",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/rabbit.webp"
+ },
+ {
+  "id": "frog",
+  "en": "frog",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/frog.webp"
+ },
+ {
+  "id": "lion",
+  "en": "lion",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/lion.webp"
+ },
+ {
+  "id": "elephant",
+  "en": "elephant",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/elephant.webp"
+ },
+ {
+  "id": "monkey",
+  "en": "monkey",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/monkey.webp"
+ },
+ {
+  "id": "bear",
+  "en": "bear",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/bear.webp"
+ },
+ {
+  "id": "snake",
+  "en": "snake",
+  "tema": "Animais",
+  "arquivo": "/kids/fig/snake.webp"
+ },
+ {
+  "id": "apple",
+  "en": "apple",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/apple.webp"
+ },
+ {
+  "id": "banana",
+  "en": "banana",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/banana.webp"
+ },
+ {
+  "id": "milk",
+  "en": "milk",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/milk.webp"
+ },
+ {
+  "id": "bread",
+  "en": "bread",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/bread.webp"
+ },
+ {
+  "id": "egg",
+  "en": "egg",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/egg.webp"
+ },
+ {
+  "id": "cheese",
+  "en": "cheese",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/cheese.webp"
+ },
+ {
+  "id": "orange",
+  "en": "orange",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/orange.webp"
+ },
+ {
+  "id": "juice",
+  "en": "juice",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/juice.webp"
+ },
+ {
+  "id": "water",
+  "en": "water",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/water.webp"
+ },
+ {
+  "id": "cake",
+  "en": "cake",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/cake.webp"
+ },
+ {
+  "id": "ice_cream",
+  "en": "ice cream",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/ice_cream.webp"
+ },
+ {
+  "id": "pizza",
+  "en": "pizza",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/pizza.webp"
+ },
+ {
+  "id": "rice",
+  "en": "rice",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/rice.webp"
+ },
+ {
+  "id": "carrot",
+  "en": "carrot",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/carrot.webp"
+ },
+ {
+  "id": "meat",
+  "en": "meat",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/meat.webp"
+ },
+ {
+  "id": "cookie",
+  "en": "cookie",
+  "tema": "Comida",
+  "arquivo": "/kids/fig/cookie.webp"
+ },
+ {
+  "id": "book",
+  "en": "book",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/book.webp"
+ },
+ {
+  "id": "pencil",
+  "en": "pencil",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/pencil.webp"
+ },
+ {
+  "id": "pen",
+  "en": "pen",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/pen.webp"
+ },
+ {
+  "id": "eraser",
+  "en": "eraser",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/eraser.webp"
+ },
+ {
+  "id": "ruler",
+  "en": "ruler",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/ruler.webp"
+ },
+ {
+  "id": "backpack",
+  "en": "backpack",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/backpack.webp"
+ },
+ {
+  "id": "crayon",
+  "en": "crayon",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/crayon.webp"
+ },
+ {
+  "id": "scissors",
+  "en": "scissors",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/scissors.webp"
+ },
+ {
+  "id": "desk",
+  "en": "desk",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/desk.webp"
+ },
+ {
+  "id": "chair",
+  "en": "chair",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/chair.webp"
+ },
+ {
+  "id": "board",
+  "en": "board",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/board.webp"
+ },
+ {
+  "id": "notebook",
+  "en": "notebook",
+  "tema": "Escola",
+  "arquivo": "/kids/fig/notebook.webp"
+ },
+ {
+  "id": "ball",
+  "en": "ball",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/ball.webp"
+ },
+ {
+  "id": "teddy_bear",
+  "en": "teddy bear",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/teddy_bear.webp"
+ },
+ {
+  "id": "doll",
+  "en": "doll",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/doll.webp"
+ },
+ {
+  "id": "kite",
+  "en": "kite",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/kite.webp"
+ },
+ {
+  "id": "toy_car",
+  "en": "toy car",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/toy_car.webp"
+ },
+ {
+  "id": "robot",
+  "en": "robot",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/robot.webp"
+ },
+ {
+  "id": "puzzle",
+  "en": "puzzle",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/puzzle.webp"
+ },
+ {
+  "id": "bike",
+  "en": "bike",
+  "tema": "Brinquedos",
+  "arquivo": "/kids/fig/bike.webp"
+ },
+ {
+  "id": "t_shirt",
+  "en": "T-shirt",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/t_shirt.webp"
+ },
+ {
+  "id": "pants",
+  "en": "pants",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/pants.webp"
+ },
+ {
+  "id": "shoes",
+  "en": "shoes",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/shoes.webp"
+ },
+ {
+  "id": "socks",
+  "en": "socks",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/socks.webp"
+ },
+ {
+  "id": "hat",
+  "en": "hat",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/hat.webp"
+ },
+ {
+  "id": "cap",
+  "en": "cap",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/cap.webp"
+ },
+ {
+  "id": "dress",
+  "en": "dress",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/dress.webp"
+ },
+ {
+  "id": "skirt",
+  "en": "skirt",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/skirt.webp"
+ },
+ {
+  "id": "jacket",
+  "en": "jacket",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/jacket.webp"
+ },
+ {
+  "id": "glasses",
+  "en": "glasses",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/glasses.webp"
+ },
+ {
+  "id": "bag",
+  "en": "bag",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/bag.webp"
+ },
+ {
+  "id": "shorts",
+  "en": "shorts",
+  "tema": "Roupas",
+  "arquivo": "/kids/fig/shorts.webp"
+ },
+ {
+  "id": "house",
+  "en": "house",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/house.webp"
+ },
+ {
+  "id": "door",
+  "en": "door",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/door.webp"
+ },
+ {
+  "id": "window",
+  "en": "window",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/window.webp"
+ },
+ {
+  "id": "bed",
+  "en": "bed",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/bed.webp"
+ },
+ {
+  "id": "table",
+  "en": "table",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/table.webp"
+ },
+ {
+  "id": "sofa",
+  "en": "sofa",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/sofa.webp"
+ },
+ {
+  "id": "lamp",
+  "en": "lamp",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/lamp.webp"
+ },
+ {
+  "id": "tv",
+  "en": "TV",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/tv.webp"
+ },
+ {
+  "id": "clock",
+  "en": "clock",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/clock.webp"
+ },
+ {
+  "id": "box",
+  "en": "box",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/box.webp"
+ },
+ {
+  "id": "key",
+  "en": "key",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/key.webp"
+ },
+ {
+  "id": "bath",
+  "en": "bath",
+  "tema": "Casa",
+  "arquivo": "/kids/fig/bath.webp"
+ },
+ {
+  "id": "sun",
+  "en": "sun",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/sun.webp"
+ },
+ {
+  "id": "moon",
+  "en": "moon",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/moon.webp"
+ },
+ {
+  "id": "star",
+  "en": "star",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/star.webp"
+ },
+ {
+  "id": "cloud",
+  "en": "cloud",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/cloud.webp"
+ },
+ {
+  "id": "rain",
+  "en": "rain",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/rain.webp"
+ },
+ {
+  "id": "snow",
+  "en": "snow",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/snow.webp"
+ },
+ {
+  "id": "tree",
+  "en": "tree",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/tree.webp"
+ },
+ {
+  "id": "flower",
+  "en": "flower",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/flower.webp"
+ },
+ {
+  "id": "sea",
+  "en": "sea",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/sea.webp"
+ },
+ {
+  "id": "rainbow",
+  "en": "rainbow",
+  "tema": "Natureza e clima",
+  "arquivo": "/kids/fig/rainbow.webp"
+ },
+ {
+  "id": "bus",
+  "en": "bus",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/bus.webp"
+ },
+ {
+  "id": "car",
+  "en": "car",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/car.webp"
+ },
+ {
+  "id": "train",
+  "en": "train",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/train.webp"
+ },
+ {
+  "id": "plane",
+  "en": "plane",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/plane.webp"
+ },
+ {
+  "id": "boat",
+  "en": "boat",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/boat.webp"
+ },
+ {
+  "id": "truck",
+  "en": "truck",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/truck.webp"
+ },
+ {
+  "id": "motorbike",
+  "en": "motorbike",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/motorbike.webp"
+ },
+ {
+  "id": "helicopter",
+  "en": "helicopter",
+  "tema": "Transporte",
+  "arquivo": "/kids/fig/helicopter.webp"
+ },
+ {
+  "id": "mom",
+  "en": "mom",
+  "tema": "Família",
+  "arquivo": "/kids/fig/mom.webp"
+ },
+ {
+  "id": "dad",
+  "en": "dad",
+  "tema": "Família",
+  "arquivo": "/kids/fig/dad.webp"
+ },
+ {
+  "id": "baby",
+  "en": "baby",
+  "tema": "Família",
+  "arquivo": "/kids/fig/baby.webp"
+ },
+ {
+  "id": "grandma",
+  "en": "grandma",
+  "tema": "Família",
+  "arquivo": "/kids/fig/grandma.webp"
+ },
+ {
+  "id": "grandpa",
+  "en": "grandpa",
+  "tema": "Família",
+  "arquivo": "/kids/fig/grandpa.webp"
+ },
+ {
+  "id": "brother",
+  "en": "brother",
+  "tema": "Família",
+  "arquivo": "/kids/fig/brother.webp"
+ },
+ {
+  "id": "sister",
+  "en": "sister",
+  "tema": "Família",
+  "arquivo": "/kids/fig/sister.webp"
+ },
+ {
+  "id": "family",
+  "en": "family",
+  "tema": "Família",
+  "arquivo": "/kids/fig/family.webp"
+ }
+]

@@ -25,7 +25,8 @@
 // hora é sempre a do servidor.
 // ============================================================
 
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
+let BASE_DO_PEDIDO = null; // endereço deste pedido: o endereço de teste chama as próprias background functions (lib/site-url.js)
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -66,7 +67,7 @@ const publicStory = (s) => ({ id: s.id, status: s.status, at: s.at, decidedAt: s
 // Dispara a pré-geração em segundo plano (assinada: a URL da
 // background function é pública).
 const triggerPregen = async (days, allCombos) => {
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   if (!base) return false;
   const ts = Date.now();
   const payload = JSON.stringify({ days, allCombos: !!allCombos, ts });
@@ -89,6 +90,7 @@ const emailDe = async (db, uid, u) => {
 };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   const headers = buildHeaders(event.headers.origin || "");
   const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers, body: "" };

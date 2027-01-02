@@ -1,25 +1,28 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Clock, Flag, Headphones, Loader2, RotateCcw, Scissors, SkipForward, Trophy, Zap, Coins, X, Crown, Swords } from 'lucide-react';
+import { ChevronLeft, Flag, Headphones, RotateCcw, Scissors, SkipForward, Check, X } from 'lucide-react';
 import { showToast } from '../Toast';
-import FredAvatar from '../FredAvatar';
 import { Duel, DuelApiError, DuelResult, duelApi, serverNow } from '../../services/duelApi';
 import { CAT_META, CATEGORIES, DuelCategory, MAX_TURNS, METER_MAX, WHEEL, WheelSlot } from '../../duelConfig';
+import FreedomIcon from '../../v2/FreedomIcon';
+import { FRED_POSE_IMG, FredPose } from '../../v2/fredReage';
+import { sons } from '../../services/sons';
 import Wheel, { targetRotation } from './Wheel';
-import { CatDot, CrownRow, PlayerAvatar, fr, timeLeftLabel } from './ui';
+import { CatDot, CrownRow, Folha, PlayerAvatar, fr, timeLeftLabel } from './ui';
 
 // ════════════════════════════════════════════════════════════════
-// TELA DA PARTIDA — Duelo da Roleta
+// TELA DA PARTIDA — Duelo da Roleta (visual da v2)
 // ────────────────────────────────────────────────────────────────
+// Pranchas Duelo-Roleta e Duelo-Pergunta (aprovadas em 28/12).
 // Máquina de estados simples, guiada pelo que o SERVIDOR diz:
 //   duel.phase = 'spin'       → mostra a roleta (se for a minha vez)
 //   duel.phase = 'crown_pick' → escolher a categoria da coroa
 //   duel.phase = 'question'   → pergunta com cronômetro
 // Por cima disso, a tela guarda só o que é visual: a animação da
-// roleta, a alternativa clicada e o "feedback" depois de responder.
+// roleta, a alternativa clicada e o "retorno" depois de responder.
 //
 // Detalhe importante: quando o servidor devolve o giro, a resposta
 // JÁ traz a pergunta. A tela segura essa informação ("staged") até
-// a roleta parar — senão a pergunta apareceria antes da animação.
+// a roleta parar, senão a pergunta apareceria antes da animação.
 // ════════════════════════════════════════════════════════════════
 
 const GRACE_MS = 5000;
@@ -30,7 +33,7 @@ interface Props {
   initial?: Duel | null;
   uid: string;
   onBack: () => void;
-  onChanged: () => void;                // avisa o hub para recarregar (saldo, lista)
+  onChanged: () => void;                // avisa a lista para recarregar (saldo, partidas)
   onRematch: (opponentId: string, stake: number) => void;
 }
 
@@ -41,9 +44,8 @@ const vibrate = (p: number | number[]) => { try { navigator.vibrate?.(p); } catc
 // ── Voz do Listening ──────────────────────────────────────────
 // O Mac (e o iPhone) trazem, junto com as vozes normais, vozes "de
 // brincadeira" (Albert, Bells, Zarvox...). Pegar simplesmente a
-// primeira voz em inglês caía justamente numa delas — foi o que o
-// teste real mostrou (voz "Albert", robótica). Aqui preferimos vozes
-// naturais conhecidas de cada sistema e descartamos as esquisitas.
+// primeira voz em inglês caía justamente numa delas. Aqui preferimos
+// vozes naturais conhecidas de cada sistema e descartamos as esquisitas.
 const NOVELTY_VOICES = /bolhas|sinos|órgão|orgao|sussurr|boas notícias|más notícias|violoncelo|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|grandma|grandpa|rocko|shelley|flo|eddy|reed|sandy/i;
 const PREFERRED_VOICES = ['Google US English', 'Samantha', 'Ava', 'Allison', 'Susan', 'Tom', 'Alex', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Guy', 'Microsoft Zira', 'Nicky', 'Aaron', 'Evan', 'Joelle', 'Nathan', 'Noelle', 'Zoe', 'Karen', 'Daniel', 'Google UK English Female'];
 export const pickEnglishVoice = (): SpeechSynthesisVoice | null => {
@@ -56,6 +58,10 @@ export const pickEnglishVoice = (): SpeechSynthesisVoice | null => {
   }
   return english.find(v => v.lang.replace('_', '-') === 'en-US') || english[0] || null;
 };
+
+const Fred: React.FC<{ pose: FredPose; className?: string }> = ({ pose, className }) => (
+  <img src={FRED_POSE_IMG[pose]} alt="" aria-hidden="true" className={className} draggable={false} />
+);
 
 const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, onRematch }) => {
   const [duel, setDuel] = useState<Duel | null>(initial || null);
@@ -72,7 +78,7 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
   const load = useCallback(async () => {
     try {
       const { duel: d } = await duelApi.get(duelId);
-      // Não atropela uma animação/feedback em andamento.
+      // Não atropela uma animação/retorno em andamento.
       if (!spinning && !feedback) setDuel(d);
       return d;
     } catch (e) {
@@ -90,8 +96,7 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
   const myTurn = !!duel && duel.status === 'active' && duel.turn === me;
 
   // Enquanto espero o adversário (ou o aceite), consulto o servidor de
-  // tempos em tempos. Para quando a aba fica escondida (economiza
-  // chamadas e bateria).
+  // tempos em tempos. Para quando a aba fica escondida.
   useEffect(() => {
     if (!duel) return;
     const waiting = duel.status === 'invited' || (duel.status === 'active' && duel.turn !== me);
@@ -100,13 +105,13 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
     return () => clearInterval(t);
   }, [duel?.status, duel?.turn, me, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Duelo terminou nesta tela → avisa o hub (saldo, XP, lista).
+  // Duelo terminou nesta tela → avisa a lista (saldo, XP, partidas).
   const finishedRef = useRef(duel?.status === 'finished');
   useEffect(() => {
     if (duel?.status === 'finished' && !finishedRef.current) {
       finishedRef.current = true;
       onChanged();
-      if (duel.winner === me) { setCelebrate(true); vibrate([60, 40, 60, 40, 120]); }
+      if (duel.winner === me) { setCelebrate(true); vibrate([60, 40, 60, 40, 120]); sons.perfeito(); }
     }
   }, [duel?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -157,8 +162,10 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
     try {
       const res = await duelApi.answer(duel.id, duel.question.n, choice);
       vibrate(res.result.ok ? 40 : [80, 50, 80]);
+      if (res.event === 'crown') { sons.perfeito(); setCelebrate(true); setTimeout(() => setCelebrate(false), 2200); }
+      else if (res.result.ok) sons.acerto(Math.max(1, res.duel.meter?.[me] || METER_MAX));
+      else sons.erro();
       setFeedback({ result: res.result, event: res.event, timedOut: res.timedOut, next: res.duel });
-      if (res.event === 'crown') { setCelebrate(true); setTimeout(() => setCelebrate(false), 2200); }
     } catch (e) { setPicked(null); handleError(e); }
     finally { setBusy(false); }
   };
@@ -189,8 +196,8 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
       setDuel(d); onChanged();
       if (!accept) onBack();
     } catch (e) {
-      // Sem nível: volta ao hub, que abre o "Qual seu nível?" sozinho.
-      if (e instanceof DuelApiError && e.code === 'NEED_LEVEL') { showToast('Antes de aceitar, conte pra gente o seu nível 😉', 'info'); onBack(); }
+      // Sem nível: volta à lista, que abre o "Qual seu nível?" sozinha.
+      if (e instanceof DuelApiError && e.code === 'NEED_LEVEL') { showToast('Antes de aceitar, conte pra gente o seu nível.', 'info'); onBack(); }
       else handleError(e);
     } finally { setBusy(false); }
   };
@@ -207,120 +214,130 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
   };
 
   if (!duel) {
-    return <div className="flex items-center justify-center py-32"><Loader2 className="w-12 h-12 text-[#f7931e] animate-spin" /></div>;
+    return <main className="v2 v2-tela v2-duelo"><div style={{ display: 'flex', justifyContent: 'center', padding: '120px 0' }}><span className="v2-girando" /></div></main>;
   }
 
-  const meInfo = duel.info[me], oppInfo = duel.info[opp];
+  const oppInfo = duel.info[opp];
+  const oppName = oppInfo?.username || 'adversário';
   const shown = feedback ? feedback.next : duel;
   const round = Math.min(MAX_TURNS, Math.max(shown.turns[me] || 0, shown.turns[opp] || 0) + 1);
+  const naPergunta = (myTurn && duel.phase === 'question' && !!duel.question && !spinning) || !!feedback;
+  const naRoleta = myTurn && !feedback && (duel.phase === 'spin' || spinning);
+
+  const subtitulo =
+    duel.status === 'invited' ? (duel.players[1] === me ? 'Convite para você' : 'Convite enviado') :
+    duel.status === 'active' ? `${myTurn ? 'Sua vez' : `Vez de ${oppName}`}, rodada ${round} de ${MAX_TURNS}` :
+    duel.status === 'finished' ? 'Fim de jogo' : 'Duelo da Roleta';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 pt-4 pb-28 animate-fade-in">
+    <main className="v2 v2-tela v2-duelo" style={{ minHeight: 'calc(100vh - var(--barra-abas))' }}>
       <DuelStyles />
       {celebrate && <Confetti />}
 
-      {/* ── Topo: voltar + menu ─────────────────────────────── */}
-      <div className="flex items-center justify-between mb-4">
-        <button onClick={onBack} className="p-3 bg-[#333333] text-gray-400 rounded-2xl border border-white/5 hover:text-white transition-all"><ArrowLeft className="w-5 h-5" /></button>
-        <div className="text-center">
-          <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.25em]">Duelo da Roleta</p>
-          {duel.status === 'active' && <p className="text-xs font-black text-white">Rodada {round} de {MAX_TURNS}</p>}
-        </div>
-        {duel.status === 'active' || duel.status === 'invited' ? (
-          <button onClick={() => setConfirmQuit(true)} className="p-3 bg-[#333333] text-gray-500 rounded-2xl border border-white/5 hover:text-red-400 transition-all" title="Desistir"><Flag className="w-5 h-5" /></button>
-        ) : <div className="w-11" />}
-      </div>
-
-      {/* ── Placar ──────────────────────────────────────────── */}
-      <Scoreboard duel={shown} me={me} opp={opp} />
-
-      {/* ── Corpo ───────────────────────────────────────────── */}
-      <div className="mt-6">
-        {duel.status === 'invited' && (
-          <InviteCard duel={duel} me={me} busy={busy} onRespond={respond} onCancel={() => setConfirmQuit(true)} />
-        )}
-
-        {duel.status === 'active' && !myTurn && !feedback && (
-          <WaitingCard duel={duel} opp={opp} oppName={oppInfo?.username || 'adversário'} me={me} />
-        )}
-
-        {myTurn && !feedback && (duel.phase === 'spin' || spinning) && (
-          <div className="flex flex-col items-center">
-            <OpponentRecap duel={duel} me={me} opp={opp} />
-            <MeterBar value={duel.meter[me] || 0} />
-            <div className="relative mt-4">
-              <Wheel rotation={rotation} spinning={spinning} onSpin={spin} disabled={busy} size={Math.min(320, typeof window !== 'undefined' ? window.innerWidth - 48 : 320)} />
-              {splash && (
-                <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
-                  <div className="duel-splash px-8 py-5 rounded-[2rem] text-center shadow-2xl" style={{ background: CAT_META[splash].color }}>
-                    <p className="text-5xl mb-1">{CAT_META[splash].emoji}</p>
-                    <p className="text-2xl font-black text-white uppercase tracking-tight">{CAT_META[splash].label}</p>
-                  </div>
-                </div>
-              )}
+      {naPergunta ? (
+        <QuestionCard
+          key={(feedback ? feedback.result.n : duel.question?.n) || 0}
+          duel={duel}
+          me={me}
+          picked={picked}
+          feedback={feedback}
+          busy={busy}
+          onAnswer={answer}
+          onHelp={useHelp}
+          onContinue={continueAfterFeedback}
+          oppName={oppName}
+        />
+      ) : (
+        <>
+          {/* ── Topo ─────────────────────────────────────────── */}
+          <header className="v2-duelo__topo">
+            <button type="button" className="v2-duelo__voltar" onClick={onBack} aria-label="Voltar para os duelos"><ChevronLeft size={26} /></button>
+            <div className="v2-duelo__titulo">
+              <h1>Duelo com {oppName}</h1>
+              <p>{subtitulo}</p>
             </div>
-            <p className="text-gray-500 text-xs font-bold mt-6 text-center max-w-xs">
-              Acerte <span className="text-white">3 seguidas</span> para disputar uma coroa. Errou, a vez passa.
-            </p>
-          </div>
-        )}
+            {(duel.status === 'active' || duel.status === 'invited') && (
+              <button type="button" className="v2-duelo__acao" onClick={() => setConfirmQuit(true)}
+                aria-label={duel.status === 'invited' ? (duel.players[0] === me ? 'Cancelar convite' : 'Recusar convite') : 'Desistir do duelo'}><Flag size={18} /></button>
+            )}
+          </header>
 
-        {myTurn && !feedback && duel.phase === 'crown_pick' && !spinning && (
-          <CrownPicker duel={duel} me={me} busy={busy} onPick={pickCrown} />
-        )}
+          {duel.status !== 'invited' && <Scoreboard duel={shown} me={me} opp={opp} />}
 
-        {((myTurn && duel.phase === 'question' && duel.question && !spinning) || feedback) && (
-          <QuestionCard
-            key={(feedback ? feedback.result.n : duel.question?.n) || 0}
-            duel={duel}
-            me={me}
-            picked={picked}
-            feedback={feedback}
-            busy={busy}
-            onAnswer={answer}
-            onHelp={useHelp}
-            onContinue={continueAfterFeedback}
-            oppName={oppInfo?.username || 'adversário'}
-          />
-        )}
+          {duel.status === 'invited' && (
+            <InviteCard duel={duel} me={me} busy={busy} onRespond={respond} onCancel={() => setConfirmQuit(true)} />
+          )}
 
-        {duel.status === 'finished' && !feedback && (
-          <FinishCard duel={duel} me={me} opp={opp} onBack={onBack} onRematch={() => onRematch(opp, duel.stake)} />
-        )}
+          {duel.status === 'active' && !myTurn && !feedback && (
+            <WaitingCard duel={duel} oppName={oppName} me={me} />
+          )}
 
-        {['declined', 'expired', 'cancelled'].includes(duel.status) && (
-          <div className="bg-[#2a2a2a] rounded-[2rem] p-8 text-center border border-white/5">
-            <p className="text-white font-black text-lg mb-2">
-              {duel.status === 'declined' ? 'Convite recusado' : duel.status === 'expired' ? 'Convite expirou' : 'Convite cancelado'}
-            </p>
-            {duel.stake > 0 && <p className="text-gray-400 text-sm">A aposta de {fr(duel.stake)} voltou para quem convidou.</p>}
-            <button onClick={onBack} className="mt-6 px-6 py-3 bg-[#333333] text-white rounded-2xl font-black uppercase text-xs tracking-widest">Voltar</button>
-          </div>
-        )}
-      </div>
+          {naRoleta && (
+            <>
+              <OpponentRecap duel={duel} me={me} opp={opp} />
+              <div className="v2-duelo__roleta">
+                <Wheel rotation={rotation} spinning={spinning} onSpin={spin} disabled={busy}
+                  size={Math.min(300, typeof window !== 'undefined' ? window.innerWidth - 60 : 300)} />
+                {splash && (
+                  <div className="v2-duelo__splash" aria-live="polite">
+                    <div style={{ background: CAT_META[splash].color, color: CAT_META[splash].tinta }}>
+                      <FreedomIcon nome={CAT_META[splash].icone} tamanho={60} />
+                      {CAT_META[splash].label}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <Medidor valor={duel.meter[me] || 0} />
+              <div className="v2-duelo__rodape">
+                <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" onClick={spin} disabled={busy || spinning}>
+                  {spinning ? 'Girando...' : busy ? <span className="v2-girando v2-girando--escuro" /> : 'Girar a roleta'}
+                </button>
+              </div>
+            </>
+          )}
+
+          {myTurn && !feedback && duel.phase === 'crown_pick' && !spinning && (
+            <CrownPicker duel={duel} me={me} busy={busy} onPick={pickCrown} />
+          )}
+
+          {duel.status === 'finished' && !feedback && (
+            <FinishCard duel={duel} me={me} opp={opp} onBack={onBack} onRematch={() => onRematch(opp, duel.stake)} />
+          )}
+
+          {['declined', 'expired', 'cancelled'].includes(duel.status) && (
+            <div className="v2-duelo__cartao-centro">
+              <h2>{duel.status === 'declined' ? 'Convite recusado' : duel.status === 'expired' ? 'O convite expirou' : 'Convite cancelado'}</h2>
+              {duel.stake > 0 && <p>A aposta de {fr(duel.stake)} voltou para quem convidou.</p>}
+              <button type="button" className="v2-botao" style={{ marginTop: 6 }} onClick={onBack}>Voltar para os duelos</button>
+            </div>
+          )}
+        </>
+      )}
 
       {/* ── Confirmar desistência ───────────────────────────── */}
       {confirmQuit && (
-        <div className="fixed inset-0 z-[700] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setConfirmQuit(false)}>
-          <div className="bg-[#2a2a2a] rounded-[2rem] p-8 max-w-sm w-full border border-white/10 animate-pop" onClick={e => e.stopPropagation()}>
-            <h3 className="text-xl font-black text-white mb-2">
-              {duel.status === 'invited' ? (duel.players[0] === me ? 'Cancelar convite?' : 'Recusar convite?') : 'Desistir do duelo?'}
-            </h3>
-            <p className="text-gray-400 text-sm mb-6">
-              {duel.status === 'invited'
-                ? (duel.stake > 0 ? `A aposta de ${fr(duel.stake)} volta para quem convidou.` : 'Tudo bem, dá para desafiar de novo depois.')
-                : `Desistir conta como derrota (−20 troféus)${duel.stake > 0 ? ` e o pote de ${fr(duel.stake * 2)} vai para ${oppInfo?.username}` : ''}.`}
-            </p>
-            <div className="flex gap-3">
-              <button onClick={quit} disabled={busy} className="flex-1 py-3 bg-red-500 text-white rounded-2xl font-black uppercase text-xs tracking-widest disabled:opacity-50">
-                {busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Confirmar'}
+        <Folha
+          titulo={duel.status === 'invited' ? (duel.players[0] === me ? 'Cancelar o convite?' : 'Recusar o convite?') : 'Desistir do duelo?'}
+          onClose={() => setConfirmQuit(false)}
+          rodape={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 52 }} onClick={() => setConfirmQuit(false)}>
+                {duel.status === 'invited' ? 'Voltar' : 'Continuar no duelo'}
               </button>
-              <button onClick={() => setConfirmQuit(false)} className="flex-1 py-3 bg-[#333333] text-white rounded-2xl font-black uppercase text-xs tracking-widest">Voltar</button>
+              <button type="button" className="v2-botao v2-botao--largo" style={{ height: 52, background: 'var(--rosa-fundo)', color: '#F7A8B4' }} onClick={quit} disabled={busy}>
+                {busy ? <span className="v2-girando" /> : duel.status === 'invited' ? (duel.players[0] === me ? 'Cancelar convite' : 'Recusar convite') : 'Desistir'}
+              </button>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <p className="v2-suave" style={{ margin: 0, fontSize: 15, lineHeight: 1.5, fontWeight: 500 }}>
+            {duel.status === 'invited'
+              ? (duel.stake > 0 ? `A aposta de ${fr(duel.stake)} volta para quem convidou.` : 'Tudo bem, dá para desafiar de novo depois.')
+              : `Desistir conta como derrota (−20 troféus)${duel.stake > 0 ? ` e o pote de ${fr(duel.stake * 2)} vai para ${oppName}` : ''}.`}
+          </p>
+        </Folha>
       )}
-    </div>
+    </main>
   );
 };
 
@@ -329,48 +346,40 @@ const DuelGame: React.FC<Props> = ({ duelId, initial, uid, onBack, onChanged, on
 // ════════════════════════════════════════════════════════════════
 
 const Scoreboard: React.FC<{ duel: Duel; me: string; opp: string }> = ({ duel, me, opp }) => {
-  // No celular a largura é curta: nome e nível ficam em uma linha
-  // cada (sem quebrar) e as coroas encolhem um pouco.
-  const side = (uid: string, align: 'left' | 'right') => {
+  const linha = (uid: string) => {
     const info = duel.info[uid] || { username: '?', name: '?', photo: null, level: null };
-    const active = duel.status === 'active' && duel.turn === uid;
+    const vez = duel.status === 'active' && duel.turn === uid;
+    const acertos = duel.correct[uid] || 0;
     return (
-      <div className={`min-w-0 flex flex-col ${align === 'right' ? 'items-end text-right' : 'items-start'}`}>
-        <div className={`flex items-center gap-2 min-w-0 max-w-full ${align === 'right' ? 'flex-row-reverse' : ''}`}>
-          <PlayerAvatar photo={info.photo} name={info.username || info.name} size={40} ring={active ? '#f7931e' : undefined} />
-          <div className="min-w-0">
-            <p className="text-sm font-black text-white truncate">{uid === me ? 'Você' : info.username}</p>
-            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest whitespace-nowrap">{info.level || '—'}<span className="hidden sm:inline"> · {duel.correct[uid] || 0} acerto{(duel.correct[uid] || 0) === 1 ? '' : 's'}</span></p>
-          </div>
-        </div>
-        <div className="mt-2.5 hidden sm:block"><CrownRow crowns={duel.crowns[uid] || []} size={20} /></div>
-        <div className="mt-2.5 sm:hidden"><CrownRow crowns={duel.crowns[uid] || []} size={15} /></div>
+      <div className="v2-duelo__jogador">
+        <PlayerAvatar photo={info.photo} name={uid === me ? (info.username || 'Você') : (info.username || info.name)} size={32} vez={vez} />
+        <span className="v2-duelo__jogador-nome">{uid === me ? 'Você' : (info.username || '').replace(/^@/, '')}</span>
+        <CrownRow crowns={duel.crowns[uid] || []} size={24} />
+        <span className="v2-duelo__jogador-pts" title={`${acertos} acerto${acertos === 1 ? '' : 's'}`}>{(duel.crowns[uid] || []).length}</span>
       </div>
     );
   };
   return (
-    <div className="bg-[#2a2a2a] rounded-[2rem] p-4 border border-white/5 shadow-xl">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-3">
-        {side(me, 'left')}
-        <p className="text-2xl font-black text-white tabular-nums pt-1.5 whitespace-nowrap">{(duel.crowns[me] || []).length}<span className="text-gray-600 mx-1">×</span>{(duel.crowns[opp] || []).length}</p>
-        {side(opp, 'right')}
-      </div>
-      {duel.stake > 0 && <p className="text-[9px] font-black text-[#f7931e] uppercase tracking-widest mt-3 flex items-center justify-center gap-1"><Coins className="w-3 h-3" /> pote {fr(duel.stake * 2)}</p>}
-    </div>
+    <section className="v2-duelo__placar" aria-label="Placar de coroas">
+      {linha(me)}
+      {linha(opp)}
+      {duel.stake > 0 && <div className="v2-duelo__pote"><FreedomIcon nome="moeda" tamanho={18} />Pote de {fr(duel.stake * 2)} para quem vencer</div>}
+    </section>
   );
 };
 
-const MeterBar: React.FC<{ value: number }> = ({ value }) => (
-  <div className="flex items-center gap-3 mb-2">
-    <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Rumo à coroa</span>
-    <div className="flex gap-1.5">
-      {Array.from({ length: METER_MAX }).map((_, i) => (
-        <div key={i} className={`w-9 h-3 rounded-full transition-all duration-500 ${i < value ? 'bg-[#f7931e] shadow-[0_0_10px_#f7931e]' : 'bg-[#333333]'}`} />
-      ))}
-    </div>
-    <Crown className={`w-5 h-5 ${value >= METER_MAX ? 'text-[#f7931e]' : 'text-gray-700'}`} />
-  </div>
-);
+const Medidor: React.FC<{ valor: number }> = ({ valor }) => {
+  const falta = Math.max(0, METER_MAX - valor);
+  return (
+    <section aria-label="Medidor da coroa">
+      <div className="v2-duelo__medidor-topo"><span>Medidor da coroa</span><span>{valor} de {METER_MAX} acertos</span></div>
+      <div className="v2-duelo__medidor" aria-hidden="true">
+        {Array.from({ length: METER_MAX }).map((_, i) => <i key={i} className={i < valor ? 'cheio' : ''} />)}
+      </div>
+      <p className="v2-duelo__dica">{falta === 0 ? 'Medidor cheio: acerte e escolha uma coroa.' : falta === 1 ? 'Mais 1 acerto e você escolhe uma coroa.' : `Acerte ${falta} seguidas para disputar uma coroa. Errou, a vez passa.`}</p>
+    </section>
+  );
+};
 
 // O que o adversário fez na última vez dele (aparece quando a minha vez começa).
 const OpponentRecap: React.FC<{ duel: Duel; me: string; opp: string }> = ({ duel, me, opp }) => {
@@ -384,15 +393,15 @@ const OpponentRecap: React.FC<{ duel: Duel; me: string; opp: string }> = ({ duel
   }, [duel.log, me, opp]);
   if (!recent.length) return null;
   return (
-    <div className="w-full bg-[#222222] rounded-2xl border border-white/5 p-3 mb-4">
-      <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Na vez de {duel.info[opp]?.username}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {recent.map((l, i) => (
-          <span key={i} className={`flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full text-[10px] font-black ${l.ok ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400'}`}>
-            <CatDot cat={l.cat} size={16} /> {l.kind === 'crown' ? '👑 ' : ''}{l.ok ? '✓' : '✗'}
-          </span>
-        ))}
-      </div>
+    <div className="v2-duelo__recap">
+      <span>Na vez de {duel.info[opp]?.username}:</span>
+      {recent.map((l, i) => (
+        <span key={i} className={`v2-duelo__recap-item ${l.ok ? 'certo' : 'errado'}`} aria-label={`${CAT_META[l.cat].label}${l.kind === 'crown' ? ', pergunta da coroa' : ''}: ${l.ok ? 'acertou' : 'errou'}`}>
+          <CatDot cat={l.cat} size={20} />
+          {l.kind === 'crown' && <FreedomIcon nome="coroa" tamanho={14} />}
+          {l.ok ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}
+        </span>
+      ))}
     </div>
   );
 };
@@ -400,26 +409,27 @@ const OpponentRecap: React.FC<{ duel: Duel; me: string; opp: string }> = ({ duel
 const CrownPicker: React.FC<{ duel: Duel; me: string; busy: boolean; onPick: (c: DuelCategory) => void }> = ({ duel, me, busy, onPick }) => {
   const mine = duel.crowns[me] || [];
   return (
-    <div className="text-center animate-pop">
-      <div className="text-6xl mb-2 duel-bounce">👑</div>
-      <h3 className="text-2xl font-black text-white uppercase tracking-tight">Hora da coroa!</h3>
-      <p className="text-gray-400 text-sm mb-6">{duel.crownSource === 'wheel' ? 'A roleta caiu na Coroa.' : 'Medidor cheio!'} Escolha qual coroa você quer disputar.</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="v2-duelo__cartao-centro" style={{ background: 'transparent', padding: '6px 0' }}>
+        <span className="duel-bounce"><FreedomIcon nome="coroa" tamanho={72} /></span>
+        <h2>Hora da coroa!</h2>
+        <p>{duel.crownSource === 'wheel' ? 'A roleta caiu na Coroa.' : 'Medidor cheio!'} Escolha qual coroa você quer disputar.</p>
+      </div>
+      <div className="v2-duelo__coroa-grade">
         {CATEGORIES.map(c => {
           const has = mine.includes(c);
           return (
-            <button key={c} disabled={has || busy} onClick={() => onPick(c)}
-              className="p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all enabled:hover:scale-105 enabled:active:scale-95 disabled:opacity-30"
+            <button key={c} type="button" disabled={has || busy} onClick={() => onPick(c)} className="v2-duelo__coroa-opcao"
               style={{ borderColor: CAT_META[c].color, background: `${CAT_META[c].color}22` }}>
-              <span className="text-3xl">{CAT_META[c].emoji}</span>
-              <span className="text-xs font-black text-white uppercase tracking-widest">{CAT_META[c].label}</span>
-              {has && <span className="text-[9px] font-black text-gray-400 uppercase">já é sua</span>}
+              <FreedomIcon nome={CAT_META[c].icone} tamanho={44} />
+              {CAT_META[c].label}
+              {has && <small>Já é sua</small>}
             </button>
           );
         })}
       </div>
-      {busy && <Loader2 className="w-6 h-6 text-[#f7931e] animate-spin mx-auto mt-6" />}
-    </div>
+      {busy && <div style={{ display: 'flex', justifyContent: 'center' }}><span className="v2-girando" /></div>}
+    </section>
   );
 };
 
@@ -431,7 +441,7 @@ const QuestionCard: React.FC<{
   const q = duel.question;
   const result = feedback?.result;
   const cat = (result?.cat || q?.cat) as DuelCategory;
-  const color = CAT_META[cat].color;
+  const meta = CAT_META[cat];
   const isCrown = (result?.kind || q?.kind) === 'crown';
 
   // Cronômetro local. Começa do que sobra segundo o servidor (útil ao
@@ -471,6 +481,7 @@ const QuestionCard: React.FC<{
   };
   useEffect(() => () => { window.speechSynthesis?.cancel(); }, []);
 
+  const [verMotivos, setVerMotivos] = useState(false);
   const [reported, setReported] = useState(false);
   const report = async (reason: string) => {
     if (!result?.qid) return;
@@ -479,187 +490,179 @@ const QuestionCard: React.FC<{
     catch { /* sem drama: é só um aviso */ }
   };
 
-  // Na hora do feedback a pergunta some do estado do servidor; a tela
+  // Na hora do retorno a pergunta some do estado do servidor; a tela
   // usa a cópia que tinha (duel.question do estado anterior).
   const view = q || null;
   if (!view) return null;
   const helps = duel.helps[me] || { fifty: 0, skip: 0 };
   const pct = view.limitMs ? (left / view.limitMs) * 100 : 0;
   const answered = !!result;
+  // Depois de responder, o medidor mostra o valor novo (o que o servidor devolveu).
+  const meter = ((feedback ? feedback.next : duel).meter[me]) || 0;
 
-  const optionStyle = (i: number) => {
+  const estado = (i: number) => {
     if (answered) {
-      if (i === result!.correctIndex) return 'bg-green-500 border-green-400 text-white scale-[1.02]';
-      if (i === result!.choice) return 'bg-red-500/90 border-red-400 text-white duel-shake';
-      return 'bg-[#222222] border-white/5 text-gray-600';
+      if (i === result!.correctIndex) return ' v2-ex__opcao--certa';
+      if (i === result!.choice) return ' v2-ex__opcao--errada duel-shake';
+      return ' v2-ex__opcao--apagada';
     }
-    if (picked === i) return 'bg-[#f7931e] border-[#f7931e] text-[#222222]';
-    if (view.removed?.includes(i)) return 'bg-[#1d1d1d] border-transparent text-gray-700 line-through';
-    return 'bg-[#222222] border-white/10 text-white hover:border-white/40 active:scale-[0.98]';
+    if (view.removed?.includes(i)) return ' v2-ex__opcao--apagada';
+    return '';
   };
 
   const next = feedback?.next;
   const nextLabel = !feedback ? '' :
-    next?.status === 'finished' ? 'Ver resultado' :
-    feedback.event === 'meter_full' ? 'Escolher coroa 👑' :
+    next?.status === 'finished' ? 'Ver o resultado' :
+    feedback.event === 'meter_full' ? 'Escolher a coroa' :
     feedback.event === 'crown' || feedback.event === 'correct' ? 'Girar de novo' :
     `Passar a vez para ${oppName}`;
+  const tempoAcabou = !!result && !result.ok && (feedback?.timedOut || result.choice === -1);
+  const titulo = !result ? '' :
+    feedback!.event === 'crown' ? 'Coroa conquistada!' :
+    result.ok ? (feedback!.event === 'meter_full' ? 'Medidor cheio!' : 'Acertou!') :
+    tempoAcabou ? 'O tempo acabou' : 'Não foi dessa vez';
+  const pose: FredPose = !result ? 'joinha' : feedback!.event === 'crown' ? 'idolo' : result.ok ? (feedback!.event === 'meter_full' ? 'vibrando' : 'joinha') : tempoAcabou ? 'ops' : 'forca';
 
   return (
-    <div className="animate-pop">
-      <div className="rounded-[2rem] overflow-hidden border-2 shadow-2xl" style={{ borderColor: color }}>
-        {/* Cabeçalho da categoria */}
-        <div className="px-5 py-3 flex items-center justify-between" style={{ background: color }}>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">{CAT_META[cat].emoji}</span>
-            <div>
-              <p className="text-white font-black uppercase tracking-tight leading-none">{CAT_META[cat].label}</p>
-              {isCrown && <p className="text-[10px] font-black text-white/90 uppercase tracking-widest">👑 Pergunta da coroa</p>}
-            </div>
-          </div>
-          {!answered && (
-            <div className="flex items-center gap-1.5 bg-black/25 rounded-full px-3 py-1">
-              <Clock className="w-4 h-4 text-white" />
-              <span className="text-white font-black tabular-nums">{Math.ceil(left / 1000)}s</span>
-            </div>
-          )}
-        </div>
-        {!answered && (
-          <div className="h-1.5 bg-black/40">
-            <div className="h-full transition-[width] duration-100 ease-linear" style={{ width: `${pct}%`, background: pct < 25 ? '#ef4444' : '#ffffff' }} />
-          </div>
-        )}
-
-        <div className="bg-[#2a2a2a] p-5 md:p-6">
-          {view.passage && (
-            <div className="bg-[#222222] rounded-2xl p-4 mb-4 border border-white/5">
-              <p className="text-gray-200 text-sm leading-relaxed whitespace-pre-line">{view.passage}</p>
-            </div>
-          )}
-          {view.audio && (
-            <div className="mb-4">
-              {canSpeak ? (
-                <button onClick={speak} disabled={plays >= 2 || answered}
-                  className={`w-full py-4 rounded-2xl font-black uppercase tracking-widest text-sm flex items-center justify-center gap-3 transition-all ${plays === 0 && !answered ? 'duel-pulse' : ''} disabled:opacity-40`}
-                  style={{ background: `${color}33`, color: '#fff', border: `2px solid ${color}` }}>
-                  <Headphones className="w-5 h-5" /> {plays === 0 ? 'Ouvir o áudio' : plays === 1 ? 'Ouvir de novo (última vez)' : 'Áudio ouvido 2×'}
-                </button>
-              ) : (
-                <p className="text-xs text-gray-400 bg-[#222222] rounded-xl p-3">Seu navegador não fala em voz alta. Texto do áudio: <span className="text-white">“{view.audio}”</span></p>
-              )}
-              {answered && <p className="text-xs text-gray-400 mt-3">Áudio: <span className="text-white italic">“{view.audio}”</span></p>}
-            </div>
-          )}
-
-          <h3 className="text-lg md:text-xl font-black text-white leading-snug mb-5">{view.q}</h3>
-
-          <div className="grid gap-2.5">
-            {view.options.map((o, i) => (
-              <button key={i} onClick={() => onAnswer(i)} disabled={answered || busy || picked !== null || view.removed?.includes(i)}
-                className={`w-full text-left px-4 py-3.5 rounded-2xl border-2 font-bold text-sm md:text-base transition-all duration-200 flex items-center gap-3 ${optionStyle(i)}`}>
-                <span className="w-7 h-7 rounded-lg bg-black/20 flex items-center justify-center text-xs font-black shrink-0">{'ABCD'[i]}</span>
-                <span className="flex-1">{o}</span>
-                {picked === i && !answered && <Loader2 className="w-4 h-4 animate-spin" />}
-              </button>
-            ))}
-          </div>
-
-          {/* Ajudas */}
-          {!answered && (
-            <div className="flex gap-2 mt-4">
-              <button onClick={() => onHelp('fifty')} disabled={!helps.fifty || busy || picked !== null || (view.removed || []).length > 0}
-                className="flex-1 py-2.5 rounded-xl bg-[#222222] border border-white/10 text-xs font-black uppercase tracking-widest text-gray-300 flex items-center justify-center gap-2 disabled:opacity-30 enabled:hover:border-[#f7931e]/50">
-                <Scissors className="w-4 h-4 text-[#f7931e]" /> 50/50 {helps.fifty ? '' : '(usado)'}
-              </button>
-              <button onClick={() => onHelp('skip')} disabled={!helps.skip || busy || picked !== null}
-                className="flex-1 py-2.5 rounded-xl bg-[#222222] border border-white/10 text-xs font-black uppercase tracking-widest text-gray-300 flex items-center justify-center gap-2 disabled:opacity-30 enabled:hover:border-[#f7931e]/50">
-                <SkipForward className="w-4 h-4 text-[#f7931e]" /> Trocar {helps.skip ? '' : '(usado)'}
-              </button>
-            </div>
-          )}
-        </div>
+    <>
+      {/* Categoria + tempo */}
+      <div className="v2-duelo__pergunta-topo">
+        <span className="v2-duelo__cat" style={{ background: meta.color, color: meta.tinta }}>
+          <FreedomIcon nome={meta.icone} tamanho={22} />{meta.label}
+        </span>
+        {!answered ? (
+          <>
+            <div className="v2-duelo__tempo" role="timer" aria-label={`${Math.ceil(left / 1000)} segundos restantes`}><i className={pct < 25 ? 'acabando' : ''} style={{ width: `${pct}%` }} /></div>
+            <span className="v2-duelo__segundos" aria-hidden="true">{Math.ceil(left / 1000)}s</span>
+          </>
+        ) : <span style={{ flex: 1 }} />}
+      </div>
+      <div className="v2-duelo__info-linha">
+        {isCrown
+          ? <><FreedomIcon nome="coroa" tamanho={18} /><b style={{ color: 'var(--texto)' }}>Pergunta da coroa</b></>
+          : <>Medidor da coroa<span className="v2-duelo__medidor-mini" aria-label={`${meter} de ${METER_MAX}`}>{Array.from({ length: METER_MAX }).map((_, i) => <i key={i} className={i < meter ? 'cheio' : ''} />)}</span></>}
       </div>
 
-      {/* Feedback com o Fred */}
-      {feedback && result && (
-        <div className="mt-4 bg-[#2a2a2a] rounded-[2rem] border border-white/5 p-5 animate-pop">
-          <div className="flex items-start gap-4">
-            <FredAvatar expression={result.ok ? (feedback.event === 'crown' ? 'surpreso' : 'feliz') : 'motivado'} className="w-20 h-20 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className={`text-lg font-black ${result.ok ? 'text-green-400' : 'text-red-400'}`}>
-                {feedback.event === 'crown' ? 'Coroa conquistada! 👑' :
-                  result.ok ? (feedback.event === 'meter_full' ? 'Medidor cheio!' : 'Acertou!') :
-                  feedback.timedOut || result.choice === -1 ? 'O tempo acabou!' : 'Não foi dessa vez.'}
-              </p>
-              {result.explain && <p className="text-gray-300 text-sm mt-1 leading-relaxed">{result.explain}</p>}
-              {!reported && result.qid && (
-                <div className="flex flex-wrap items-center gap-2 mt-3">
-                  <span className="text-[10px] text-gray-600 font-bold uppercase tracking-widest flex items-center gap-1"><Flag className="w-3 h-3" /> Problema?</span>
-                  {['Gabarito errado', 'Duas corretas', 'Texto confuso'].map(r => (
-                    <button key={r} onClick={() => report(r)} className="text-[10px] font-black text-gray-500 hover:text-white px-2 py-1 rounded-lg bg-[#222222] border border-white/5">{r}</button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <button onClick={onContinue} className="w-full mt-5 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-[#e08215] transition-all shadow-xl shadow-[#f7931e]/20">
-            {nextLabel}
+      {view.passage && <div className="v2-duelo__texto">{view.passage}</div>}
+      {view.audio && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {canSpeak ? (
+            <button type="button" onClick={speak} disabled={plays >= 2 || answered} className={`v2-duelo__audio${plays === 0 && !answered ? ' duel-pulse' : ''}`} style={{ borderColor: meta.color }}>
+              <Headphones size={20} /> {plays === 0 ? 'Ouvir o áudio' : plays === 1 ? 'Ouvir de novo (última vez)' : 'Áudio ouvido 2 vezes'}
+            </button>
+          ) : (
+            <p className="v2-duelo__texto" style={{ margin: 0 }}>Seu navegador não fala em voz alta. Texto do áudio: “{view.audio}”</p>
+          )}
+          {answered && <p className="v2-suave" style={{ margin: 0, fontSize: 14 }}>Áudio: <i style={{ color: 'var(--texto)' }}>“{view.audio}”</i></p>}
+        </div>
+      )}
+
+      <h1 className="v2-ex__enunciado">{view.q}</h1>
+
+      <ul className="v2-ex__opcoes">
+        {view.options.map((o, i) => {
+          const removida = view.removed?.includes(i);
+          return (
+            <li key={i}>
+              <button type="button" onClick={() => onAnswer(i)} disabled={answered || busy || picked !== null || removida}
+                className={`v2-ex__opcao${estado(i)}`}
+                style={!answered && picked === i ? { borderColor: 'var(--laranja)' } : removida ? { textDecoration: 'line-through' } : undefined}>
+                <span className="v2-ex__radio" aria-hidden="true">
+                  {answered && i === result!.correctIndex ? <Check size={16} strokeWidth={3.5} /> : answered && i === result!.choice ? <X size={16} strokeWidth={3.5} /> : !answered && picked === i ? <span className="v2-girando" style={{ width: 14, height: 14, borderWidth: 2 }} /> : null}
+                </span>
+                <span style={{ flex: 1 }}>{o}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {!answered && (
+        <div className="v2-duelo__ajudas">
+          <button type="button" className="v2-duelo__ajuda" onClick={() => onHelp('fifty')} disabled={!helps.fifty || busy || picked !== null || (view.removed || []).length > 0}>
+            <Scissors size={18} /> 50/50{helps.fifty ? '' : ' (usado)'}
+          </button>
+          <button type="button" className="v2-duelo__ajuda" onClick={() => onHelp('skip')} disabled={!helps.skip || busy || picked !== null}>
+            <SkipForward size={18} /> Trocar{helps.skip ? '' : ' (usado)'}
           </button>
         </div>
       )}
-    </div>
+
+      {/* Retorno com o Fred */}
+      {feedback && result && (
+        <section className="v2-duelo__retorno" aria-live="polite">
+          <div className="v2-duelo__retorno-topo">
+            <Fred pose={pose} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h2 className={result.ok ? 'certo' : 'errado'}>{titulo}</h2>
+              {result.explain && <p>{result.explain}</p>}
+            </div>
+          </div>
+          {result.qid && !reported && (
+            verMotivos ? (
+              <div className="v2-duelo__motivos" aria-label="O que estava errado na pergunta?">
+                {['Gabarito errado', 'Duas corretas', 'Texto confuso'].map(r => <button key={r} type="button" onClick={() => report(r)}>{r}</button>)}
+              </div>
+            ) : (
+              <button type="button" className="v2-duelo__link" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => setVerMotivos(true)}><Flag size={16} />Avisar erro na pergunta</button>
+            )
+          )}
+        </section>
+      )}
+
+      {feedback && (
+        <div className="v2-duelo__rodape">
+          <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" onClick={onContinue}>{nextLabel}</button>
+        </div>
+      )}
+    </>
   );
 };
 
 const InviteCard: React.FC<{ duel: Duel; me: string; busy: boolean; onRespond: (a: boolean) => void; onCancel: () => void }> = ({ duel, me, busy, onRespond, onCancel }) => {
   const creator = duel.info[duel.players[0]];
+  const invited = duel.info[duel.players[1]];
   const iAmInvited = duel.players[1] === me;
   return (
-    <div className="bg-[#2a2a2a] rounded-[2rem] p-8 text-center border border-white/5 shadow-xl">
-      <Swords className="w-14 h-14 text-[#f7931e] mx-auto mb-4" />
+    <section className="v2-duelo__cartao-centro">
+      <PlayerAvatar photo={(iAmInvited ? creator : invited)?.photo} name={(iAmInvited ? creator : invited)?.username || '?'} size={64} />
       {iAmInvited ? (
         <>
-          <h3 className="text-2xl font-black text-white mb-2">{creator?.username} te desafiou!</h3>
-          <p className="text-gray-400 text-sm mb-2">Duelo da Roleta · 6 coroas · cada um joga na sua hora.</p>
-          {duel.stake > 0
-            ? <p className="text-[#f7931e] font-black text-sm mb-6 flex items-center justify-center gap-2"><Coins className="w-4 h-4" /> Aposta: {fr(duel.stake)} de cada um (quem vencer leva {fr(duel.stake * 2)})</p>
-            : <p className="text-gray-500 text-xs mb-6">Sem aposta.</p>}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button onClick={() => onRespond(true)} disabled={busy} className="flex-1 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] transition-all disabled:opacity-50">
-              {busy ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Aceitar ⚔️'}
+          <h2>{creator?.username} te desafiou para um Duelo da Roleta</h2>
+          <p>6 coroas, cada um joga na sua hora, e {creator?.username} começa girando. {duel.stake > 0 ? `Aposta de ${fr(duel.stake)} de cada um: quem vencer leva ${fr(duel.stake * 2)}.` : 'Sem aposta.'}</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', marginTop: 8 }}>
+            <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 52 }} onClick={() => onRespond(true)} disabled={busy}>
+              {busy ? <span className="v2-girando v2-girando--escuro" /> : 'Aceitar o duelo'}
             </button>
-            <button onClick={() => onRespond(false)} disabled={busy} className="flex-1 py-4 bg-[#333333] text-gray-300 rounded-2xl font-black uppercase tracking-widest">Agora não</button>
+            <button type="button" className="v2-botao v2-botao--largo" style={{ height: 52 }} onClick={() => onRespond(false)} disabled={busy}>Agora não</button>
           </div>
-          <p className="text-[10px] text-gray-600 mt-4 uppercase tracking-widest">Expira em {timeLeftLabel(duel.expiresAt)}</p>
+          <p style={{ fontSize: 13 }}>O convite expira em {timeLeftLabel(duel.expiresAt)}.</p>
         </>
       ) : (
         <>
-          <h3 className="text-2xl font-black text-white mb-2">Convite enviado!</h3>
-          <p className="text-gray-400 text-sm mb-6">Assim que {duel.info[duel.players[1]]?.username} aceitar, você começa girando. Expira em {timeLeftLabel(duel.expiresAt)}.</p>
-          <button onClick={onCancel} className="px-6 py-3 bg-[#333333] text-gray-300 rounded-2xl font-black uppercase text-xs tracking-widest">Cancelar convite</button>
+          <h2>Convite enviado</h2>
+          <p>Assim que {invited?.username} aceitar, você começa girando. O convite expira em {timeLeftLabel(duel.expiresAt)}.</p>
+          <button type="button" className="v2-botao" style={{ marginTop: 6 }} onClick={onCancel}>Cancelar o convite</button>
         </>
       )}
-    </div>
+    </section>
   );
 };
 
-const WaitingCard: React.FC<{ duel: Duel; opp: string; oppName: string; me: string }> = ({ duel, oppName, me }) => {
+const WaitingCard: React.FC<{ duel: Duel; oppName: string; me: string }> = ({ duel, oppName, me }) => {
   const last = duel.lastResult && duel.lastResult.uid === me ? duel.lastResult : null;
   return (
-    <div className="bg-[#2a2a2a] rounded-[2rem] p-8 text-center border border-white/5 shadow-xl">
-      <div className="text-5xl mb-3 duel-bounce">⏳</div>
-      <h3 className="text-xl font-black text-white mb-1">Vez de {oppName}</h3>
-      <p className="text-gray-400 text-sm">Pode sair tranquilo: te esperamos aqui. Prazo da jogada: {timeLeftLabel(duel.turnDeadline)}.</p>
+    <section className="v2-duelo__cartao-centro">
+      <Fred pose="torcendo" className="v2-duelo__fred" />
+      <h2>Vez de {oppName}</h2>
+      <p>Pode sair tranquilo: avisamos quando for a sua vez. Prazo da jogada: {timeLeftLabel(duel.turnDeadline)}.</p>
       {last && last.explain && (
-        <div className="mt-6 text-left bg-[#222222] rounded-2xl p-4 border border-white/5 flex gap-3">
-          <FredAvatar variant="face" className="w-10 h-10 rounded-full shrink-0" />
-          <div>
-            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Sua última pergunta</p>
-            <p className="text-gray-300 text-sm">{last.explain}</p>
-          </div>
+        <div style={{ width: '100%', marginTop: 8, padding: 14, borderRadius: 14, background: 'var(--superficie-2)', textAlign: 'left' }}>
+          <b style={{ display: 'block', fontSize: 13, color: 'var(--texto-suave)', marginBottom: 4 }}>Sua última pergunta</b>
+          <span style={{ fontSize: 14, lineHeight: 1.5 }}>{last.explain}</span>
         </div>
       )}
-    </div>
+    </section>
   );
 };
 
@@ -672,70 +675,67 @@ const FinishCard: React.FC<{ duel: Duel; me: string; opp: string; onBack: () => 
     duel.endReason === 'turns' ? `Fim das ${MAX_TURNS} rodadas: ${duel.winner === null ? 'empate em coroas e acertos' : 'decidido por coroas e acertos'}.` :
     duel.endReason === 'forfeit' ? (result === 'win' ? `${oppName} desistiu.` : 'Você desistiu.') :
     (result === 'win' ? `${oppName} não jogou a tempo (W.O.).` : 'O prazo da sua jogada acabou (W.O.).');
-
   const stats = CATEGORIES.map(c => ({ c, v: duel.catStats[me]?.[c] })).filter(x => x.v && x.v.t > 0);
 
   return (
-    <div className="text-center animate-pop">
-      <FredAvatar expression={result === 'win' ? 'surpreso' : result === 'draw' ? 'feliz' : 'motivado'} className="w-32 h-32 mx-auto" />
-      <h2 className={`text-4xl font-black uppercase tracking-tighter mt-2 ${result === 'win' ? 'text-[#f7931e]' : result === 'draw' ? 'text-white' : 'text-gray-300'}`}>
-        {result === 'win' ? 'Vitória!' : result === 'draw' ? 'Empate!' : 'Derrota'}
-      </h2>
-      <p className="text-gray-400 text-sm mt-1 mb-6">{reason}</p>
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="v2-duelo__cartao-centro" style={{ background: 'transparent', padding: '0 0 4px' }}>
+        <Fred pose={result === 'win' ? 'idolo' : result === 'draw' ? 'joinha' : 'forca'} className="v2-duelo__fred" />
+        <h2 style={{ fontSize: 32, color: result === 'win' ? 'var(--laranja)' : 'var(--texto)' }}>{result === 'win' ? 'Vitória!' : result === 'draw' ? 'Empate' : 'Derrota'}</h2>
+        <p>{reason}</p>
+      </div>
 
       {rw && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-          <Reward icon={<Zap className="w-4 h-4" />} label="XP" value={`+${rw.xp}`} />
-          <Reward icon={<Coins className="w-4 h-4" />} label="Prêmio" value={`+${fr(rw.fr)}`} />
-          <Reward icon={<Trophy className="w-4 h-4" />} label="Troféus" value={`${rw.trophies >= 0 ? '+' : ''}${rw.trophies}`} highlight={rw.trophies > 0} />
-          <Reward icon={<Coins className="w-4 h-4" />} label={duel.stake > 0 ? 'Pote' : 'Aposta'} value={duel.stake > 0 ? (rw.pot > 0 ? `+${fr(rw.pot)}` : `−${fr(duel.stake)}`) : '—'} highlight={rw.pot > 0} />
+        <div className="v2-duelo__premios">
+          <Premio icone="raio" rotulo="XP" valor={`+${rw.xp}`} />
+          <Premio icone="moeda" rotulo="Prêmio" valor={`+${fr(rw.fr)}`} />
+          <Premio icone="trofeu" rotulo="Troféus" valor={`${rw.trophies >= 0 ? '+' : ''}${rw.trophies}`} destaque={rw.trophies > 0} />
+          <Premio icone="moeda" rotulo={duel.stake > 0 ? 'Pote' : 'Aposta'} valor={duel.stake > 0 ? (rw.pot > 0 ? `+${fr(rw.pot)}` : `−${fr(duel.stake)}`) : 'Sem aposta'} destaque={rw.pot > 0} />
         </div>
       )}
-      {rw?.capped && <p className="text-[11px] text-gray-500 -mt-3 mb-5">Você bateu o teto diário de prêmios dos duelos — amanhã ele zera. Troféus e pote continuam valendo.</p>}
+      {rw?.capped && <p className="v2-suave" style={{ margin: 0, fontSize: 13, textAlign: 'center' }}>{rw.tetoDia ? 'Você atingiu o máximo de 1.000 XP de hoje, então esta partida não somou todo o XP e as Freedom Coins. Troféus e pote continuam valendo.' : 'Você bateu o teto diário de prêmios dos duelos; amanhã ele zera. Troféus e pote continuam valendo.'}</p>}
 
       {stats.length > 0 && (
-        <div className="bg-[#2a2a2a] rounded-[2rem] p-5 border border-white/5 text-left mb-6">
-          <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3">Seus acertos neste duelo</p>
-          <div className="space-y-2">
+        <section className="v2-cartao" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Seus acertos neste duelo</h2>
+          <div className="v2-duelo__barras">
             {stats.map(({ c, v }) => (
-              <div key={c} className="flex items-center gap-3">
-                <CatDot cat={c} size={22} />
-                <span className="text-xs font-black text-white w-24">{CAT_META[c].label}</span>
-                <div className="flex-1 h-2 bg-[#333333] rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(v!.c / v!.t) * 100}%`, background: CAT_META[c].color }} /></div>
-                <span className="text-xs font-black text-gray-400 tabular-nums w-10 text-right">{v!.c}/{v!.t}</span>
+              <div key={c} className="v2-duelo__barra">
+                <span className="v2-duelo__barra-nome"><CatDot cat={c} size={24} />{CAT_META[c].label}</span>
+                <span className="v2-duelo__barra-trilho"><i style={{ width: `${(v!.c / v!.t) * 100}%`, background: CAT_META[c].color }} /></span>
+                <span className="v2-duelo__barra-valor">{v!.c}/{v!.t}</span>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <button onClick={onRematch} className="flex-1 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#e08215] transition-all shadow-xl shadow-[#f7931e]/20">
-          <RotateCcw className="w-5 h-5" /> Revanche
-        </button>
-        <button onClick={onBack} className="flex-1 py-4 bg-[#333333] text-white rounded-2xl font-black uppercase tracking-widest">Voltar aos desafios</button>
+      <div className="v2-duelo__rodape">
+        <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" onClick={onRematch}><RotateCcw size={20} /> Revanche</button>
+        <button type="button" className="v2-botao v2-botao--largo" style={{ height: 50 }} onClick={onBack}>Voltar para os duelos</button>
       </div>
-    </div>
+    </section>
   );
 };
 
-const Reward: React.FC<{ icon: React.ReactNode; label: string; value: string; highlight?: boolean }> = ({ icon, label, value, highlight }) => (
-  <div className={`p-3 rounded-2xl border ${highlight ? 'bg-[#f7931e]/10 border-[#f7931e]/30' : 'bg-[#2a2a2a] border-white/5'}`}>
-    <div className="flex items-center justify-center gap-1 text-[#f7931e] mb-1">{icon}<span className="text-[9px] font-black uppercase tracking-widest text-gray-500">{label}</span></div>
-    <p className="text-lg font-black text-white tabular-nums">{value}</p>
+const Premio: React.FC<{ icone: 'raio' | 'moeda' | 'trofeu'; rotulo: string; valor: string; destaque?: boolean }> = ({ icone, rotulo, valor, destaque }) => (
+  <div className={`v2-duelo__premio${destaque ? ' v2-duelo__premio--destaque' : ''}`}>
+    <FreedomIcon nome={icone} tamanho={28} />
+    <strong>{valor}</strong>
+    <span>{rotulo}</span>
   </div>
 );
 
-// Chuva de emojis (vitória / coroa). Só CSS, sem biblioteca.
+// Chuva de ícones da Freedom (vitória / coroa). Só CSS, sem biblioteca.
 const Confetti: React.FC = () => {
   const bits = useMemo(() => Array.from({ length: 36 }).map((_, i) => ({
     left: Math.random() * 100, delay: Math.random() * 0.8, dur: 1.8 + Math.random() * 1.4,
-    e: ['👑', '⭐', '🎉', '✨', '🧡'][i % 5], size: 16 + Math.random() * 18,
+    e: (['coroa', 'estrela', 'moeda', 'chama', 'raio'] as const)[i % 5], size: 20 + Math.random() * 18,
   })), []);
   return (
-    <div className="fixed inset-0 pointer-events-none z-[650] overflow-hidden">
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 650, overflow: 'hidden' }}>
       {bits.map((b, i) => (
-        <span key={i} className="absolute duel-fall" style={{ left: `${b.left}%`, top: -40, fontSize: b.size, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s` }}>{b.e}</span>
+        <span key={i} className="duel-fall" style={{ position: 'absolute', left: `${b.left}%`, top: -40, animationDelay: `${b.delay}s`, animationDuration: `${b.dur}s` }}><FreedomIcon nome={b.e} tamanho={Math.round(b.size)} /></span>
       ))}
     </div>
   );
@@ -744,17 +744,15 @@ const Confetti: React.FC = () => {
 // Animações usadas só nesta tela.
 export const DuelStyles: React.FC = () => (
   <style>{`
-    @keyframes duelSpin { to { transform: rotate(360deg); } }
     @keyframes duelFall { to { transform: translateY(110vh) rotate(540deg); opacity: .2; } }
     .duel-fall { animation-name: duelFall; animation-timing-function: linear; animation-fill-mode: forwards; }
     @keyframes duelShake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
     .duel-shake { animation: duelShake .45s ease; }
     @keyframes duelBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-    .duel-bounce { animation: duelBounce 1.4s ease-in-out infinite; }
+    .duel-bounce { display: inline-block; animation: duelBounce 1.4s ease-in-out infinite; }
     @keyframes duelPulse { 0%,100%{box-shadow:0 0 0 0 rgba(247,147,30,.5)} 50%{box-shadow:0 0 0 10px rgba(247,147,30,0)} }
     .duel-pulse { animation: duelPulse 1.4s ease-in-out infinite; }
-    @keyframes duelSplash { 0%{transform:scale(.3) rotate(-8deg);opacity:0} 60%{transform:scale(1.1) rotate(2deg);opacity:1} 100%{transform:scale(1) rotate(0)} }
-    .duel-splash { animation: duelSplash .45s cubic-bezier(.2,1.4,.4,1) forwards; }
+    @media (prefers-reduced-motion: reduce) { .duel-fall, .duel-shake, .duel-bounce, .duel-pulse { animation: none; } }
   `}</style>
 );
 

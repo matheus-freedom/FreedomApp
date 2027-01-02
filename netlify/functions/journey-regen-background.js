@@ -29,7 +29,8 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { verifyScoped, signBankId } = require("./lib/journey-sign");
 const { resolvePosition, LEVELS } = require("./lib/journey-core");
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
+let BASE_DO_PEDIDO = null; // endereço deste pedido: o endereço de teste chama as próprias background functions (lib/site-url.js)
 const { BANCO } = require("./lib/contextos");
 const { buildRequest, generate, MODEL } = require("./journey-content")._internals;
 
@@ -54,7 +55,7 @@ const initFirebase = () => {
 // Mesmo disparo da journey-content (aguardado: a Lambda congela
 // quando o handler responde).
 const triggerAudio = async (bankId) => {
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   if (!base) return;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 5000);
@@ -70,6 +71,7 @@ const triggerAudio = async (bankId) => {
 };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   if (event.httpMethod !== "POST") return { statusCode: 405, body: "Method not allowed" };
   if (!process.env.GEMINI_API_KEY || !process.env.FIREBASE_PROJECT_ID) return { statusCode: 500, body: "config" };
 

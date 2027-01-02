@@ -5,10 +5,9 @@ import {
 } from '../types';
 import { api } from '../services/api';
 import { generatePlacementVariation, triggerPlacementGeneration, evaluateWritingPlacement } from '../services/geminiService';
-import {
-  Loader2, Brain, BookOpen, Volume2, PenTool, Home, HelpCircle,
-  Sparkles, Send,
-} from 'lucide-react';
+import { Check, X, HelpCircle, Send, Headphones } from 'lucide-react';
+import Topo from '../v2/Topo';
+import { HABILIDADE_NIVEL } from '../v2/habilidades';
 
 interface PlacementSkillTestScreenProps {
   user: UserSession;
@@ -17,15 +16,18 @@ interface PlacementSkillTestScreenProps {
   onComplete: (result: { level: Level; score: number; resumeFromLevel: Level }) => void;
 }
 
-const SKILL_META: Record<PlacementSkill, { label: string; icon: React.ReactNode }> = {
-  [PlacementSkill.Grammar]:   { label: 'Gramática', icon: <Brain className="w-3 h-3" /> },
-  [PlacementSkill.Reading]:   { label: 'Leitura',   icon: <BookOpen className="w-3 h-3" /> },
-  [PlacementSkill.Writing]:   { label: 'Escrita',   icon: <PenTool className="w-3 h-3" /> },
-  [PlacementSkill.Listening]: { label: 'Audição',   icon: <Volume2 className="w-3 h-3" /> },
-};
-
 // Mínimo de palavras exigido na redação do nivelamento de escrita.
 const WRITING_MIN_WORDS = 40;
+
+// Tela de espera com o Fred, igual à de "gerando exercício".
+const Espera: React.FC<{ titulo: string; texto: string; pose?: string }> = ({ titulo, texto, pose = 'professor' }) => (
+  <div className="v2 v2-gerando" role="status" aria-live="polite">
+    <img src={`/fred/fred-${pose}.webp`} alt="" className="v2-gerando__fred" />
+    <h3 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>{titulo}</h3>
+    <p className="v2-suave" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.5, maxWidth: 320 }}>{texto}</p>
+    <span className="v2-gerando__barra" aria-hidden="true"><span /></span>
+  </div>
+);
 
 type Phase =
   | 'loading' | 'testing' | 'transition' | 'done' | 'error'
@@ -128,7 +130,7 @@ const PlacementSkillTestScreen: React.FC<PlacementSkillTestScreenProps> = ({ use
   const getQuestionsForLevel = (idx: number): PlacementQuestion[] => {
     if (!bankEntry) return [];
     const level = PLACEMENT_LEVEL_ORDER[idx];
-    return bankEntry.questions.filter(q => q.level === level).slice(0, QUESTIONS_PER_LEVEL);
+    return (bankEntry.questions || []).filter(q => q.level === level).slice(0, QUESTIONS_PER_LEVEL);
   };
 
   const currentLevelQuestions = getQuestionsForLevel(levelIdx);
@@ -221,206 +223,156 @@ const PlacementSkillTestScreen: React.FC<PlacementSkillTestScreenProps> = ({ use
     }
   };
 
-  const meta = SKILL_META[skill];
+  const meta = HABILIDADE_NIVEL[skill];
 
-  // ── Renders ────────────────────────────────────────────────────
+  // ── Renders (visual da v2; a lógica acima é a mesma de antes) ──
 
   if (phase === 'loading') {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
-        <Loader2 className="w-16 h-16 text-[#f7931e] animate-spin" />
-        <h2 className="text-2xl font-black text-white uppercase tracking-tighter">Preparando {meta.label}</h2>
-        <p className="text-gray-400 max-w-sm">{loadingMsg}</p>
-      </div>
-    );
+    return <Espera titulo={`Preparando sua prova de ${meta.nome.toLowerCase()}`} texto={loadingMsg} />;
+  }
+
+  if (phase === 'done' || phase === 'writing_evaluating') {
+    return phase === 'writing_evaluating'
+      ? <Espera titulo="Avaliando sua redação" texto="O Fred está lendo seu texto com atenção. Leva alguns segundos." />
+      : <Espera titulo="Salvando seu resultado" texto="Só um instante." />;
   }
 
   if (phase === 'error') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
-        <h2 className="text-2xl font-black text-white uppercase tracking-tighter">Ops!</h2>
-        <p className="text-gray-400 max-w-sm">{errorMsg}</p>
-        <button onClick={onHome} className="px-8 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest">
-          Voltar
-        </button>
+      <div className="v2 v2-ex">
+        <div className="v2-nivel-res">
+          <img src="/fred/fred-ops.webp" alt="" className="v2-nivel-res__fred" />
+          <h1 className="v2-nivel-res__titulo">Não consegui abrir a prova</h1>
+          <p className="v2-nivel-res__desc">{errorMsg}</p>
+          <div className="v2-nivel-res__acoes">
+            <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" onClick={onHome}>Voltar ao nivelamento</button>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (phase === 'transition') {
+    const proximo = PLACEMENT_LEVEL_ORDER[levelIdx + 1];
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6 animate-fade-in">
-        <div className="inline-block p-4 bg-[#f7931e]/10 border border-[#f7931e]/40 rounded-full">
-          <Sparkles className="w-12 h-12 text-[#f7931e]" />
+      <div className="v2 v2-ex" role="status" aria-live="polite">
+        <div className="v2-nivel-res">
+          <img src="/fred/fred-vibrando.webp" alt="" className="v2-nivel-res__fred" />
+          <p className="v2-nivel-res__rotulo">{meta.nome}</p>
+          <h1 className="v2-nivel-res__titulo">Nível {currentLevel} concluído!</h1>
+          <p className="v2-nivel-res__desc">Você acertou pelo menos 8 de 10.{proximo ? ` Agora vem o ${proximo}.` : ''}</p>
+          <ol className="v2-nivel-res__escada" aria-hidden="true">
+            {PLACEMENT_LEVEL_ORDER.map((l, i) => <li key={l} className={i <= levelIdx ? 'v2-feito' : i === levelIdx + 1 ? 'v2-aqui' : ''}>{l}</li>)}
+          </ol>
         </div>
-        <h2 className="text-3xl font-black text-white uppercase tracking-tighter">Nível {currentLevel} concluído!</h2>
-        <p className="text-gray-400 max-w-sm">Você passou. Subindo a dificuldade...</p>
       </div>
     );
   }
 
-  if (phase === 'done' || phase === 'writing_evaluating') {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6">
-        <Loader2 className="w-12 h-12 text-[#f7931e] animate-spin" />
-        <p className="text-gray-400">
-          {phase === 'writing_evaluating' ? 'Avaliando sua redação...' : 'Salvando seu resultado...'}
-        </p>
-      </div>
-    );
-  }
-
-  // ── Writing: tela de redação ───────────────────────────────────
+  // ── Escrita: redação ───────────────────────────────────────────
   if (phase === 'writing_input' && bankEntry) {
     const canSubmit = wordCount >= WRITING_MIN_WORDS;
     return (
-      <div className="w-full max-w-4xl mx-auto p-4 md:p-6 pb-32 animate-fade-in">
-        <div className="w-full flex justify-between items-end border-b border-[#333333] pb-6 mb-8">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-[#f7931e] font-black uppercase text-[10px] tracking-widest">
-              {meta.icon} {meta.label}
-            </div>
-            <h2 className="text-3xl font-black text-white uppercase tracking-tighter">Sua Redação</h2>
+      <div className="v2 v2-ex v2-escrita">
+        <Topo titulo="Sua redação" sub="Nivelamento de escrita" onVoltar={onHome} icone="fechar" rotuloVoltar="Sair da prova" />
+        <div className="v2-escrita__grade" style={{ marginTop: 0 }}>
+          <section className="v2-cartao" style={{ padding: 16 }} aria-label="Tema da redação">
+            {bankEntry.writingPromptPT && <p style={{ margin: 0, fontSize: 18, fontWeight: 800, lineHeight: 1.4 }}>{bankEntry.writingPromptPT}</p>}
+            {bankEntry.writingPrompt && <p lang="en" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.5, color: 'var(--texto-suave)', fontStyle: 'italic' }}>{bankEntry.writingPrompt}</p>}
+            <p style={{ margin: '14px 0 0', fontSize: 14, lineHeight: 1.5, color: 'var(--texto-medio)', fontWeight: 600 }}>
+              Escreva em inglês, com pelo menos {WRITING_MIN_WORDS} palavras. Quanto mais completo o texto, mais precisa fica a avaliação.
+            </p>
+          </section>
+          <div>
+            <label htmlFor="nivel-redacao" className="v2-visualmente-oculto">Seu texto, em inglês</label>
+            <textarea
+              id="nivel-redacao"
+              lang="en"
+              value={essayText}
+              onChange={(e) => setEssayText(e.target.value)}
+              placeholder="Write your text here, in English..."
+              className="v2-escrita__caixa"
+            />
+            <p aria-live="polite" style={{ margin: '8px 4px 0', textAlign: 'right', fontSize: 14, fontWeight: 800, color: canSubmit ? 'var(--verde)' : 'var(--texto-suave)' }}>
+              {wordCount} {wordCount === 1 ? 'palavra' : 'palavras'}{!canSubmit && ` de ${WRITING_MIN_WORDS}`}
+            </p>
           </div>
-          <button onClick={onHome} className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#333333] text-gray-400 hover:text-white font-black uppercase text-[10px] tracking-widest transition-all shrink-0">
-            <Home className="w-4 h-4" /> Sair
-          </button>
         </div>
-
-        {/* Enunciado (português + inglês) */}
-        <div className="bg-[#2a2a2a] rounded-3xl p-6 border border-white/5 mb-6 space-y-3">
-          {bankEntry.writingPromptPT && (
-            <p className="text-white font-bold text-lg leading-relaxed">{bankEntry.writingPromptPT}</p>
-          )}
-          {bankEntry.writingPrompt && (
-            <p className="text-gray-500 text-sm italic leading-relaxed">{bankEntry.writingPrompt}</p>
-          )}
-          <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest">
-            Escreva em INGLÊS • mínimo de {WRITING_MIN_WORDS} palavras • quanto mais completo e rico o texto, melhor a avaliação
-          </p>
-        </div>
-
-        {/* Área de texto */}
-        <textarea
-          value={essayText}
-          onChange={(e) => setEssayText(e.target.value)}
-          placeholder="Write your text here, in English..."
-          className="w-full min-h-[280px] bg-[#222222] border border-white/10 focus:border-[#f7931e]/50 rounded-3xl p-6 text-white text-lg font-medium leading-relaxed outline-none transition-all resize-y"
-        />
-
-        {/* Contador + enviar */}
-        <div className="flex items-center justify-between mt-4">
-          <span className={`text-[11px] font-black uppercase tracking-widest ${canSubmit ? 'text-green-400' : 'text-gray-500'}`}>
-            {wordCount} {wordCount === 1 ? 'palavra' : 'palavras'} {!canSubmit && `(mínimo ${WRITING_MIN_WORDS})`}
-          </span>
-          <button
-            onClick={handleSubmitEssay}
-            disabled={!canSubmit}
-            className={`flex items-center gap-3 px-8 py-4 rounded-2xl font-black uppercase tracking-widest text-sm transition-all ${
-              canSubmit
-                ? 'bg-[#f7931e] text-[#222222] hover:bg-[#ffa733]'
-                : 'bg-[#333333] text-gray-600 cursor-not-allowed'
-            }`}
-          >
-            <Send className="w-5 h-5" /> Enviar para avaliação
+        <div className="v2-escrita__rodape">
+          <button type="button" onClick={handleSubmitEssay} disabled={!canSubmit} className="v2-botao v2-botao--principal v2-botao--largo">
+            <Send size={18} /> Enviar para avaliação
           </button>
         </div>
       </div>
     );
   }
 
-  // ── Múltipla escolha (grammar / reading / listening) ───────────
+  // ── Múltipla escolha (gramática, leitura e listening) ──────────
+  const total = currentLevelQuestions.length || 1;
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 md:p-6 pb-32 animate-fade-in flex flex-col items-center">
-      <div className="w-full flex justify-between items-end border-b border-[#333333] pb-6 mb-8">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-[#f7931e] font-black uppercase text-[10px] tracking-widest">
-            {meta.icon} {meta.label} • Nível {currentLevel}
-          </div>
-          <h2 className="text-3xl font-black text-white uppercase tracking-tighter">
-            Questão {qInLevel + 1} de {currentLevelQuestions.length}
-          </h2>
+    <div className="v2 v2-ex">
+      <header className="v2-ex__topo">
+        <button type="button" className="v2-redondo" aria-label="Sair da prova" onClick={onHome}><X size={20} /></button>
+        <div className="v2-ex__progresso" role="progressbar" aria-label="Progresso no nível" aria-valuemin={0} aria-valuemax={total} aria-valuenow={qInLevel + (answered ? 1 : 0)}>
+          <span style={{ width: `${((qInLevel + (answered ? 1 : 0)) / total) * 100}%` }} />
         </div>
-        <button
-          onClick={onHome}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#333333] text-gray-400 hover:text-white font-black uppercase text-[10px] tracking-widest transition-all shrink-0"
-        >
-          <Home className="w-4 h-4" /> Sair
-        </button>
-      </div>
+        <span className="v2-ex__conta">{qInLevel + 1}/{total}</span>
+      </header>
 
-      <div className="w-full h-1.5 bg-[#333333] rounded-full overflow-hidden mb-8">
-        <div
-          className="h-full bg-[#f7931e] shadow-[0_0_8px_rgba(247,147,30,0.4)] transition-all duration-500"
-          style={{ width: `${(qInLevel / (currentLevelQuestions.length || 1)) * 100}%` }}
-        />
-      </div>
+      <p className="v2-ex__rotulo">{meta.nome} · nível {currentLevel}</p>
 
-      {/* LISTENING: player do áudio do nível (compartilhado pelas questões) */}
-      {skill === PlacementSkill.Listening && (
-        <div className="w-full bg-[#2a2a2a] rounded-3xl p-6 border border-white/5 mb-8">
-          <div className="flex items-center gap-2 text-[#f7931e] font-black uppercase text-[10px] tracking-widest mb-4">
-            <Volume2 className="w-3.5 h-3.5" /> Ouça o áudio do nível {currentLevel} e responda as questões
-          </div>
-          {currentLevelAudioUrl ? (
-            <audio controls src={currentLevelAudioUrl} className="w-full" preload="auto">
-              Seu navegador não suporta a reprodução de áudio.
-            </audio>
-          ) : (
-            <p className="text-red-400 text-sm font-bold">
-              O áudio deste nível não está disponível. Saia e tente novamente — se persistir, avise a escola.
-            </p>
-          )}
-        </div>
-      )}
+      <div className="v2-ex__grade">
+        {skill === PlacementSkill.Listening && (
+          <section className="v2-cartao v2-ex__audio" aria-label="Áudio do nível">
+            <span className="v2-ex__audio-titulo"><Headphones size={20} /> Ouça o áudio do nível {currentLevel} e responda</span>
+            {currentLevelAudioUrl ? (
+              <audio controls src={currentLevelAudioUrl} preload="auto">Seu navegador não toca este áudio.</audio>
+            ) : (
+              <p className="v2-aviso">O áudio deste nível não carregou. Saia e tente de novo; se continuar, avise a escola.</p>
+            )}
+          </section>
+        )}
 
-      {/* READING: texto-base do nível */}
-      {skill === PlacementSkill.Reading && currentQuestion?.readingText && (
-        <div className="w-full bg-[#2a2a2a] rounded-3xl p-6 border border-white/5 mb-8 max-h-[300px] overflow-y-auto">
-          <div className="flex items-center gap-2 text-[#f7931e] font-black uppercase text-[10px] tracking-widest mb-4">
-            <BookOpen className="w-3.5 h-3.5" /> Leia o texto e responda
-          </div>
-          <p className="text-gray-200 text-base leading-relaxed whitespace-pre-line">{currentQuestion.readingText}</p>
-        </div>
-      )}
+        {skill === PlacementSkill.Reading && currentQuestion?.readingText && (
+          <section className="v2-cartao v2-ex__caixa-texto" aria-label="Texto">
+            <p className="v2-ex__texto" lang="en" style={{ margin: 0, whiteSpace: 'pre-line' }}>{currentQuestion.readingText}</p>
+          </section>
+        )}
 
-      {currentQuestion && (
-        <div className="w-full space-y-6">
-          <h3 className="text-2xl md:text-3xl font-black text-white leading-tight">{currentQuestion.question}</h3>
-          {currentQuestion.questionPT && skill !== PlacementSkill.Grammar && (
-            <p className="text-sm text-gray-500 italic font-medium">{currentQuestion.questionPT}</p>
-          )}
+        {currentQuestion && (
+          <div className="v2-ex__pergunta">
+            <div>
+              <h2 className="v2-ex__enunciado" lang="en">{currentQuestion.question}</h2>
+              {currentQuestion.questionPT && skill !== PlacementSkill.Grammar && (
+                <p className="v2-ex__traducao">{currentQuestion.questionPT}</p>
+              )}
+            </div>
 
-          <div className="grid grid-cols-1 gap-3">
-            {currentQuestion.options.map((opt, i) => (
-              <button
-                key={i}
-                onClick={() => handleAnswer(i)}
-                disabled={answered}
-                className={`w-full p-6 rounded-3xl border-2 text-left font-bold text-lg transition-all ${
-                  selectedOption === i
-                    ? (i === currentQuestion.correctAnswerIndex ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-red-500/20 border-red-500 text-red-400')
-                    : (answered && i === currentQuestion.correctAnswerIndex && selectedOption !== -1 ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-[#333333] border-transparent text-gray-300 hover:border-white/10')
-                }`}
-              >
-                {opt}
-              </button>
-            ))}
+            <ul className="v2-ex__opcoes">
+              {currentQuestion.options.map((opt, i) => {
+                const certa = i === currentQuestion.correctAnswerIndex;
+                const marcada = selectedOption === i;
+                const estado = !answered ? '' : marcada ? (certa ? ' v2-ex__opcao--certa' : ' v2-ex__opcao--errada') : (certa && selectedOption !== -1 ? ' v2-ex__opcao--certa' : ' v2-ex__opcao--apagada');
+                return (
+                  <li key={i}>
+                    <button type="button" className={`v2-ex__opcao${estado}`} onClick={() => handleAnswer(i)} disabled={answered} lang="en">
+                      <span className="v2-ex__radio" aria-hidden="true">
+                        {answered && (marcada || (certa && selectedOption !== -1)) ? (certa ? <Check size={16} strokeWidth={3} /> : <X size={16} strokeWidth={3} />) : null}
+                      </span>
+                      <span>{opt}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
 
-            <button
-              onClick={() => handleAnswer('unknown')}
-              disabled={answered}
-              className={`w-full mt-4 p-6 rounded-3xl border-4 font-black text-lg uppercase tracking-widest transition-all flex items-center justify-center gap-4 ${
-                selectedOption === -1
-                  ? 'bg-red-500 text-white border-red-400'
-                  : 'bg-[#333333] border-transparent text-gray-500 hover:border-gray-600'
-              }`}
-            >
-              <HelpCircle className="w-6 h-6" /> Não sei a resposta
+            <button type="button" onClick={() => handleAnswer('unknown')} disabled={answered}
+              className={`v2-ex__naosei${selectedOption === -1 ? ' v2-ex__naosei--marcado' : ''}`}>
+              <HelpCircle size={18} /> Não sei a resposta
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

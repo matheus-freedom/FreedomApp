@@ -8,6 +8,8 @@
 // batem — se alguém mudar um e esquecer o outro, o teste acusa.
 // ============================================================
 
+import type { IconeFreedom } from './v2/FreedomIcon';
+
 export type DuelCategory = 'grammar' | 'vocabulary' | 'reading' | 'listening' | 'travel' | 'everyday';
 export type WheelSlot = DuelCategory | 'crown';
 
@@ -30,14 +32,19 @@ export const LEAGUES = [
 
 // Cada categoria tem cor própria (como os personagens do
 // Perguntados): o aluno reconhece a categoria pela cor antes de ler.
-export const CAT_META: Record<WheelSlot, { label: string; short: string; color: string; emoji: string }> = {
-  grammar: { label: 'Gramática', short: 'Grammar', color: '#3b82f6', emoji: '🧩' },
-  vocabulary: { label: 'Vocabulário', short: 'Vocab', color: '#22c55e', emoji: '📚' },
-  reading: { label: 'Leitura', short: 'Reading', color: '#a855f7', emoji: '📖' },
-  listening: { label: 'Listening', short: 'Listening', color: '#ec4899', emoji: '🎧' },
-  travel: { label: 'Viagem', short: 'Travel', color: '#eab308', emoji: '✈️' },
-  everyday: { label: 'Dia a dia', short: 'Everyday', color: '#ef4444', emoji: '💬' },
-  crown: { label: 'Coroa', short: 'Coroa', color: '#f7931e', emoji: '👑' },
+// Cores da v2 (prancha Duelo-Roleta aprovada em 28/12): cada categoria
+// tem a cor de fundo (`color`) e a cor do texto que vai em cima dela
+// (`tinta`), escolhida para ter contraste. `curto` é o nome escrito na
+// fatia da roleta. `icone` é o ícone voxel da Freedom (public/icones);
+// o `emoji` fica só como reserva para telas antigas.
+export const CAT_META: Record<WheelSlot, { label: string; short: string; curto: string; color: string; tinta: string; emoji: string; icone: IconeFreedom }> = {
+  grammar: { label: 'Gramática', short: 'Grammar', curto: 'Gramática', color: '#3D5A80', tinta: '#F5EFE8', emoji: '🧩', icone: 'gramatica' },
+  vocabulary: { label: 'Vocabulário', short: 'Vocab', curto: 'Vocab.', color: '#3DB39B', tinta: '#12322B', emoji: '📚', icone: 'flashcards' },
+  reading: { label: 'Leitura', short: 'Reading', curto: 'Leitura', color: '#8E6CB8', tinta: '#F5EFE8', emoji: '📖', icone: 'livro' },
+  listening: { label: 'Listening', short: 'Listening', curto: 'Listening', color: '#E5566B', tinta: '#F5EFE8', emoji: '🎧', icone: 'fone' },
+  travel: { label: 'Viagem', short: 'Travel', curto: 'Viagem', color: '#F2C14E', tinta: '#3A2A06', emoji: '✈️', icone: 'aviao' },
+  everyday: { label: 'Dia a dia', short: 'Everyday', curto: 'Dia a dia', color: '#B4573C', tinta: '#F5EFE8', emoji: '💬', icone: 'balao' },
+  crown: { label: 'Coroa', short: 'Coroa', curto: 'Coroa', color: '#F7931E', tinta: '#1B1714', emoji: '👑', icone: 'coroa' },
 };
 
 export const LEVEL_OPTIONS = [

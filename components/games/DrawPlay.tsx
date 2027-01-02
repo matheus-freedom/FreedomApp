@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Eraser, Flag, Pencil, Send, Trash2, Undo2, Check } from 'lucide-react';
+import { Eraser, Flag, Pencil, Send, Trash2, Undo2, Check, LogIn, LogOut } from 'lucide-react';
 import { showToast } from '../Toast';
 import { DrawWord, GameRoom, REACTIONS, gamesApi, toLocal } from '../../services/gamesApi';
 import { Stroke, subscribeStrokes, writeStroke } from '../../services/gamesRealtime';
 import { gameAudio } from '../../services/gameAudio';
 import { Avatar, GZ, TimerRing, useNow } from './theme';
+import FreedomIcon from '../../v2/FreedomIcon';
 
 // ════════════════════════════════════════════════════════════════
 // DRAW IT! — durante a partida
@@ -152,7 +153,7 @@ const DrawPlay: React.FC<Props> = ({ room, uid, accept }) => {
             <span key={f.id} className="absolute bottom-6 text-4xl gz-rise pointer-events-none" style={{ left: `${f.left}%` }} aria-hidden>{f.e}</span>
           ))}
           {room.phase === 'choose' && isDrawer && choices && (
-            <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: 'rgba(250,250,248,.95)' }}>
+            <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: 'rgba(27,23,20,.94)' }}>
               <div className="w-full max-w-lg space-y-3">
                 <p className="text-center text-lg font-semibold">Qual você quer desenhar?</p>
                 {choices.map((c, i) => (
@@ -166,7 +167,7 @@ const DrawPlay: React.FC<Props> = ({ room, uid, accept }) => {
             </div>
           )}
           {room.phase === 'choose' && !isDrawer && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[22px] gap-3" style={{ background: 'rgba(250,250,248,.88)' }}>
+            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[22px] gap-3" style={{ background: 'rgba(27,23,20,.9)' }}>
               {drawer && <Avatar photo={drawer.photo} name={drawer.username || drawer.name} size={72} ring={GZ.cyan} />}
               <p className="text-lg font-semibold gz-float">{drawer?.username} vai desenhar…</p>
             </div>
@@ -196,7 +197,7 @@ const DrawPlay: React.FC<Props> = ({ room, uid, accept }) => {
                 background: g.res === 'ok' ? GZ.lime : g.res === 'close' ? '#ffc93c' : GZ.grapeDeep,
                 color: g.res === 'ok' || g.res === 'close' ? GZ.ink : GZ.muted,
               }}>
-                {g.res === 'close' ? `${g.text} — quase! 🔥` : g.res === 'ok' ? `${g.text} ✓` : g.res === 'wait' ? `${g.text}…` : <s>{g.text}</s>}
+                {g.res === 'close' ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{g.text}, quase! <FreedomIcon nome="chama" tamanho={14} /></span> : g.res === 'ok' ? `${g.text} ✓` : g.res === 'wait' ? `${g.text}…` : <s>{g.text}</s>}
               </span>
             ))}
           </div>
@@ -239,9 +240,9 @@ const DrawPlay: React.FC<Props> = ({ room, uid, accept }) => {
           <ul className="space-y-1.5 text-sm max-h-48 overflow-y-auto gz-scroll" aria-live="polite">
             {[...(room.feed || [])].reverse().slice(0, 10).map((f) => (
               <li key={`${f.t}${f.uid}${f.k}`} style={{ color: f.k === 'guess' ? GZ.green : GZ.muted }}>
-                {f.k === 'guess' && <>✅ <b>{f.name}</b> acertou!</>}
-                {f.k === 'join' && <>👋 {f.name} entrou</>}
-                {f.k === 'leave' && <>🚪 {f.name} saiu</>}
+                {f.k === 'guess' && <><Check className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden /> <b>{f.name}</b> acertou!</>}
+                {f.k === 'join' && <><LogIn className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden /> {f.name} entrou</>}
+                {f.k === 'leave' && <><LogOut className="w-3.5 h-3.5 inline -mt-0.5" aria-hidden /> {f.name} saiu</>}
                 {f.k === 'react' && <>{REACTIONS[f.x || 0]} {f.name}</>}
               </li>
             ))}
@@ -262,7 +263,7 @@ const WordMask: React.FC<{ mask: (string | null)[] }> = ({ mask }) => (
 );
 
 const REASONS: Record<string, string> = {
-  all: 'Todo mundo acertou! 🎉',
+  all: 'Todo mundo acertou!',
   time: 'O tempo acabou.',
   drawer_left: 'Quem desenhava saiu da sala.',
   reported: 'O desenho foi removido por denúncia.',
@@ -274,7 +275,7 @@ const TurnEnd: React.FC<{ room: GameRoom }> = ({ room }) => {
   const list = Object.entries(r.guessed || {}) as [string, { order: number; pts: number }][];
   list.sort((a, b) => a[1].order - b[1].order);
   return (
-    <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: r.reason === 'reported' ? GZ.grape : 'rgba(250,250,248,.95)' }}>
+    <div className="absolute inset-0 flex items-center justify-center p-4 rounded-[22px]" style={{ background: r.reason === 'reported' ? GZ.grape : 'rgba(27,23,20,.94)' }}>
       <div className="text-center gz-pop max-w-md w-full">
         <p style={{ color: GZ.muted }}>{REASONS[r.reason] || ''}</p>
         {r.word && (

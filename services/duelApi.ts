@@ -23,7 +23,7 @@ export interface DuelResult {
   uid: string; n: number; ok: boolean; choice: number; correctIndex: number | null;
   explain: string | null; cat: DuelCategory; kind: 'normal' | 'crown'; qid: string | null; at: number;
 }
-export interface DuelReward { result: 'win' | 'loss' | 'draw'; xp: number; fr: number; pot: number; trophies: number; capped: boolean; trophiesTotal: number }
+export interface DuelReward { result: 'win' | 'loss' | 'draw'; xp: number; fr: number; pot: number; trophies: number; capped: boolean; tetoDia?: boolean; trophiesTotal: number }
 export interface Duel {
   id: string; mode: 'roleta';
   status: 'invited' | 'active' | 'finished' | 'declined' | 'expired' | 'cancelled';

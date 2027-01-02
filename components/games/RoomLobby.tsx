@@ -4,6 +4,7 @@ import { showToast } from '../Toast';
 import { GameRoom, QuizCat, gamesApi, toLocal } from '../../services/gamesApi';
 import { duelApi, DuelSearchPlayer } from '../../services/duelApi';
 import { CAT_META } from '../../duelConfig';
+import FreedomIcon from '../../v2/FreedomIcon';
 import { gameAudio } from '../../services/gameAudio';
 import { Avatar, GZ, LEVELS, useNow } from './theme';
 
@@ -132,7 +133,7 @@ const RoomLobby: React.FC<Props> = ({ room, uid, onLeave, accept }) => {
                 {QUIZ_CATS.map((c) => {
                   const on = (room.settings.cats || []).includes(c);
                   const nextCats = on ? (room.settings.cats || []).filter((x) => x !== c) : [...(room.settings.cats || []), c];
-                  return <Pill key={c} on={on} disabled={!isHost || (on && nextCats.length === 0)} onClick={() => change({ settings: { cats: nextCats } })}>{CAT_META[c].emoji} {CAT_META[c].label}</Pill>;
+                  return <Pill key={c} on={on} disabled={!isHost || (on && nextCats.length === 0)} onClick={() => change({ settings: { cats: nextCats } })}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><FreedomIcon nome={CAT_META[c].icone} tamanho={18} />{CAT_META[c].label}</span></Pill>;
                 })}
               </Setting>
             </>

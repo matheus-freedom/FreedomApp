@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ShieldAlert, Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, Loader2, AlertTriangle, Gift } from 'lucide-react';
+import { Search, BarChart2, Users, HeartPulse, KeyRound, Trophy, GraduationCap, RefreshCw, AlertTriangle, Gift, Coins, Instagram, BookA } from 'lucide-react';
+import Topo from '../v2/Topo';
 import { UserSession, StudyPlan } from '../types';
 import { api } from '../services/api';
 import { ASession, AHistory, AUser, PeriodKey, PERIOD_LABEL, periodRange, buildOverview, buildStudentRows, buildEngagement, fmtAgo } from '../services/analytics';
@@ -11,6 +12,10 @@ import AccessTab from './admin/AccessTab';
 import ChallengeTab from './admin/ChallengeTab';
 import FredAdminSection from './FredAdminSection';
 import ChristmasTab from './admin/ChristmasTab';
+import CoinsTab from './admin/CoinsTab';
+import InstagramTab from './admin/InstagramTab';
+import VocabTab from './admin/VocabTab';
+import { instaApi } from '../services/instaApi';
 
 // ════════════════════════════════════════════════════════════════
 // PAINEL ADMINISTRATIVO
@@ -29,7 +34,7 @@ import ChristmasTab from './admin/ChristmasTab';
 
 interface AdminPanelProps { onBack: () => void }
 
-type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'christmas' | 'challenge' | 'fred';
+type Tab = 'overview' | 'students' | 'engagement' | 'access' | 'instagram' | 'coins' | 'christmas' | 'challenge' | 'fred' | 'vocab';
 const LOAD_DAYS = 180;
 const isStudent = (u: UserSession) => !u.isAdmin && u.username.toLowerCase() !== 'admin';
 
@@ -47,6 +52,9 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
+  // Prints do card do Instagram esperando aprovação (selo na aba).
+  const [instaPendentes, setInstaPendentes] = useState(0);
+  useEffect(() => { instaApi.adminLista('pending').then(r => setInstaPendentes(r.posts.length)).catch(() => {}); }, []);
 
   const load = useCallback(async (silent = false) => {
     silent ? setRefreshing(true) : setLoading(true);
@@ -90,57 +98,48 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
     { key: 'students', label: 'Alunos', icon: <Users className="w-4 h-4" /> },
     { key: 'engagement', label: 'Engajamento', icon: <HeartPulse className="w-4 h-4" /> },
     { key: 'access', label: 'Acessos', icon: <KeyRound className="w-4 h-4" />, badge: pendingCount },
-    { key: 'christmas', label: '🎄 Christmas', icon: <Gift className="w-4 h-4" /> },
+    { key: 'instagram', label: 'Instagram', icon: <Instagram className="w-4 h-4" />, badge: instaPendentes },
+    { key: 'coins', label: 'Moedas e prêmios', icon: <Coins className="w-4 h-4" /> },
+    { key: 'christmas', label: 'Christmas', icon: <Gift className="w-4 h-4" /> },
     { key: 'challenge', label: 'Desafio (Páscoa)', icon: <Trophy className="w-4 h-4" /> },
     { key: 'fred', label: 'Fred explica', icon: <GraduationCap className="w-4 h-4" /> },
+    { key: 'vocab', label: 'Vocabulário', icon: <BookA className="w-4 h-4" /> },
   ];
 
   return (
-    <div className="min-h-screen bg-[#222222] p-4 md:p-6 animate-fade-in pb-32">
+    <div className="v2 v2-admin" style={{ minHeight: '100vh', padding: '22px 20px 120px', color: 'var(--texto)' }}>
       <div className="max-w-7xl mx-auto space-y-6">
 
-        {/* Cabeçalho */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <button onClick={onBack} className="p-3 bg-[#333333] rounded-2xl border border-white/5 hover:border-[#f7931e]/50 text-gray-400 hover:text-white transition-all" title="Voltar ao app">
-              <ArrowLeft className="w-6 h-6" />
-            </button>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-3">
-                <ShieldAlert className="w-7 h-7 text-[#f7931e]" /> Painel Administrativo
-              </h1>
-              <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px] flex items-center gap-2">
-                {users.length} alunos · dados de {fmtAgo(loadedAt)}
-                <button onClick={() => load(true)} disabled={refreshing} className="inline-flex items-center gap-1 text-[#f7931e] hover:underline disabled:opacity-50">
-                  <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} /> atualizar
-                </button>
-              </p>
-            </div>
-          </div>
-          <div className="flex-1 lg:max-w-sm relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-            <input type="text" placeholder="Buscar aluno por nome, e-mail ou @usuário..." value={search}
-              onChange={(e) => { setSearch(e.target.value); if (e.target.value) { setTab('students'); setSelectedId(null); } }}
-              className="w-full bg-[#2a2a2a] border border-white/5 rounded-2xl py-3.5 pl-12 pr-4 text-white text-sm outline-none focus:border-[#f7931e]/50 transition-all" />
+        {/* Topo: voltar, título, atualizar e busca */}
+        <div className="v2-admin__topo">
+          <Topo
+            titulo="Painel da escola"
+            sub={<>{users.length} alunos · dados de {fmtAgo(loadedAt)} · <button type="button" onClick={() => load(true)} disabled={refreshing} className="v2-link" style={{ fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 4 }}><RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} /> atualizar</button></>}
+            onVoltar={onBack}
+            rotuloVoltar="Voltar ao app"
+            className="v2-admin__titulo"
+          />
+          <div className="v2-busca" style={{ flex: '1 1 280px', maxWidth: 420, marginLeft: 'auto' }}>
+            <Search size={18} aria-hidden="true" />
+            <input type="search" className="v2-campo" placeholder="Buscar aluno por nome, e-mail ou @" value={search} aria-label="Buscar aluno"
+              onChange={(e) => { setSearch(e.target.value); if (e.target.value) { setTab('students'); setSelectedId(null); } }} />
           </div>
         </div>
 
         {/* Abas + período */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-white/10 pb-4">
-          <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="v2-admin__abas" role="tablist" aria-label="Seções do painel">
             {tabs.map(t => (
-              <button key={t.key} onClick={() => { setTab(t.key); setSelectedId(null); }}
-                className={`px-4 py-2.5 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all flex items-center gap-2 whitespace-nowrap ${tab === t.key ? 'bg-[#f7931e] text-[#222222]' : 'bg-[#333333] text-gray-400 hover:text-white'}`}>
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="v2-admin__aba" onClick={() => { setTab(t.key); setSelectedId(null); }}>
                 {t.icon} {t.label}
-                {!!t.badge && <span className="min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">{t.badge}</span>}
+                {!!t.badge && <span className="v2-admin__selo">{t.badge}</span>}
               </button>
             ))}
           </div>
           {tab === 'overview' && (
-            <div className="flex gap-1 bg-[#2a2a2a] border border-white/5 rounded-xl p-1 self-start">
+            <div className="v2-seg" role="radiogroup" aria-label="Período" style={{ alignSelf: 'flex-start' }}>
               {(Object.keys(PERIOD_LABEL) as PeriodKey[]).map(p => (
-                <button key={p} onClick={() => setPeriod(p)}
-                  className={`px-3.5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${period === p ? 'bg-white text-[#222222]' : 'text-gray-400 hover:text-white'}`}>
+                <button key={p} type="button" role="radio" aria-checked={period === p} className="v2-seg__item" onClick={() => setPeriod(p)} style={{ height: 34, padding: '0 14px', fontSize: 14 }}>
                   {PERIOD_LABEL[p]}
                 </button>
               ))}
@@ -156,7 +155,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
         )}
 
         {loading ? (
-          <div className="py-32 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto text-[#f7931e]" /><p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-4">Carregando dados dos alunos...</p></div>
+          <div className="v2-carregando" role="status" style={{ flexDirection: 'column', alignItems: 'center', gap: 14, padding: '100px 0' }}><span className="v2-girando" style={{ width: 34, height: 34 }} /><p className="v2-suave" style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>Carregando os dados dos alunos</p></div>
         ) : tab === 'overview' ? (
           <OverviewTab data={overview} period={period} totalStudents={users.length} />
         ) : tab === 'students' ? (
@@ -167,10 +166,16 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onBack }) => {
           <EngagementTab data={engagement} rows={rows} onSelect={openStudent} />
         ) : tab === 'access' ? (
           <AccessTab users={users} onChanged={() => load(true)} onSelect={openStudent} />
+        ) : tab === 'instagram' ? (
+          <InstagramTab onPendentes={setInstaPendentes} />
+        ) : tab === 'coins' ? (
+          <CoinsTab />
         ) : tab === 'christmas' ? (
           <ChristmasTab />
         ) : tab === 'challenge' ? (
           <ChallengeTab users={users} plans={plans} onSelect={openStudent} />
+        ) : tab === 'vocab' ? (
+          <VocabTab />
         ) : (
           <FredAdminSection />
         )}

@@ -21,7 +21,8 @@
 // máximo desta funcionalidade é fixo e pequeno.
 // ============================================================
 
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
+let BASE_DO_PEDIDO = null; // endereço deste pedido: o endereço de teste chama as próprias background functions (lib/site-url.js)
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -31,7 +32,8 @@ const { signScoped } = require("./lib/journey-sign");
 const { deepShuffleQuestions } = require("./lib/shuffle");
 
 // Mesmo teto diário de XP do award-activity: a aula entra na conta.
-const DAILY_XP_LIMIT = 800;
+// Teto diário geral (1.000 XP e FR$ 10, somando exercícios, aulas, Duelo e Games): lib/daily-cap.js
+const { capDaily } = require("./lib/daily-cap");
 // Quantas gerações fracassadas antes de desistir de um tema (e avisar
 // o aluno para reportar). Evita looping de tentativas pagas.
 const MAX_ATTEMPTS = 3;
@@ -77,7 +79,7 @@ const reply = (headers, statusCode, body) => ({ statusCode, headers, body: JSON.
 // nunca era chamada. Como uma background function responde 202 na
 // hora (o trabalho continua depois), esperar custa ~100-300 ms.
 const triggerGeneration = async (id, force = false) => {
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   if (!base) { console.error("fred-explains: sem URL base para disparar a geração"); return false; }
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 5000);
@@ -189,17 +191,17 @@ const handleComplete = async (db, uid, entry, body, headers) => {
     };
     if (result.passed && !alreadyCompleted) next.completedAt = now;
 
-    let xpGained = 0, totalXp = null;
+    let xpGained = 0, totalXp = null, dailyCapped = false;
     // XP só na PRIMEIRA aprovação — refazer serve para revisar, não
     // para acumular pontos com o mesmo tema.
     if (result.passed && !alreadyCompleted) {
       const user = userSnap.data();
       const g = user.gamification || {};
       const d = new Date();
-      const today = d.toISOString().split("T")[0];
-      if (g.lastXpGainDate !== today) { g.dailyXpEarned = 0; g.lastXpGainDate = today; }
-      const remaining = Math.max(0, DAILY_XP_LIMIT - (g.dailyXpEarned || 0));
-      xpGained = Math.min(LESSON_XP, remaining);
+      // A aula rende só XP (sem moedas); entra no mesmo teto do dia.
+      const cap = capDaily(g, LESSON_XP, 0, d);
+      xpGained = cap.xp;
+      dailyCapped = cap.capped;
 
       const wk = weekKeyOf(now), mk = monthKeyOf(now), yk = getYearKey(d);
       if (g.lastWeekKey && g.lastWeekKey !== wk) { g.weeklyXp = 0; g.weeklyActivities = 0; }
@@ -207,7 +209,6 @@ const handleComplete = async (db, uid, entry, body, headers) => {
       if (g.lastYearKey && g.lastYearKey !== yk) { g.yearlyXp = 0; }
 
       g.xp = (g.xp || 0) + xpGained;
-      g.dailyXpEarned = (g.dailyXpEarned || 0) + xpGained;
       g.weeklyXp = (g.weeklyXp || 0) + xpGained;
       g.monthlyXp = (g.monthlyXp || 0) + xpGained;
       g.yearlyXp = (g.yearlyXp || 0) + xpGained;
@@ -220,7 +221,7 @@ const handleComplete = async (db, uid, entry, body, headers) => {
 
     lessons[entry.id] = next;
     tx.set(progRef, { lessons, updatedAt: now }, { merge: true });
-    return { xpGained, totalXp, alreadyCompleted, progress: next };
+    return { xpGained, totalXp, alreadyCompleted, progress: next, dailyCapped };
   });
 
   // Registro no histórico para o XP contar no ranking semanal/mensal
@@ -279,6 +280,7 @@ const handleRegenerate = async (db, uid, entry, headers) => {
 };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   const headers = buildHeaders(event.headers.origin || "");
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers, body: "" };
   if (event.httpMethod !== "POST") return reply(headers, 405, { error: "Método não permitido" });

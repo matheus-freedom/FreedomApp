@@ -1,16 +1,20 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Header from './components/Header';
-import SelectionScreen from './components/SelectionScreen';
 import QuizScreen from './components/QuizScreen';
 import WritingScreen from './components/WritingScreen';
 import ResultsScreen from './components/ResultsScreen';
 import LoginScreen from './components/LoginScreen';
 import AccessGateScreen from './components/AccessGateScreen';
-import AccessRequestsBanner from './components/AccessRequestsBanner';
 import AdminMessageModal from './components/AdminMessageModal';
 import StudyPlanSetup from './components/StudyPlanSetup';
 import DashboardScreen from './components/DashboardScreen';
 import GuideSelectionScreen from './components/GuideSelectionScreen';
+import VisitanteScreen from './v2/VisitanteScreen';
+import NovaPatente from './v2/NovaPatente';
+import { MetaConcluida, MetaCumprida, PacoteExtra, TetoAtingido } from './v2/LimiteDoDia';
+import CardDoDia from './v2/CardDoDia';
+import { INSTA_META, INSTA_CHEIO, INSTA_ARROBA } from './services/instaApi';
+import { PATENTES } from './v2/patentes';
 import GuideChat from './components/GuideChat';
 import PlacementTestScreen from './components/PlacementTestScreen';
 import PlacementHubScreen from './components/PlacementHubScreen';
@@ -20,11 +24,12 @@ import MyActivitiesScreen from './components/MyActivitiesScreen';
 import ProfileScreen from './components/ProfileScreen';
 import AdminPanel from './components/AdminPanel';
 import GamesScreen from './components/GamesScreen';
+import { CartaoConvite, responderConviteLiga } from './components/challenges/LeagueSection';
+import { Folha } from './components/challenges/ui';
 import GameInviteBanner from './components/GameInviteBanner';
 import { duelApi, duelsNeedingMe } from './services/duelApi';
 import ChatScreen from './components/ChatScreen';
 import RankingHistoryScreen from './components/RankingHistoryScreen';
-import JourneyScreen from './components/JourneyScreen';
 import GapFillScreen from './components/GapFillScreen';
 import FredExplainsScreen from './components/FredExplainsScreen';
 import FredLessonScreen from './components/FredLessonScreen';
@@ -40,12 +45,24 @@ import { AppState, Level, Theme, VoiceGender, VoiceAccent, StudyPlan, ActivityRe
 import { JourneyId, JourneyKind, JourneyNode, KIND_META, SEASONS, NextJourneyTarget, buildSeasonNodes, getNextJourneyTarget, seasonsSkippedByPlacement } from './journeys';
 import { generateQuizContent } from './services/geminiService';
 import { api } from './services/api';
-import { Loader2, Star, Sword, PartyPopper, Sparkles, AlertTriangle, Zap, Coins } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { ToastHost, showToast } from './components/Toast';
-import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance } from './dailyLimit';
+import { DAILY_LIMIT, EXTRA_DAILY_COST, getDailyUsage, getDailyAllowance, isDailyXpCapReached, todayKey } from './dailyLimit';
 import { listenForActivity, msSinceLastActivity, pingActivity } from './services/activity';
-import { saveDraft, loadDraft, updateDraftProgress, clearDraft, DraftScreen } from './services/activityDraft';
+import { saveDraft, loadDraft, updateDraftProgress, clearDraft, pauseDraft, resumeDraft, draftHasProgress, DraftScreen, ActivityDraft } from './services/activityDraft';
+import SairExercicio from './v2/SairExercicio';
 import { tracker } from './services/tracker';
+import HomeScreen from './v2/HomeScreen';
+import TabBar, { V2Tab } from './v2/TabBar';
+import { definirAlunoContexto } from './services/contextos';
+import SideNav from './v2/SideNav';
+import PracticeScreen from './v2/PracticeScreen';
+import JourneyMap from './v2/JourneyMap';
+import ProfileHub from './v2/ProfileHub';
+import MinhasAulasScreen from './v2/MinhasAulasScreen';
+import VocabLessonScreen from './v2/vocab/VocabLessonScreen';
+import { VocabEntry, vocabDoStep } from './vocab';
+import { useBackButton } from './v2/useBackButton';
 
 // Quantas versões diferentes de cada tópico o banco acumula antes de
 // passar a reaproveitar em vez de gerar. Mais versões = menos repetição
@@ -78,9 +95,15 @@ const withAccessType = (user: UserSession): UserSession => {
   return { ...user, accessType: stored === AccessType.CHALLENGE_ONLY ? AccessType.CHALLENGE_ONLY : AccessType.FULL };
 };
 
+// Tela inicial de cada conta. Na v2 o aluno cai no Início novo
+// ('home'). A conta "Não sou aluno" (só desafios) continua na tela
+// antiga, que já trata o que ela pode e não pode ver.
+const homeOf = (user: UserSession | null): AppState['status'] =>
+  user && user.accessType === AccessType.CHALLENGE_ONLY && !isAdminUser(user) ? 'selection' : 'home';
+
 const resolvePostLoginStatus = (user: UserSession): AppState['status'] => {
   if (!isApproved(user)) return 'access_gate';
-  return user.guide ? 'selection' : 'guide_selection';
+  return user.guide ? homeOf(user) : 'guide_selection';
 };
 
 // ── RETOMADA DE EXERCÍCIO ─────────────────────────────────────
@@ -92,9 +115,11 @@ const landingState = (user: UserSession): Partial<AppState> => {
   const status = resolvePostLoginStatus(user);
   if (status === 'access_gate') return { status };
   tracker.start(user);
-  if (status !== 'selection') return { status };
+  if (status !== 'selection' && status !== 'home') return { status };
   const draft = loadDraft(user.userId);
-  if (!draft) {
+  // Rascunho "pausado" (o aluno saiu pela folha Sair do exercício):
+  // não reabre sozinho; o Início mostra "Continuar o exercício".
+  if (!draft || draft.paused) {
     // Sem exercício pendente: havia uma AULA do Fred em andamento?
     // Reabre a aula (a tela restaura seção e respostas pelo rascunho
     // dela) e, se veio da Journey, mantém a origem para o botão
@@ -108,20 +133,36 @@ const landingState = (user: UserSession): Partial<AppState> => {
     return { status };
   }
   tracker.event('ex_resume');
+  return estadoDoRascunho(draft);
+};
+
+// Estado do App que reabre um exercício salvo no ponto em que parou.
+const estadoDoRascunho = (draft: ActivityDraft): Partial<AppState> => ({
+  status: draft.screen, level: draft.level, theme: draft.theme, subTopic: draft.subTopic,
+  content: draft.content, journeyContext: draft.journeyContext ?? null, christmasContext: draft.christmasContext ?? null,
+  score: draft.progress.score || 0, resumeProgress: draft.progress,
+});
+
+// Texto da folha "Sair do exercício?" e do cartão do Início.
+const resumoDoRascunho = (draft: ActivityDraft): { titulo: string; detalhe: string; pergunta: string } => {
+  const total = draft.content.gapItems?.length || draft.content.questions?.length || 0;
+  const i = Math.min((draft.progress.index || 0) + 1, Math.max(1, total));
+  const pergunta = draft.screen === 'writing' ? 'Seu texto' : total ? `Você está na ${draft.screen === 'gapfill' ? 'frase' : 'pergunta'} ${i} de ${total}` : 'Seu progresso';
+  const onde = draft.journeyContext ? 'Jornada · ' : '';
   return {
-    status: draft.screen, level: draft.level, theme: draft.theme, subTopic: draft.subTopic,
-    content: draft.content, journeyContext: draft.journeyContext ?? null, christmasContext: draft.christmasContext ?? null,
-    score: draft.progress.score || 0, resumeProgress: draft.progress,
+    titulo: `${String(draft.theme || 'Exercício')}${draft.level ? `, nível ${draft.level}` : ''}`,
+    detalhe: onde + (draft.screen === 'writing' ? 'Seu texto está guardado' : total ? `${draft.screen === 'gapfill' ? 'Frase' : 'Pergunta'} ${i} de ${total}` : 'Progresso guardado'),
+    pergunta,
   };
 };
 
-const TIER_THRESHOLDS = [
-  { tier: UserTier.Starter, min: 0, max: 5000 },
-  { tier: UserTier.Warrior, min: 5001, max: 15000 },
-  { tier: UserTier.Genius, min: 15001, max: 35000 },
-  { tier: UserTier.Pro, min: 35001, max: 60000 },
-  { tier: UserTier.Legend, min: 60001, max: Infinity },
-];
+// Limites das patentes: v2/patentes.ts (a tela Nova patente usa a mesma lista).
+const TIER_THRESHOLDS = PATENTES;
+
+// Exercícios concluídos num dia (Praticar e Jornada), contados pelo histórico.
+// Aulas, duelos, games e bônus não entram na meta.
+const contarExerciciosDoDia = (hist: ActivityRecord[] | null | undefined, dia: string) =>
+  (hist || []).filter(r => (r.type === 'quiz' || r.type === 'writing') && new Date(r.date).toISOString().slice(0, 10) === dia).length;
 
 const App: React.FC = () => {
   const [state, setState] = useState<AppState>({
@@ -138,10 +179,16 @@ const App: React.FC = () => {
   });
 
   const [showDailyLimitModal, setShowDailyLimitModal] = useState(false);
+  // Aviso "Máximo de XP do dia" (teto geral de 1.000 XP / FR$ 10).
+  const [avisoTeto, setAvisoTeto] = useState(false);
+  // Card do dia para o Instagram (abre por cima de tudo) e a folha da meta do dia (3º exercício).
+  const [cardAberto, setCardAberto] = useState(false);
+  const [metaAgora, setMetaAgora] = useState(false);
   // Modal do pacote extra de exercícios (+8 por FR$10) e trava da compra.
   const [showExtraModal, setShowExtraModal] = useState(false);
   const [buyingExtra, setBuyingExtra] = useState(false);
   const [pendingChallenge, setPendingChallenge] = useState<UserChallenge | null>(null);
+  const [respondendoLiga, setRespondendoLiga] = useState(false);
   // Quantos duelos esperam uma ação do aluno (convite ou "sua vez").
   // Convite de jogo aceito pelo aviso: código a entrar ao abrir Games.
   const [gameJoin, setGameJoin] = useState<string | null>(null);
@@ -290,15 +337,24 @@ const App: React.FC = () => {
       leaveFredDraft(state.user.userId);
       // Libera a trava ao voltar para a tela inicial
       isStartingRef.current = false;
-      setState(prev => ({ ...prev, status: 'selection', content: null, level: null, theme: null, subTopic: null, newTierReached: null, journeyContext: null, christmasContext: null, christmasLast: null, fredLesson: null, resumeProgress: null, errorAction: undefined }));
+      setState(prev => ({ ...prev, status: homeOf(prev.user), content: null, level: null, theme: null, subTopic: null, newTierReached: null, journeyContext: null, christmasContext: null, christmasLast: null, fredLesson: null, resumeProgress: null, errorAction: undefined }));
     }
   }, [state.user]);
 
   // ── Fred explica ──────────────────────────────────────────────
   // Abre o catálogo (opcionalmente já filtrado num nível) ou uma aula.
-  const openFredCatalog = useCallback((level?: Level | null) => {
-    setState(p => { if (p.user) leaveFredDraft(p.user.userId); return { ...p, status: 'fred_explains', fredLesson: null, fredInitialLevel: level ?? null, fredOrigin: null }; });
+  const openFredCatalog = useCallback((level?: Level | null, tab: 'gramatica' | 'vocabulario' = 'gramatica') => {
+    setState(p => { if (p.user) leaveFredDraft(p.user.userId); return { ...p, status: 'fred_explains', fredLesson: null, vocabLesson: null, fredInitialLevel: level ?? null, fredOrigin: null, fredTab: tab }; });
   }, []);
+  // Fred explica: vocabulário. Da Journey vem com a origem (o fim oferece
+  // o exercício do Step); do catálogo, sem origem.
+  const openVocabLesson = useCallback((entry: VocabEntry, origin: FredOrigin | null = null) => {
+    setState(p => ({ ...p, status: 'fred_vocab', vocabLesson: entry, fredOrigin: origin }));
+  }, []);
+  const openVocabForStep = useCallback((level: Level, theme: string, origin?: FredOrigin) => {
+    const entry = vocabDoStep(level, theme);
+    if (entry) openVocabLesson(entry, origin ?? null); else openFredCatalog(level, 'vocabulario');
+  }, [openVocabLesson, openFredCatalog]);
   // origin: de onde o aluno veio. Só a Journey preenche; abrir pelo
   // catálogo (ou "próximo tema") limpa, para a aula não continuar
   // oferecendo o exercício de um Step que não tem mais a ver com ela.
@@ -324,13 +380,19 @@ const App: React.FC = () => {
   // trilha (com o progresso recarregado), não o menu principal —
   // devolver o aluno ao início a cada exercício quebraria o ritmo
   // que a Journey existe para criar.
-  const handleExitActivity = useCallback(() => {
+  // guardar = true: saiu pela folha "Sair do exercício?" no meio do
+  // exercício; o progresso fica guardado por 24 h (rascunho pausado) e
+  // o Início oferece continuar. Sem guardar (fim do exercício, ou saiu
+  // antes de responder qualquer coisa), o rascunho é apagado.
+  const handleExitActivity = useCallback((guardar: boolean = false) => {
     isStartingRef.current = false;
     if (state.user) {
-      // Saiu pelo botão Início no MEIO do exercício: o rascunho perde
-      // o sentido (ele escolheu sair) e conta como abandono no painel.
-      if (state.status === 'quiz' || state.status === 'gapfill' || state.status === 'writing') tracker.event('ex_abandon');
-      clearDraft(state.user.userId);
+      // === true: quem passa a função direto num onClick manda o evento.
+      if (guardar === true) pauseDraft(state.user.userId);
+      else {
+        if (state.status === 'quiz' || state.status === 'gapfill' || state.status === 'writing') tracker.event('ex_abandon');
+        clearDraft(state.user.userId);
+      }
     }
     if (state.christmasContext) {
       setChristmasReload(n => n + 1);
@@ -343,6 +405,28 @@ const App: React.FC = () => {
       handleHome();
     }
   }, [state.journeyContext, state.christmasContext, state.user, state.status, handleHome]);
+
+  // ── Sair do exercício? / Continuar o exercício ───────────────
+  const [confirmarSaida, setConfirmarSaida] = useState(false);
+  // X ou voltar do celular no meio do exercício: com algo respondido,
+  // pergunta antes (folha Voltar-Exercicio do canvas); sem nada feito,
+  // sai direto.
+  const pedirSaida = useCallback(() => {
+    if (!state.user) return;
+    if (draftHasProgress(loadDraft(state.user.userId))) setConfirmarSaida(true);
+    else handleExitActivity();
+  }, [state.user, handleExitActivity]);
+  const sairGuardando = useCallback(() => { setConfirmarSaida(false); handleExitActivity(true); }, [handleExitActivity]);
+  const retomarRascunho = useCallback((): boolean => {
+    if (!state.user) return false;
+    const d = loadDraft(state.user.userId);
+    if (!d) return false;
+    resumeDraft(state.user.userId);
+    tracker.event('ex_resume');
+    isStartingRef.current = false;
+    setState(p => ({ ...p, ...estadoDoRascunho(d), newTierReached: null }));
+    return true;
+  }, [state.user]);
 
   // Devolve TRUE quando o exercício realmente começou a ser preparado e
   // FALSE quando o pedido foi ignorado (trava, limite diário, sem aluno).
@@ -435,6 +519,13 @@ const App: React.FC = () => {
   const handleStartJourney = async (journeyId: JourneyId, season: number, node: JourneyNode, kind: JourneyKind): Promise<boolean> => {
     if (!state.user) return false;
     if (isStartingRef.current) return false;
+    // Este mesmo exercício ficou pela metade? Reabre de onde parou, sem
+    // gastar outra vez a cota do dia nem pedir conteúdo novo.
+    const pendente = loadDraft(state.user.userId);
+    const jc = pendente?.journeyContext;
+    if (pendente && jc && jc.journeyId === journeyId && jc.season === season && jc.node === node.index && jc.kind === kind && draftHasProgress(pendente)) {
+      return retomarRascunho();
+    }
     isStartingRef.current = true;
 
     const today = new Date().toISOString().split('T')[0];
@@ -536,7 +627,7 @@ const App: React.FC = () => {
     // sem XP, histórico nem progresso.
     if (state.christmasContext?.preview) {
       clearDraft(state.user.userId);
-      setState(prev => ({ ...prev, status: 'results', score: finalScore, lastXpGained: 0, lastFrGained: 0, lastWasRepeat: false, christmasLast: null, resumeProgress: null }));
+      setState(prev => ({ ...prev, status: 'results', score: finalScore, lastXpGained: 0, lastFrGained: 0, lastWasRepeat: false, lastDailyCapped: false, christmasLast: null, resumeProgress: null }));
       return;
     }
     pendingFinishRef.current = { score: finalScore, total };
@@ -545,7 +636,7 @@ const App: React.FC = () => {
       // O servidor calcula o XP, aplica "só na 1ª vez" e o teto diário,
       // e grava histórico + gamificação. Repetir a mesma atividade
       // (Refazer ou pela aba Histórico) volta com xpGained = 0.
-      const { totalXp, xpGained, frGained, totalFr, isRepeat, journeyProgressSaved, christmas: christmasResult } = await api.completeActivity({
+      const { totalXp, xpGained, frGained, totalFr, isRepeat, dailyCapped, dailyXp, journeyProgressSaved, christmas: christmasResult } = await api.completeActivity({
         level: state.level!,
         theme: state.theme!,
         topic: state.subTopic!,
@@ -598,7 +689,10 @@ const App: React.FC = () => {
 
       const updatedHistory = await api.getHistory(state.user.userId);
       const today = new Date().toISOString().split('T')[0];
-      const newDailyXp = (state.user.gamification.lastXpGainDate === today ? state.user.gamification.dailyXpEarned : 0) + xpGained;
+      // Meta do dia: o 3º exercício concluído hoje libera o card do Instagram.
+      const feitosHojeDepois = contarExerciciosDoDia(updatedHistory, today);
+      setMetaAgora(!state.christmasContext && feitosHojeDepois === INSTA_META && contarExerciciosDoDia(state.activityHistory, today) < INSTA_META);
+      const newDailyXp = typeof dailyXp === 'number' ? dailyXp : (state.user.gamification.lastXpGainDate === today ? state.user.gamification.dailyXpEarned : 0) + xpGained;
 
       const updatedUser = {
         ...state.user,
@@ -614,7 +708,7 @@ const App: React.FC = () => {
       setState(prev => ({
         ...prev, status: leveledUp ? 'level_up' : 'results', score: finalScore, activityHistory: updatedHistory,
         user: updatedUser, lastXpGained: xpGained, lastFrGained: frGained, newTierReached: leveledUp ? newTier : null,
-        lastWasRepeat: isRepeat, resumeProgress: null, christmasLast: christmasResult ?? null
+        lastWasRepeat: isRepeat, lastDailyCapped: !!dailyCapped, resumeProgress: null, christmasLast: christmasResult ?? null
       }));
 
       // A contagem já foi somada quando o exercício abriu, então NÃO se
@@ -647,7 +741,7 @@ const App: React.FC = () => {
   const handlePlacementFinish = async (level: Level) => {
     if (!state.user) return;
     const updatedUser = await api.savePlacementResult(state.user.userId, level);
-    setState(p => ({ ...p, user: updatedUser, status: 'selection' }));
+    setState(p => ({ ...p, user: updatedUser, status: homeOf(p.user) }));
   };
 
   const handleUserUpdate = (updatedUser: UserSession) => { setState(p => ({ ...p, user: updatedUser })); };
@@ -664,7 +758,7 @@ const App: React.FC = () => {
       setShowExtraModal(false);
       setShowDailyLimitModal(false);
       tracker.event('extra_bought');
-      showToast('Pacote comprado! Você ganhou +8 exercícios para hoje. 🎉', 'success');
+      showToast('Pacote comprado! Você ganhou +8 exercícios para hoje.', 'success');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Não consegui concluir a compra. Tente novamente.', 'error', 7000);
     }
@@ -691,55 +785,140 @@ const App: React.FC = () => {
   const isGuest = !!state.user && !isAdminUser(state.user) && state.user.accessType === AccessType.CHALLENGE_ONLY;
   const openChristmas = (tab: 'challenge' | 'stories' = 'challenge') => { setChristmasTab(tab); setChristmasReload(n => n + 1); setState(p => ({ ...p, status: 'christmas', christmasShareDay: null })); };
 
+  // ══════════════════════════════════════════════════════════════
+  // V2: barra de abas e botão voltar
+  // ══════════════════════════════════════════════════════════════
+  // Cada aba aponta para uma tela. Enquanto as telas novas não ficam
+  // prontas, Praticar, Jornada, Games e Perfil abrem as telas da v1
+  // por dentro do visual novo.
+  // "Minhas aulas" abre pelo Início e pelo Perfil: a barra marca a aba de
+  // origem e o voltar leva de volta para ela.
+  const origemAulas = useRef<'home' | 'profile'>('home');
+  const abrirAulas = (de: 'home' | 'profile') => { origemAulas.current = de; setState(p => ({ ...p, status: 'minhas_aulas' })); };
+  const TAB_OF: Partial<Record<AppState['status'], V2Tab>> = {
+    home: 'inicio', selection: 'praticar', journey: 'jornada', challenges: 'games', profile: 'perfil',
+    // Telas internas das abas: a barra continua na tela, marcando a aba de origem.
+    placement_hub: 'praticar', my_activities: 'perfil', ranking_history: 'perfil', chat: 'perfil',
+  };
+  const activeTab: V2Tab | undefined = state.user && !isGuest
+    ? (state.status === 'minhas_aulas' ? (origemAulas.current === 'profile' ? 'perfil' : 'inicio') : TAB_OF[state.status])
+    : undefined;
+  const goTab = useCallback((tab: V2Tab) => {
+    if (tab === 'inicio') { handleHome(); return; }
+    if (tab === 'jornada') setJourneyReload(n => n + 1);
+    const status: AppState['status'] = tab === 'praticar' ? 'selection' : tab === 'jornada' ? 'journey' : tab === 'games' ? 'challenges' : 'profile';
+    isStartingRef.current = false;
+    setState(p => ({ ...p, status, content: null, journeyContext: null, christmasContext: null, fredLesson: null, resumeProgress: null }));
+  }, [handleHome]);
+
+  // Botão voltar do celular (e do navegador): cada tela sabe para onde
+  // volta. No Início, voltar sai do app, como em qualquer aplicativo.
+  // Antes o app não usava o histórico do navegador, e o voltar do
+  // Android fechava o app no meio de um exercício.
+  // Idade do aluno → público dos contextos dos exercícios (criança,
+  // adolescente ou adulto). Ver services/contextos.ts.
+  useEffect(() => {
+    definirAlunoContexto(state.user?.userId || null, (state.user as any)?.age || null);
+  }, [state.user?.userId, (state.user as any)?.age]);
+
+  // Uma tela da v2 pode tratar o voltar por dentro (ex.: Praticar no
+  // passo do assunto volta para as habilidades sem sair da aba).
+  const backOverride = useRef<(() => boolean) | null>(null);
+  const goBack = useCallback(() => {
+    if (cardAberto) { setCardAberto(false); return; }
+    if (backOverride.current?.()) return;
+    const st = state.status;
+    const to = (status: AppState['status']) => setState(p => ({ ...p, status }));
+    switch (st) {
+      case 'quiz': case 'gapfill': case 'writing':
+        // Folha aberta: voltar = ficar no exercício.
+        if (confirmarSaida) setConfirmarSaida(false); else pedirSaida();
+        return;
+      case 'results': case 'level_up':
+        handleExitActivity(); return;
+      case 'fred_lesson':
+        if (state.fredOrigin) backToJourney(); else openFredCatalog(state.fredLesson?.level ?? null);
+        return;
+      // O Fred explica mora no Praticar: voltar do catálogo leva para lá.
+      case 'fred_explains': to('selection'); return;
+      case 'fred_vocab':
+        if (state.fredOrigin) backToJourney(); else openFredCatalog(state.vocabLesson?.level ?? null, 'vocabulario');
+        return;
+      case 'placement_test': case 'placement_result': to('placement_hub'); return;
+      case 'placement_hub': case 'plan_setup': case 'dashboard': to('selection'); return;
+      case 'my_activities': case 'ranking_history': to('profile'); return;
+      case 'minhas_aulas': if (origemAulas.current === 'profile') to('profile'); else handleHome(); return;
+      case 'chat': if (isGuest) handleHome(); else to('profile'); return;
+      case 'christmas_share': openChristmas('challenge'); return;
+      default: handleHome();
+    }
+  }, [state.status, state.fredOrigin, state.fredLesson, state.vocabLesson, handleExitActivity, backToJourney, openFredCatalog, handleHome, confirmarSaida, pedirSaida, cardAberto]);
+  // Voltar das telas internas: aluno volta para a aba de origem; visitante, para o início dele.
+  const voltarInterno = isGuest ? handleHome : goBack;
+  useBackButton(state.status, ['login', 'loading', 'access_gate', 'guide_selection', 'home', homeOf(state.user)], goBack);
+
+  // ── Aviso do teto diário de XP ────────────────────────────────
+  // O perfil chega em tempo real (subscribeToUser), então o aviso pega o
+  // teto vindo de qualquer lugar: exercício, aula do Fred, Duelo ou Games.
+  // Mostra uma vez por dia por aluno (marca no aparelho) e só em telas
+  // tranquilas: nunca no meio de um exercício, de uma partida ou da
+  // comemoração de patente.
+  const exerciciosHoje = contarExerciciosDoDia(state.activityHistory, todayKey());
+  const telaTranquila = ['results', 'home', 'selection', 'journey', 'profile', 'fred_explains', 'fred_lesson', 'fred_vocab'].includes(state.status);
+  useEffect(() => {
+    const u = state.user;
+    if (!u || isGuest || avisoTeto || !telaTranquila || !isDailyXpCapReached(u.gamification)) return;
+    const chave = `freedom_teto_${u.userId}_${todayKey()}`;
+    try {
+      if (localStorage.getItem(chave)) return;
+      localStorage.setItem(chave, '1');
+    } catch { return; }
+    setAvisoTeto(true);
+  }, [state.user?.gamification.dailyXpEarned, state.user?.gamification.lastXpGainDate, telaTranquila]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Com a barra de abas na tela, os botões flutuantes (Fred, reportar
+  // erro, convite de jogo) sobem para não ficar por baixo dela.
+  useEffect(() => {
+    document.body.classList.toggle('v2-com-abas', !!activeTab);
+    return () => document.body.classList.remove('v2-com-abas');
+  }, [activeTab]);
+
   return (
-    <div className="min-h-screen bg-[#222222] text-white font-sans selection:bg-[#f7931e] selection:text-[#222222]">
+    <div className="min-h-screen bg-[#1B1714] text-white selection:bg-[#f7931e] selection:text-[#222222]" style={{ fontFamily: "'Figtree', system-ui, sans-serif" }}>
       <ToastHost />
       {/* Convites de jogo chegam em tempo real em qualquer tela (menos dentro da própria aba Games, que já trata). */}
       {state.user && isApproved(state.user) && !isGuest && state.status !== 'challenges' && state.status !== 'access_gate' && (
         <GameInviteBanner uid={state.user.userId} onJoin={(code) => { setGameJoin(code); setState(p => ({ ...p, status: 'challenges' })); }} />
       )}
-      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && (
-        <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : (userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))} user={state.user} />
+      {state.status !== 'admin_panel' && state.status !== 'christmas_share' && state.status !== 'home' && state.status !== 'login' && !['quiz', 'gapfill', 'writing', 'results', 'fred_explains', 'fred_lesson', 'fred_vocab', 'placement_test', 'placement_result', 'access_gate', 'guide_selection', 'loading'].includes(state.status) && !activeTab /* telas novas das abas têm o próprio topo; a tela 'Gerando' cobre tudo e o topo antigo aparecia por trás */ && !(isGuest && ['selection', 'profile', 'christmas'].includes(state.status)) /* visitante: telas da v2 com topo próprio */ && (
+        <Header onLogout={handleLogout} onHome={handleHome} onOpenChat={isGuest ? undefined : () => setState(p => ({ ...p, status: 'chat', activeChatUserId: undefined }))} user={state.user} />
       )}
-      {showDailyLimitModal && (
-        <div className="fixed inset-0 z-[500] bg-[#222222]/95 backdrop-blur-2xl flex flex-col items-center justify-center p-8 text-center animate-fade-in">
-            <div className="relative mb-8"><Star className="w-24 h-24 text-yellow-400 animate-pulse" /><PartyPopper className="absolute -top-4 -right-4 w-12 h-12 text-[#f7931e] animate-bounce" /></div>
-            <h2 className="text-4xl md:text-5xl font-black text-white uppercase tracking-tighter mb-4 animate-pop">Meta do Dia Concluída!</h2>
-            <p className="text-gray-300 max-w-lg text-lg md:text-xl font-medium leading-relaxed animate-fade-in delay-200">Parabéns! Você atingiu o máximo de atividades por hoje. <br/><span className="text-[#f7931e] font-black">Isso mostra o quanto você está focado!</span></p>
-            <button onClick={() => { setShowDailyLimitModal(false); handleHome(); }} className="mt-12 px-12 py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black text-xl hover:scale-110 transition-all uppercase tracking-widest shadow-2xl shadow-[#f7931e]/30">Sensacional!</button>
-            <button onClick={() => { setShowDailyLimitModal(false); setShowExtraModal(true); }} className="mt-4 px-8 py-4 bg-[#333333] text-white rounded-2xl font-black text-sm hover:bg-[#3d3d3d] hover:scale-105 transition-all uppercase tracking-widest border border-[#f7931e]/30 flex items-center gap-2">
-              <Zap className="w-4 h-4 text-[#f7931e]" /> Quero continuar: +8 exercícios por FR$ {EXTRA_DAILY_COST.toFixed(2)}
-            </button>
-        </div>
+      {confirmarSaida && state.user && ['quiz', 'gapfill', 'writing'].includes(state.status) && (() => {
+        const d = loadDraft(state.user.userId);
+        return <SairExercicio detalhe={`${d ? resumoDoRascunho(d).pergunta : 'Seu progresso'}. O progresso fica salvo até amanhã.`} onFicar={() => setConfirmarSaida(false)} onSair={sairGuardando} />;
+      })()}
+      {/* Teto diário de XP: uma vez por dia, na primeira tela tranquila depois de bater 1.000 XP. */}
+      {avisoTeto && <TetoAtingido onFechar={() => setAvisoTeto(false)} />}
+      {/* Cota do dia: a folha da meta aparece por cima do resultado (depois da Nova patente e do aviso do teto, se houver). */}
+      {showDailyLimitModal && state.user && state.status === 'results' && !showExtraModal && !avisoTeto && (
+        <MetaConcluida feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST}
+          onFechar={() => setShowDailyLimitModal(false)}
+          onQueroMais={() => { setShowDailyLimitModal(false); setShowExtraModal(true); }}
+          onCriarCard={exerciciosHoje >= INSTA_META ? () => { setShowDailyLimitModal(false); setMetaAgora(false); setCardAberto(true); } : undefined} />
+      )}
+      {metaAgora && state.status === 'results' && !avisoTeto && !showDailyLimitModal && !showExtraModal && !cardAberto && (
+        <MetaCumprida meta={INSTA_META} cheio={INSTA_CHEIO} arroba={INSTA_ARROBA}
+          onFechar={() => setMetaAgora(false)}
+          onCriarCard={() => { setMetaAgora(false); setCardAberto(true); }} />
+      )}
+      {cardAberto && state.user && !isGuest && (
+        <CardDoDia user={state.user} exerciciosHoje={exerciciosHoje} onFechar={() => setCardAberto(false)} onEvento={(n) => tracker.event(n)} />
       )}
       {showExtraModal && state.user && (
-        <div className="fixed inset-0 z-[600] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4" onClick={() => !buyingExtra && setShowExtraModal(false)}>
-          <div className="bg-[#2a2a2a] w-full max-w-md rounded-[2.5rem] border-2 border-[#f7931e]/50 p-8 text-center space-y-5 animate-pop shadow-[0_0_50px_rgba(247,147,30,0.2)]" onClick={e => e.stopPropagation()}>
-            <div className="w-20 h-20 bg-[#f7931e]/10 rounded-full flex items-center justify-center mx-auto"><Zap className="w-10 h-10 text-[#f7931e]" /></div>
-            <h3 className="text-2xl font-black text-white uppercase tracking-tighter">Pacote Extra de Exercícios</h3>
-            <p className="text-gray-400 text-sm leading-relaxed">
-              Você já usou seus <span className="text-white font-black">{getDailyAllowance(state.user.gamification)} exercícios</span> de hoje.
-              Compre um pacote de <span className="text-[#f7931e] font-black">+8 exercícios</span> — válido só para hoje — e continue praticando agora.
-            </p>
-            <div className="flex items-center justify-between bg-[#222222] rounded-2xl px-5 py-3 border border-white/5">
-              <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Seu saldo</span>
-              <span className="flex items-center gap-2 text-[#f7931e] font-black text-lg"><Coins className="w-5 h-5" /> FR$ {(state.user.gamification.frBalance || 0).toFixed(2)}</span>
-            </div>
-            <button
-              onClick={handleBuyExtraDaily}
-              disabled={buyingExtra || (state.user.gamification.frBalance || 0) < EXTRA_DAILY_COST}
-              className="w-full py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-transform disabled:opacity-40 disabled:cursor-not-allowed disabled:scale-100 flex items-center justify-center gap-2">
-              {buyingExtra ? <Loader2 className="w-5 h-5 animate-spin" /> : <Zap className="w-5 h-5" />}
-              {buyingExtra ? 'Processando...' : `Comprar +8 por FR$ ${EXTRA_DAILY_COST.toFixed(2)}`}
-            </button>
-            {(state.user.gamification.frBalance || 0) < EXTRA_DAILY_COST && (
-              <p className="text-[10px] font-black text-red-400 uppercase tracking-widest">Saldo insuficiente — complete exercícios para ganhar FR$</p>
-            )}
-            <button onClick={() => setShowExtraModal(false)} disabled={buyingExtra} className="w-full py-3 bg-[#333333] text-gray-400 rounded-2xl font-black uppercase tracking-widest text-xs hover:text-white transition-all">Deixar para amanhã</button>
-          </div>
-        </div>
+        <PacoteExtra feitos={getDailyAllowance(state.user.gamification)} custo={EXTRA_DAILY_COST} saldo={state.user.gamification.frBalance || 0}
+          comprando={buyingExtra} onComprar={handleBuyExtraDaily} onFechar={() => setShowExtraModal(false)} tetoAtingido={isDailyXpCapReached(state.user.gamification)} />
       )}
-      {state.status === 'selection' && state.user && unreadMessages.length > 0 && (
+      {(state.status === 'home' || state.status === 'selection') && state.user && unreadMessages.length > 0 && (
         <AdminMessageModal
           key={unreadMessages[0].id}
           notification={unreadMessages[0]}
@@ -753,44 +932,155 @@ const App: React.FC = () => {
         />
       )}
       {state.status === 'level_up' && state.newTierReached && (
-        <div className="fixed inset-0 z-[300] bg-[#222222]/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center animate-fade-in">
-            <div className="relative mb-8"><PartyPopper className="w-24 h-24 text-yellow-400 animate-bounce" /><Sparkles className="absolute -top-4 -right-4 w-12 h-12 text-[#f7931e] animate-pulse" /></div>
-            <h2 className="text-5xl font-black text-white uppercase tracking-tighter mb-4 animate-pop">Nova Patente Freedom!</h2>
-            <div className="bg-[#f7931e] text-[#222222] px-8 py-4 rounded-3xl text-3xl font-black shadow-2xl shadow-[#f7931e]/30 mb-8 transform rotate-2 animate-pop delay-100">{state.newTierReached}</div>
-            <p className="text-gray-400 max-w-md text-xl font-medium leading-relaxed italic animate-fade-in delay-200">"Você acumulou {state.user?.gamification.xp.toLocaleString()} XP. Sua fluência está cada vez mais próxima!"</p>
-            <button onClick={() => setState(p => ({ ...p, status: 'results' }))} className="mt-12 px-12 py-5 bg-white text-[#222222] rounded-2xl font-black text-xl hover:scale-110 transition-all uppercase tracking-widest shadow-xl">Ver Resultados</button>
-        </div>
+        <NovaPatente tier={state.newTierReached} xp={state.user?.gamification.xp || 0} onContinuar={() => setState(p => ({ ...p, status: 'results' }))} />
       )}
       {pendingChallenge && state.user && (
-        <div className="fixed inset-0 z-[700] bg-[#222222]/95 backdrop-blur-2xl flex items-center justify-center p-6">
-          <div className="bg-[#2a2a2a] w-full max-w-lg rounded-[3rem] border border-white/10 p-10 shadow-2xl text-center animate-pop">
-            <div className="w-20 h-20 bg-[#f7931e]/10 rounded-full flex items-center justify-center mx-auto mb-6"><Sword className="w-10 h-10 text-[#f7931e]" /></div>
-            <h3 className="text-2xl font-black text-white uppercase tracking-tighter mb-4">Novo Convite de Desafio!</h3>
-            <p className="text-gray-300 mb-8 leading-relaxed">O usuário <span className="text-[#f7931e] font-black">@{pendingChallenge.creatorId}</span> está te convidando a participar do desafio <span className="font-black text-white">"{pendingChallenge.name}"</span>. Você aceita?</p>
-            <div className="bg-[#222222] p-6 rounded-3xl border border-white/5 mb-8 text-left">
-              <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Regras do Desafio</p>
-              <p className="text-sm text-gray-300 italic">"{pendingChallenge.rules}"</p>
-              <div className="mt-4 flex gap-4"><div className="flex-1"><p className="text-[8px] font-black text-gray-500 uppercase">Duração</p><p className="text-xs font-black text-white">{pendingChallenge.durationDays} dias</p></div><div className="flex-1"><p className="text-[8px] font-black text-gray-500 uppercase">Foco</p><p className="text-xs font-black text-white">{pendingChallenge.focus}</p></div></div>
-            </div>
-            <div className="grid grid-cols-1 gap-4">
-              <button onClick={async () => { const updated = { ...pendingChallenge }; updated.pendingInvites = updated.pendingInvites.filter(id => id !== state.user!.userId); updated.participantIds.push(state.user!.userId); updated.participantStats[state.user!.userId] = { xpGained: 0, activitiesDone: 0 }; await api.saveChallenge(updated); setPendingChallenge(null); showToast("Você entrou no desafio! Boa sorte! ⚔️", 'success'); }} className="w-full py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-105 transition-all shadow-xl shadow-[#f7931e]/20">Quero participar ⚔️</button>
-              <button onClick={async () => { const updated = { ...pendingChallenge }; updated.pendingInvites = updated.pendingInvites.filter(id => id !== state.user!.userId); await api.saveChallenge(updated); setPendingChallenge(null); }} className="w-full py-5 bg-[#333333] text-gray-400 rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:text-white transition-all">Não quero participar 💔</button>
+        // Convite para uma Liga em Grupo, mostrado ao entrar no app (v2).
+        // Fechar sem responder só esconde: o convite continua na tela da Liga.
+        <Folha titulo="Convite para uma liga" onClose={() => setPendingChallenge(null)}>
+          <CartaoConvite liga={pendingChallenge} eu={state.user.userId} ocupado={respondendoLiga}
+            onResponder={async (aceitar) => {
+              if (respondendoLiga) return;
+              setRespondendoLiga(true);
+              try {
+                await responderConviteLiga(pendingChallenge, state.user!.userId, aceitar);
+                showToast(aceitar ? `Você entrou na liga "${pendingChallenge.name}". Cada exercício agora conta XP para ela.` : 'Convite recusado.', aceitar ? 'success' : 'info');
+                setPendingChallenge(null);
+              } catch (e) {
+                showToast(e instanceof Error ? e.message : 'Não deu para responder o convite.', 'error');
+              } finally { setRespondendoLiga(false); }
+            }} />
+        </Folha>
+      )}
+      {state.status === 'loading' && (
+        // Tela "Gerando" da v2: o Fred prepara o exercício (geração por IA leva alguns segundos).
+        <div className="v2 v2-gerando" role="status" aria-live="polite">
+          <img src="/fred/fred-professor.webp" alt="" className="v2-gerando__fred" />
+          {/* 'loading' serve para três momentos: abrir o app, gerar um exercício e salvar o resultado. */}
+          <h3 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>
+            {state.content ? 'Salvando seu resultado' : state.theme ? 'O Fred está preparando seu exercício' : 'Carregando'}
+          </h3>
+          <p className="v2-suave" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.5, maxWidth: 300 }}>
+            {!state.content && state.theme ? `${state.theme === Theme.Reading ? 'Leitura' : state.theme}${state.level ? `, nível ${state.level}` : ''}. Leva alguns segundos.` : 'Só um instante.'}
+          </p>
+          <span className="v2-gerando__barra" aria-hidden="true"><span /></span>
+        </div>
+      )}
+      {state.status === 'error' && (
+        <div className="v2 v2-ex" role="alert" style={{ padding: '14px 20px 40px' }}>
+          <div className="v2-nivel-res">
+            <img src="/fred/fred-ops.webp" alt="" className="v2-nivel-res__fred" />
+            <h1 className="v2-nivel-res__titulo">Algo deu errado</h1>
+            <p className="v2-nivel-res__desc">{state.errorMessage}</p>
+            <div className="v2-nivel-res__acoes">
+              {state.errorAction === 'retry_finish' && pendingFinishRef.current && (
+                <button type="button" onClick={() => { const p = pendingFinishRef.current; if (p) handleFinish(p.score, p.total); }} className="v2-botao v2-botao--principal v2-botao--largo">Tentar registrar de novo</button>
+              )}
+              {state.errorAction === 'reload'
+                ? <button type="button" onClick={() => window.location.reload()} className="v2-botao v2-botao--principal v2-botao--largo">Tentar de novo</button>
+                : <button type="button" onClick={handleHome} className={`v2-botao v2-botao--largo${state.errorAction === 'retry_finish' ? '' : ' v2-botao--principal'}`}>Voltar ao Início</button>}
             </div>
           </div>
         </div>
       )}
-      {state.status === 'loading' && (
-        <div className="fixed inset-0 z-[150] bg-[#222222]/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center"><Loader2 className="w-20 h-20 text-[#f7931e] animate-spin mb-6" /><h3 className="text-2xl font-black text-[#f7931e] mb-2 uppercase tracking-tighter">Loading...</h3><p className="text-gray-400 max-w-xs text-sm font-medium">Please wait a moment.</p></div>
+      {state.status === 'home' && state.user && (
+        <HomeScreen
+          user={state.user}
+          isGuest={isGuest}
+          duelBadge={duelBadge}
+          onStartJourney={handleStartJourney}
+          onOpenJourney={() => goTab('jornada')}
+          onOpenPractice={() => goTab('praticar')}
+          onOpenFredExplains={() => openFredCatalog(null)}
+          onOpenGames={() => goTab('games')}
+          retomada={(() => { const d = loadDraft(state.user.userId); return d && draftHasProgress(d) ? resumoDoRascunho(d) : null; })()}
+          onRetomar={retomarRascunho}
+          exerciciosHoje={exerciciosHoje}
+          onOpenCard={() => setCardAberto(true)}
+          onOpenAulas={isGuest ? undefined : () => abrirAulas('home')}
+          onOpenAdmin={isAdminUser(state.user) ? () => setState(p => ({ ...p, status: 'admin_panel' })) : undefined}
+        />
       )}
-      {state.status === 'error' && (
-        <div className="max-w-md mx-auto mt-20 p-8 bg-[#333333] border-2 border-red-500/30 rounded-3xl text-center animate-pop"><AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" /><p className="text-gray-400 mb-6">{state.errorMessage}</p>
-          {state.errorAction === 'retry_finish' && pendingFinishRef.current && (
-            <button onClick={() => { const p = pendingFinishRef.current; if (p) handleFinish(p.score, p.total); }} className="w-full py-4 mb-3 bg-[#f7931e] text-[#222222] font-black rounded-2xl">Tentar registrar de novo</button>
-          )}
-          {state.errorAction === 'reload'
-            ? <button onClick={() => window.location.reload()} className="w-full py-4 bg-[#f7931e] text-[#222222] font-black rounded-2xl">Tentar de novo</button>
-            : <button onClick={handleHome} className={`w-full py-4 font-black rounded-2xl ${state.errorAction === 'retry_finish' ? 'bg-[#444444] text-white' : 'bg-[#f7931e] text-[#222222]'}`}>Voltar ao Início</button>}
-        </div>
+      {/* Telas novas das abas: ficam fora do <main> antigo (que tem container e margens da v1). */}
+      {state.status === 'challenges' && state.user && <GamesScreen user={state.user} onHome={handleHome} onUserUpdate={handleUserUpdate} onBadgeChange={setDuelBadge} initialJoin={gameJoin} onJoinConsumed={() => setGameJoin(null)} />}
+      {state.status === 'selection' && state.user && !isGuest && (
+        <PracticeScreen
+          user={state.user}
+          isAdmin={isAdminUser(state.user)}
+          onStart={handleStart}
+          onOpenFredExplains={() => openFredCatalog(null)}
+          onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
+          onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
+          onBuyExtra={() => setShowExtraModal(true)}
+          backOverride={backOverride}
+          initialLevel={state.level}
+        />
+      )}
+      {state.status === 'journey' && state.user && (
+        <JourneyMap
+          user={state.user}
+          onStartExercise={handleStartJourney}
+          reloadToken={journeyReload}
+          onExplain={openFredForTopic}
+          onExplainVocab={openVocabForStep}
+          backOverride={backOverride}
+        />
+      )}
+      {state.status === 'profile' && state.user && !isGuest && (
+        <ProfileHub
+          user={state.user}
+          isAdmin={isAdminUser(state.user)}
+          onUpdate={handleUserUpdate}
+          onOpenActivities={() => setState(p => ({ ...p, status: 'my_activities' }))}
+          onOpenAulas={isGuest ? undefined : () => abrirAulas('profile')}
+          onOpenHallOfFame={() => setState(p => ({ ...p, status: 'ranking_history' }))}
+          onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
+          onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
+          onOpenMessages={() => setState(p => ({ ...p, status: 'chat', activeChatUserId: null }))}
+          onLogout={handleLogout}
+          backOverride={backOverride}
+        />
+      )}
+      {/* Telas internas redesenhadas (29/12): também fora do <main> antigo. */}
+      {state.status === 'access_gate' && state.user && (
+          <AccessGateScreen
+            user={state.user}
+            onLogout={handleLogout}
+            onApproved={async (fresh) => {
+              const user = withAccessType(fresh);
+              showToast('Seu acesso foi liberado. Boas-vindas ao FreedomApp!', 'success', 6000);
+              const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
+              setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
+            }}
+          />
+        )}
+      {state.status === 'placement_hub' && state.user && (
+          <PlacementHubScreen
+            user={state.user}
+            onHome={voltarInterno}
+            onStartSkill={(skill) => setState(p => ({ ...p, status: 'placement_test', activePlacementSkill: skill }))}
+            onUserUpdate={handleUserUpdate}
+          />
+        )}
+      {state.status === 'minhas_aulas' && state.user && !isGuest && (
+        <MinhasAulasScreen user={state.user} onVoltar={goBack} onPraticar={(level, theme, topic) => { handleStart(level, theme, topic); }} />
+      )}
+      {state.status === 'my_activities' && state.user && <MyActivitiesScreen user={state.user} history={state.activityHistory} onHome={voltarInterno} onRedoActivity={handleStart} />}
+      {state.status === 'ranking_history' && <RankingHistoryScreen onHome={voltarInterno} />}
+      {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={voltarInterno} activeChatUserId={state.activeChatUserId} />}
+      {state.status === 'profile' && state.user && isGuest && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}
+      {activeTab && <TabBar active={activeTab} onSelect={goTab} gamesBadge={duelBadge} />}
+      {activeTab && state.user && <SideNav active={activeTab} onSelect={goTab} gamesBadge={duelBadge} user={state.user} />}
+      {state.status === 'guide_selection' && <GuideSelectionScreen onHome={handleHome} userName={state.user?.userName || ""} onSelect={async (g) => { if (state.user) { await api.updateGuide(state.user.userId, g); const updated = { ...state.user, guide: g }; setState(p => ({ ...p, user: updated, ...landingState(updated) })); } }} />}
+      {/* Conta "Não sou aluno": início próprio da v2 (convite para a aula grátis + prévia do app). */}
+      {state.status === 'selection' && state.user && isGuest && (
+        <VisitanteScreen
+          user={state.user}
+          onOpenProfile={() => setState(p => ({ ...p, status: 'profile' }))}
+          onOpenChristmas={CHRISTMAS_ACTIVE ? () => openChristmas('challenge') : undefined}
+          onLogout={handleLogout}
+          onAgendar={() => tracker.event('visitante_aula_gratis')}
+        />
       )}
       <main className="container mx-auto px-4">
         {state.status === 'login' && <LoginScreen onLogin={async (rawUser) => {
@@ -801,67 +1091,15 @@ const App: React.FC = () => {
           const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
           setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
         }} />}
-        {state.status === 'access_gate' && state.user && (
-          <AccessGateScreen
-            user={state.user}
-            onLogout={handleLogout}
-            onApproved={async (fresh) => {
-              const user = withAccessType(fresh);
-              showToast('Seu acesso foi liberado. Bem-vindo(a) ao FreedomApp! 🎉', 'success', 6000);
-              const [plan, history] = await Promise.all([api.getPlan(user.userId), api.getHistory(user.userId)]);
-              setState(p => ({ ...p, user, studyPlan: plan, activityHistory: history, ...landingState(user) }));
-            }}
-          />
-        )}
-        {state.status === 'guide_selection' && <GuideSelectionScreen onHome={handleHome} userName={state.user?.userName || ""} onSelect={async (g) => { if (state.user) { await api.updateGuide(state.user.userId, g); const updated = { ...state.user, guide: g }; setState(p => ({ ...p, user: updated, ...landingState(updated) })); } }} />}
-        {state.status === 'selection' && state.user && isAdminUser(state.user) && (
-          <AccessRequestsBanner onOpenPanel={() => setState(p => ({ ...p, status: 'admin_panel' }))} />
-        )}
         {CHRISTMAS_ACTIVE && state.status === 'selection' && state.user && isAdminUser(state.user) && (
           <ChristmasStoriesBanner />
         )}
-        {state.status === 'selection' && state.user && (
-          <SelectionScreen
-            user={state.user}
-            onStart={handleStart}
-            onOpenStudyPlan={() => setState(p => ({ ...p, status: state.studyPlan ? 'dashboard' : 'plan_setup' }))}
-            onStartPlacement={() => setState(p => ({ ...p, status: 'placement_hub' }))}
-            onOpenActivities={() => setState(p => ({ ...p, status: 'my_activities' }))}
-            onOpenProfile={() => setState(p => ({ ...p, status: 'profile' }))}
-            onOpenAdmin={() => setState(p => ({ ...p, status: 'admin_panel' }))}
-            onOpenChallenges={() => setState(p => ({ ...p, status: 'challenges' }))}
-            onOpenChat={(userId) => setState(p => ({ ...p, status: 'chat', activeChatUserId: userId }))}
-            onOpenRankingHistory={() => setState(p => ({ ...p, status: 'ranking_history' }))}
-            onOpenJourney={() => { setJourneyReload(n => n + 1); setState(p => ({ ...p, status: 'journey' })); }}
-            onOpenFredExplains={() => openFredCatalog(null)}
-            onOpenChristmas={() => openChristmas('challenge')}
-            isGuest={isGuest}
-            isLoading={state.status === 'loading'}
-            hasActivePlan={!!state.studyPlan}
-            onUserUpdate={handleUserUpdate}
-            onBuyExtra={() => setShowExtraModal(true)}
-            duelBadge={duelBadge}
-          />
-        )}
-        {state.status === 'ranking_history' && <RankingHistoryScreen onHome={handleHome} />}
-        {state.status === 'challenges' && state.user && <GamesScreen user={state.user} onHome={handleHome} onUserUpdate={handleUserUpdate} onBadgeChange={setDuelBadge} initialJoin={gameJoin} onJoinConsumed={() => setGameJoin(null)} />}
-        {state.status === 'chat' && state.user && <ChatScreen user={state.user} onHome={handleHome} activeChatUserId={state.activeChatUserId} />}
         {state.status === 'admin_panel' && (state.user?.username.toLowerCase() === 'admin' || state.user?.isAdmin) && <AdminPanel onBack={handleHome} />}
-        {state.status === 'profile' && state.user && <ProfileScreen user={state.user} onHome={handleHome} onUpdate={handleUserUpdate} />}
-        {state.status === 'my_activities' && state.user && <MyActivitiesScreen user={state.user} history={state.activityHistory} onHome={handleHome} onRedoActivity={handleStart} />}
-        {state.status === 'placement_hub' && state.user && (
-          <PlacementHubScreen
-            user={state.user}
-            onHome={handleHome}
-            onStartSkill={(skill) => setState(p => ({ ...p, status: 'placement_test', activePlacementSkill: skill }))}
-            onUserUpdate={handleUserUpdate}
-          />
-        )}
         {state.status === 'placement_test' && state.user && state.activePlacementSkill && (
           <PlacementSkillTestScreen
             user={state.user}
             skill={state.activePlacementSkill}
-            onHome={handleHome}
+            onHome={goBack}
             onComplete={async (result) => {
               // Grava o resultado da habilidade e navega para a tela de resultado.
               try {
@@ -908,15 +1146,6 @@ const App: React.FC = () => {
         )}
         {state.status === 'plan_setup' && state.user && <StudyPlanSetup user={state.user} onCancel={handleHome} onPlanGenerated={async (newPlan) => { if (state.user) await api.savePlan(state.user.userId, newPlan); setState(prevState => ({ ...prevState, studyPlan: newPlan, status: 'dashboard' })); }} />}
         {state.status === 'dashboard' && state.studyPlan && state.user && <DashboardScreen plan={state.studyPlan} user={state.user} history={state.activityHistory} onUpdatePlan={async (updatedPlan) => { if (state.user) await api.savePlan(state.user.userId, updatedPlan); setState(prevState => ({ ...prevState, studyPlan: updatedPlan })); }} onHome={handleHome} onResetPlan={async () => { await api.deletePlan(state.user!.userId); setState(p => ({ ...p, studyPlan: null, status: 'plan_setup' })); }} onStartTask={(t) => handleStart(state.studyPlan!.inputs.level, t.relatedTheme!, t.description)} />}
-        {state.status === 'journey' && state.user && (
-          <JourneyScreen
-            user={state.user}
-            onHome={handleHome}
-            onStartExercise={handleStartJourney}
-            reloadToken={journeyReload}
-            onExplain={openFredForTopic}
-          />
-        )}
         {state.status === 'christmas' && state.user && (
           <ChristmasScreen
             key={christmasTab}
@@ -939,9 +1168,27 @@ const App: React.FC = () => {
         {state.status === 'fred_explains' && state.user && (
           <FredExplainsScreen
             user={state.user}
-            onHome={handleHome}
+            onHome={() => setState(p => ({ ...p, status: 'selection' }))}
             onOpenLesson={openFredLesson}
             initialLevel={state.fredInitialLevel}
+            onOpenVocab={(e) => openVocabLesson(e, null)}
+            initialTab={state.fredTab || 'gramatica'}
+          />
+        )}
+        {state.status === 'fred_vocab' && state.user && state.vocabLesson && (
+          <VocabLessonScreen
+            key={state.vocabLesson.id}
+            user={state.user}
+            entry={state.vocabLesson}
+            onBack={state.fredOrigin ? backToJourney : () => openFredCatalog(state.vocabLesson?.level ?? null, 'vocabulario')}
+            backOverride={backOverride}
+            onStartJourneyExercise={state.fredOrigin ? async () => {
+              const o = state.fredOrigin;
+              if (!o) return false;
+              const node = buildSeasonNodes(o.journeyId, o.season)[o.nodeIndex];
+              if (!node) return false;
+              return handleStartJourney(o.journeyId, o.season, node, o.nextKind);
+            } : undefined}
           />
         )}
         {state.status === 'fred_lesson' && state.user && state.fredLesson && (
@@ -953,6 +1200,7 @@ const App: React.FC = () => {
             onUserUpdate={handleUserUpdate}
             onPractice={(level, theme, topic) => { handleStart(level, theme, topic); }}
             journeyOrigin={state.fredOrigin ?? null}
+            backOverride={backOverride}
             // Reconstrói o nó do Step a partir da origem e reaproveita o
             // handleStartJourney inteiro (trava de clique, cota, banco).
             onStartJourneyExercise={async () => {
@@ -970,11 +1218,12 @@ const App: React.FC = () => {
         {/* Enquanto a Frida está desativada, passamos 'Fred' fixo em vez de
             state.user.guide: assim até quem escolheu Frida no passado vê o
             Fred. Quando a Frida for lançada, basta voltar para state.user.guide. */}
-        {state.status === 'quiz' && state.content && <QuizScreen content={state.content} onFinish={handleFinish} onHome={handleExitActivity} level={state.level!} theme={state.theme!} topic={state.subTopic!} guide={'Fred'} userName={state.user?.userName} journeyLabel={journeyLabel} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => state.user && updateDraftProgress(state.user.userId, { index, score })} />}
-        {state.status === 'gapfill' && state.content && state.user && <GapFillScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={handleFinish} onHome={handleExitActivity} guide={'Fred'} userName={state.user.userName} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => updateDraftProgress(state.user!.userId, { index, score })} />}
-        {state.status === 'writing' && state.content && <WritingScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={(s) => handleFinish(s, 100)} onHome={handleExitActivity} initialText={state.resumeProgress?.text} onTextChange={(text) => state.user && updateDraftProgress(state.user.userId, { text })} />}
+        {state.status === 'quiz' && state.content && <QuizScreen content={state.content} onFinish={handleFinish} onHome={pedirSaida} level={state.level!} theme={state.theme!} topic={state.subTopic!} guide={'Fred'} userName={state.user?.fullName || state.user?.userName} journeyLabel={journeyLabel} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => state.user && updateDraftProgress(state.user.userId, { index, score })} />}
+        {state.status === 'gapfill' && state.content && state.user && <GapFillScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={handleFinish} onHome={pedirSaida} guide={'Fred'} userName={state.user.fullName || state.user.userName} initialIndex={state.resumeProgress?.index} initialScore={state.resumeProgress?.score} onProgress={(index, score) => updateDraftProgress(state.user!.userId, { index, score })} />}
+        {state.status === 'writing' && state.content && <WritingScreen content={state.content} level={state.level!} theme={state.theme!} topic={state.subTopic!} onFinish={(s) => handleFinish(s, 100)} onHome={pedirSaida} initialText={state.resumeProgress?.text} onTextChange={(text) => state.user && updateDraftProgress(state.user.userId, { text })} />}
         {state.status === 'results' && (
           <ResultsScreen
+            userName={state.user?.fullName || state.user?.userName}
             score={state.score}
             totalQuestions={state.theme === Theme.Writing && !state.content?.gapItems?.length ? 100 : (state.content?.gapItems?.length || state.content?.questions.length || 10)}
             onRetry={() => {
@@ -985,10 +1234,17 @@ const App: React.FC = () => {
               tracker.event('ex_start'); tracker.event('ex_retry');
               setState(p => ({ ...p, status: screen, resumeProgress: null }));
             }}
-            onHome={handleExitActivity}
+            onHome={() => handleExitActivity()}
+            onPracticeMore={() => {
+              isStartingRef.current = false;
+              if (state.user) clearDraft(state.user.userId);
+              setState(prev => ({ ...prev, status: 'selection', content: null, newTierReached: null, resumeProgress: null }));
+            }}
             xpGained={state.lastXpGained}
             frGained={state.lastFrGained}
             wasRepeat={state.lastWasRepeat}
+            tetoDoDia={state.lastDailyCapped}
+            metaAgora={metaAgora}
             journeyLabel={journeyLabel}
             journeyNext={state.journeyContext ? journeyNext : null}
             onJourneyNext={handleJourneyNext}
@@ -1006,8 +1262,11 @@ const App: React.FC = () => {
           />
         )}
       </main>
-      {state.status !== 'christmas_share' && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 flex items-center gap-2 text-gray-500 hover:text-[#f7931e] transition-all bg-[#1a1a1a]/50 p-2.5 rounded-xl backdrop-blur-sm group border border-white/5 hover:border-[#f7931e]/30 shadow-2xl" title="Reportar Erro"><AlertTriangle className="w-5 h-5" /><span className="text-[10px] font-black uppercase tracking-widest hidden group-hover:inline-block animate-fade-in pr-1">Reportar Erro</span></a>}
-      {state.user && state.user.guide && !isGuest && state.status !== 'login' && state.status !== 'loading' && state.status !== 'access_gate' && state.status !== 'christmas_share' && (
+      {!['christmas_share', 'chat', 'fred_vocab', 'fred_lesson'].includes(state.status) && <a href="https://wa.me/message/JZDOD5MBRXEAO1" target="_blank" rel="noopener noreferrer" className="fixed bottom-6 left-6 z-50 v2-reportar group" title="Avisar um erro para a escola" aria-label="Avisar um erro para a escola"><AlertTriangle className="w-[18px] h-[18px]" /><span className="v2-reportar__texto">Avisar erro</span></a>}
+      {/* Sem o Fred flutuante nas Mensagens (cobria o botão de enviar), na prova do nivelamento (ele poderia dar a resposta)
+          e nas aulas do Fred explica (cobria o botão do rodapé; a aula já é a explicação). O "Avisar erro" também sai das aulas.
+          Nos Games o Fred também sai: no meio de um duelo ou de um Quiz Party ele poderia dar a resposta da pergunta. */}
+      {state.user && state.user.guide && !isGuest && !['login', 'loading', 'access_gate', 'christmas_share', 'chat', 'placement_test', 'fred_vocab', 'fred_lesson', 'challenges'].includes(state.status) && (
         <div className="fixed bottom-0 right-0 z-[200] pointer-events-none">
           <div className="pointer-events-auto">
              {/* guide fixo em 'Fred' enquanto a Frida não é lançada (ver comentário acima) */}

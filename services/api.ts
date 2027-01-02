@@ -33,6 +33,24 @@ const ADMIN_URL = import.meta.env.DEV
   ? 'http://localhost:8888/.netlify/functions/admin-access'
   : '/.netlify/functions/admin-access';
 
+// Recomeço das Freedom Coins no lançamento da v2 (só admin).
+// Ver netlify/functions/fr-recomeco.js.
+const FR_RECOMECO_URL = import.meta.env.DEV
+  ? 'http://localhost:8888/.netlify/functions/fr-recomeco'
+  : '/.netlify/functions/fr-recomeco';
+
+export interface FrRecomecoEstado {
+  status: 'rodando' | 'feito' | 'desfeito';
+  iniciadoEm?: number; feitoEm?: number; desfeitoEm?: number;
+  alunos?: number; totalFr?: number; duelos?: number;
+  devolvidos?: number; totalDevolvido?: number; duelosDevolvidos?: number;
+}
+export interface FrRecomecoSimulacao {
+  alunosComSaldo: number; totalFr: number; maiorSaldo: number;
+  duelosComAposta: number; frEmApostas: number; totalContas: number;
+  estado: FrRecomecoEstado | null;
+}
+
 // Endpoint da conta do aluno: login por @usuário, cadastro, ofensiva,
 // cota diária, compras com FR$, perfil, seguir colegas e desafios
 // entre colegas. Desde dez/2026 o navegador não grava mais nada disso
@@ -108,6 +126,30 @@ const getMonthKey = (date: Date = new Date()): string =>
 // Retorna a chave do ano: "2026"
 const getYearKey = (date: Date = new Date()): string =>
   `${date.getFullYear()}`;
+
+// ── XP de um aluno no período do ranking ─────────────────────
+// Usado pelo ranking da v1 (Praticar) e pelo pódio do Início da v2.
+// Semana e mês só contam se o aluno pontuou no período atual (os
+// contadores zeram na primeira atividade do período seguinte).
+// Ano: em 2026 usa o XP total, porque o yearlyXp só passou a existir
+// no meio do ano e o app foi lançado em 2026. A partir de 2027 usa o
+// yearlyXp do ano corrente; antes, o filtro "ano" mostraria o XP de
+// todos os tempos com o nome de ranking do ano.
+// 'AllTime' = "Sempre": o XP acumulado desde o primeiro exercício (pedido de 29/12).
+export type LeaderboardFilter = 'Weekly' | 'Monthly' | 'Annual' | 'AllTime';
+export const periodXpOf = (u: UserSession, filter: LeaderboardFilter, now: Date = new Date()): { xp: number; activities: number } => {
+  const g = u.gamification || ({} as UserSession['gamification']);
+  if (filter === 'Weekly') {
+    return g.lastWeekKey === getWeekKey(now) ? { xp: g.weeklyXp || 0, activities: g.weeklyActivities || 0 } : { xp: 0, activities: 0 };
+  }
+  if (filter === 'Monthly') {
+    return g.lastMonthKey === getMonthKey(now) ? { xp: g.monthlyXp || 0, activities: g.monthlyActivities || 0 } : { xp: 0, activities: 0 };
+  }
+  if (filter === 'AllTime') return { xp: g.xp || 0, activities: g.totalActivities || 0 };
+  const year = getYearKey(now);
+  if (year === '2026') return { xp: g.xp || 0, activities: g.totalActivities || 0 };
+  return g.lastYearKey === year ? { xp: g.yearlyXp || 0, activities: 0 } : { xp: 0, activities: 0 };
+};
 
 // Label legível da semana: "Semana 18 • 2026"
 const getWeekLabel = (weekKey: string): string => {
@@ -413,6 +455,21 @@ export const api = {
 
   admin_setPro: async (userId: string, isPro: boolean): Promise<void> => { await api._adminCall({ action: 'setPro', userId, isPro }); },
 
+  // Recomeço das Freedom Coins: 'simular' não grava nada; 'zerar' e
+  // 'desfazer' exigem a palavra de confirmação (ZERAR / DESFAZER).
+  admin_frRecomeco: async (action: 'simular' | 'zerar' | 'desfazer', confirmacao?: string): Promise<any> => {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) throw new Error('Sua sessão expirou. Faça login novamente.');
+    const res = await fetch(FR_RECOMECO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ action, confirmacao }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Erro ${res.status}`);
+    return data;
+  },
+
   admin_setAccessType: async (userId: string, accessType: AccessType): Promise<void> => { await api._adminCall({ action: 'setAccessType', userId, accessType }); },
 
   admin_getAccessLog: async (): Promise<AccessLogEntry[]> => {
@@ -506,12 +563,12 @@ export const api = {
   // ── completeActivity: concede XP/moedas pelo SERVIDOR ────────
   // O cálculo do XP (a partir da nota), a regra "só na 1ª vez"
   // (repetição pelo botão Refazer ou pela aba Histórico = 0 XP) e
-  // o teto de 800 XP/dia são aplicados na function award-activity,
+  // o teto diário geral (1.000 XP e FR$ 10) são aplicados na function award-activity,
   // com Admin SDK — o aluno NÃO consegue forjar pontos. O cliente
   // só envia o resultado e a identidade dele vem do token de login.
   completeActivity: async (
     input: { level: Level; theme: Theme; topic: string; type: 'quiz' | 'writing'; score: number; total: number; journey?: JourneyContext | null; christmas?: { day: number; slot: number } | null }
-  ): Promise<{ totalXp: number; xpGained: number; frGained: number; totalFr: number; isRepeat: boolean; record: ActivityRecord; pct?: number; journeyProgressSaved?: boolean; christmas?: XmasCompletion | null }> => {
+  ): Promise<{ totalXp: number; xpGained: number; frGained: number; totalFr: number; isRepeat: boolean; dailyCapped?: boolean; dailyCapReached?: boolean; dailyXp?: number; record: ActivityRecord; pct?: number; journeyProgressSaved?: boolean; christmas?: XmasCompletion | null }> => {
     const token = await auth.currentUser?.getIdToken();
     if (!token) throw new Error('Sua sessão expirou. Faça login novamente.');
     const res = await fetch(AWARD_URL, {
@@ -556,7 +613,7 @@ export const api = {
   },
 
   // ── Leaderboard com XP real por período ──────────────────────
-  getLeaderboardData: async (filter: 'Weekly' | 'Monthly' | 'Annual'): Promise<{user: UserSession, periodXp: number, periodActivities: number}[]> => {
+  getLeaderboardData: async (filter: LeaderboardFilter): Promise<{user: UserSession, periodXp: number, periodActivities: number}[]> => {
     const users = await api.admin_getAllUsers();
     
     return users
@@ -564,32 +621,8 @@ export const api = {
       // pendente, recusado ou bloqueado).
       .filter(u => u.username.toLowerCase() !== 'admin' && (u.accessStatus ?? 'approved') === 'approved' && u.accessType !== AccessType.CHALLENGE_ONLY)
       .map(u => {
-        let periodXp = 0;
-        let periodActivities = 0;
-
-        if (filter === 'Weekly') {
-          // Usa XP semanal real — só conta se ainda estamos na mesma semana
-          const currentWeekKey = getWeekKey();
-          if (u.gamification.lastWeekKey === currentWeekKey) {
-            periodXp = u.gamification.weeklyXp || 0;
-            periodActivities = u.gamification.weeklyActivities || 0;
-          }
-        } else if (filter === 'Monthly') {
-          const currentMonthKey = getMonthKey();
-          if (u.gamification.lastMonthKey === currentMonthKey) {
-            periodXp = u.gamification.monthlyXp || 0;
-            periodActivities = u.gamification.monthlyActivities || 0;
-          }
-        } else {
-          // Annual — usa sempre o XP total do usuário.
-          // O yearlyXp só existe desde a atualização do sistema de períodos,
-          // então usuários com XP anterior ficariam com números errados.
-          // Como o app foi lançado em 2026, XP total = XP do ano.
-          periodXp = u.gamification.xp || 0;
-          periodActivities = u.gamification.totalActivities || 0;
-        }
-
-        return { user: u, periodXp, periodActivities };
+        const { xp, activities } = periodXpOf(u, filter);
+        return { user: u, periodXp: xp, periodActivities: activities };
       })
       .sort((a, b) => b.periodXp - a.periodXp || b.periodActivities - a.periodActivities);
   },

@@ -17,7 +17,7 @@ export const C = {
   brand: '#f7931e',
   series: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9'],
   good: '#0ca30c', warning: '#fab219', serious: '#ec835a', critical: '#d03b3b',
-  grid: 'rgba(255,255,255,0.06)', axis: '#8a8a8a', surface: '#2a2a2a',
+  grid: 'rgba(245,239,232,0.07)', axis: '#A89D91', surface: '#262019',
 };
 
 export const axisProps = { stroke: C.axis, fontSize: 10, tickLine: false, axisLine: false } as const;
@@ -25,11 +25,11 @@ export const axisProps = { stroke: C.axis, fontSize: 10, tickLine: false, axisLi
 // ── Cartão de seção ────────────────────────────────────────────
 export const Section: React.FC<{ title: string; hint?: string; icon?: React.ReactNode; right?: React.ReactNode; className?: string; children: React.ReactNode }> =
   ({ title, hint, icon, right, className = '', children }) => (
-    <section className={`bg-[#2a2a2a] rounded-[2rem] border border-white/5 p-6 shadow-xl ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+    <section className={`v2-admin__secao ${className}`}>
+      <div className="v2-admin__secao-topo">
         <div className="min-w-0">
-          <h3 className="text-xs font-black text-white uppercase tracking-widest flex items-center gap-2">{icon}{title}</h3>
-          {hint && <p className="text-[11px] text-gray-500 font-medium mt-1 leading-snug max-w-xl">{hint}</p>}
+          <h3>{icon}{title}</h3>
+          {hint && <p className="v2-admin__dica">{hint}</p>}
         </div>
         {right}
       </div>
@@ -56,14 +56,14 @@ export const Delta: React.FC<{ value: number | null; invert?: boolean; compact?:
 // ── Cartão de número-chave ─────────────────────────────────────
 export const KpiCard: React.FC<{ label: string; value: string; icon: React.ReactNode; delta?: number | null; sub?: string; showDelta?: boolean; invert?: boolean }> =
   ({ label, value, icon, delta = null, sub, showDelta = true, invert }) => (
-    <div className="bg-[#2a2a2a] p-5 rounded-[1.75rem] border border-white/5 shadow-xl">
-      <div className="flex items-center justify-between mb-3">
-        <div className="w-10 h-10 rounded-xl bg-[#f7931e]/10 flex items-center justify-center text-[#f7931e]">{icon}</div>
+    <div className="v2-admin__kpi">
+      <div className="v2-admin__kpi-topo">
+        <div className="v2-admin__kpi-icone" aria-hidden="true">{icon}</div>
         {showDelta && <Delta value={delta} invert={invert} />}
       </div>
-      <p className="text-3xl font-black text-white leading-none tabular-nums">{value}</p>
-      <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mt-2">{label}</p>
-      {sub && <p className="text-[10px] text-gray-600 font-medium mt-1 leading-snug">{sub}</p>}
+      <strong>{value}</strong>
+      <span>{label}</span>
+      {sub && <small>{sub}</small>}
     </div>
   );
 
@@ -71,8 +71,8 @@ export const KpiCard: React.FC<{ label: string; value: string; icon: React.React
 export const ChartTip: React.FC<any> = ({ active, payload, label, unit }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-[#1a1a1a] border border-white/10 rounded-xl px-3 py-2 shadow-2xl">
-      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{label}</p>
+    <div style={{ background: 'var(--superficie-2)', borderRadius: 12, padding: '8px 12px', boxShadow: '0 10px 30px rgba(0,0,0,.45)' }}>
+      <p style={{ margin: '0 0 4px', fontSize: 12, fontWeight: 700, color: 'var(--texto-suave)' }}>{label}</p>
       {payload.map((p: any) => (
         <p key={p.dataKey} className="text-xs font-bold text-white flex items-center gap-2">
           <span className="w-2 h-2 rounded-full inline-block" style={{ background: p.color || p.fill }} />
@@ -148,7 +148,7 @@ export const Heatmap: React.FC<{ matrix: number[][] }> = ({ matrix }) => {
 };
 
 export const Empty: React.FC<{ text: string }> = ({ text }) => (
-  <div className="py-10 text-center text-gray-600 text-xs font-bold italic">{text}</div>
+  <div style={{ padding: '36px 0', textAlign: 'center', color: 'var(--texto-suave)', fontSize: 14, fontWeight: 600 }}>{text}</div>
 );
 
 // ── Etiqueta de situação do aluno ──────────────────────────────
@@ -165,7 +165,7 @@ const STATUS_STYLE: Record<string, string> = {
   approved: 'bg-green-500/10 text-green-400 border-green-500/30',
 };
 export const Pill: React.FC<{ kind: string; children: React.ReactNode; title?: string }> = ({ kind, children, title }) => (
-  <span title={title} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[9px] font-black uppercase tracking-widest whitespace-nowrap ${STATUS_STYLE[kind] || STATUS_STYLE.new}`}>{children}</span>
+  <span title={title} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[12px] font-bold whitespace-nowrap ${STATUS_STYLE[kind] || STATUS_STYLE.new}`}>{children}</span>
 );
 
 export const ACCESS_LABEL: Record<string, string> = {
@@ -173,7 +173,7 @@ export const ACCESS_LABEL: Record<string, string> = {
 };
 
 export const Avatar: React.FC<{ photo?: string; name: string; size?: string; big?: boolean }> = ({ photo, name, size = 'w-10 h-10', big }) => (
-  <div className={`${size} ${big ? 'rounded-[1.75rem] text-4xl' : 'rounded-full text-sm'} bg-[#222222] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden text-[#f7931e] font-black`}>
+  <div style={{ background: '#3D5A80', color: 'var(--texto)' }} className={`${size} ${big ? 'rounded-[1.75rem] text-4xl' : 'rounded-full text-sm'} flex items-center justify-center shrink-0 overflow-hidden font-black`}>
     {/* Foto quebrada (link antigo do Storage) some e deixa a inicial à mostra. */}
     <span className="relative w-full h-full flex items-center justify-center">
       {(name || '?').charAt(0).toUpperCase()}

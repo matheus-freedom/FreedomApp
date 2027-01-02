@@ -33,7 +33,8 @@
 //   duel_pairs/{a_b}    trava: um duelo aberto por dupla de jogadores
 // ============================================================
 
-const { siteBaseUrl } = require("./lib/site-url");
+const { siteBaseUrl, baseDoPedido } = require("./lib/site-url");
+let BASE_DO_PEDIDO = null; // endereço deste pedido: o endereço de teste chama as próprias background functions (lib/site-url.js)
 const { initializeApp, getApps, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -110,6 +111,9 @@ const isOpen = (d) => d.status === "invited" || d.status === "active";
 // addXpFr / addFr / updateLeagueChallenges moram em lib/economy.js
 // (compartilhados com os jogos da aba Games).
 const { addXpFr, addFr, updateLeagueChallenges } = require("./lib/economy");
+// Teto diário GERAL (1.000 XP e FR$ 10 por dia, somando tudo): aplicado
+// depois do teto próprio dos duelos. O pote apostado não passa por ele.
+const { capDaily } = require("./lib/daily-cap");
 
 // Paga o fim de partida DENTRO da transação. `ctx` traz os docs já
 // lidos: users[uid], players[uid]. Devolve o que precisa ser feito
@@ -123,13 +127,20 @@ const settle = (d, ctx, now) => {
     const player = ctx.players[uid] || {};
     const cap = core.applyDailyCap(player.daily, r, now);
     const user = ctx.users[uid];
-    if (user) addXpFr(user, cap.xp, cap.fr + r.pot, now);
+    let xp = cap.xp, fr = cap.fr, tetoDia = false;
+    if (user) {
+      const g = user.gamification || (user.gamification = {});
+      const geral = capDaily(g, cap.xp, cap.fr, now);
+      xp = geral.xp; fr = geral.fr; tetoDia = geral.capped;
+      addXpFr(user, xp, fr + r.pot, now);
+    }
     const stats = core.applyStats(player, d, uid, r);
-    stats.daily = cap.daily;
+    // O teto dos duelos conta só o que foi pago de verdade.
+    stats.daily = { ...cap.daily, xp: cap.daily.xp - (cap.xp - xp), fr: Math.round((cap.daily.fr - (cap.fr - fr)) * 100) / 100 };
     stats.updatedAt = now;
     ctx.players[uid] = stats;
-    d.rewards[uid] = { result: r.result, xp: cap.xp, fr: cap.fr, pot: r.pot, trophies: r.trophies, capped: cap.capped, trophiesTotal: stats.trophies };
-    if (cap.xp > 0) after.push({ uid, xp: cap.xp, fr: cap.fr });
+    d.rewards[uid] = { result: r.result, xp, fr, pot: r.pot, trophies: r.trophies, capped: cap.capped || tetoDia, tetoDia, trophiesTotal: stats.trophies };
+    if (xp > 0) after.push({ uid, xp, fr });
   }
   return after;
 };
@@ -258,7 +269,7 @@ const requestMore = async (db, bucket) => {
     go = true;
   }).catch(() => {});
   if (!go) return;
-  const base = siteBaseUrl();
+  const base = BASE_DO_PEDIDO || siteBaseUrl();
   if (!base) return;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 2500);
@@ -664,6 +675,7 @@ actions.report = async (db, uid, body) => {
 exports._internals = { settle, addXpFr, meView, infoOf };
 
 exports.handler = async (event) => {
+  BASE_DO_PEDIDO = baseDoPedido(event);
   const headers = buildHeaders(event.headers.origin || "");
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers, body: "" };
   if (event.httpMethod !== "POST") return { statusCode: 405, headers, body: JSON.stringify({ error: "Método não permitido" }) };

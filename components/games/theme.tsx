@@ -1,107 +1,93 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { Music, Music2, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { gameAudio } from '../../services/gameAudio';
 
 // ════════════════════════════════════════════════════════════════
-// TEMA DA ABA GAMES
+// TEMA DA ABA GAMES (v2)
 // ────────────────────────────────────────────────────────────────
-// Identidade própria, mas dentro da marca Freedom (cinza-escuro +
-// laranja), servindo a crianças e adultos: uma "caixa de jogos" clara.
-//   • Fundo cinza bem claro com pontinhos; cartões brancos.
-//   • Peças com contorno escuro grosso e sombra DURA deslocada (sem
-//     esfumaçado), como adesivos ou blocos de brinquedo. Botões
-//     "afundam" ao toque.
-//   • Fredoka (arredondada) para títulos, botões e placar; Nunito
-//     para o texto das perguntas, que precisa ser muito legível.
-// O laranja da Freedom continua sendo a cor da ação principal.
-// As classes ficam todas com o prefixo "gz-" (game zone) para não
-// colidir com o resto do app.
+// Na v2 os Games usam as cores e a fonte do resto do app (fundo
+// marrom-escuro quente, cartões #262019, laranja da Freedom, Figtree),
+// para a aba não parecer outro aplicativo. Continua com cara de jogo:
+// as 4 alternativas coloridas com forma, botões que "afundam" ao toque
+// e sombras duras curtas.
+// Antes (v1) era um tema claro próprio, com contorno grosso e as
+// fontes Fredoka/Nunito. Os nomes das cores (GZ.*) foram mantidos para
+// não mexer nas ~2.400 linhas das telas de jogo:
+//   • ink  = sombra/contorno e texto SOBRE cor (laranja, verde...);
+//   • text = texto normal sobre o fundo escuro.
+// As classes continuam com o prefixo "gz-" (game zone).
 // ════════════════════════════════════════════════════════════════
 
 export const GZ = {
-  // Base clara, em harmonia com a identidade da Freedom (cinza-escuro
-  // #222 + laranja #f7931e): fundo cinza bem clarinho, peças brancas,
-  // contorno e sombra no cinza-escuro da marca.
-  grape: '#f1f1ef',      // fundo da aba
-  grapeDeep: '#f5f5f3',  // áreas internas (listas, campos)
-  panel: '#ffffff',      // cartões
-  panelHi: '#ebebe8',    // botões secundários
-  ink: '#222222',        // contorno, sombra e texto sobre cor
-  text: '#222222',       // texto principal
-  cream: '#fffaf0',      // "papel": cartão da pergunta, peças do código
-  muted: '#6b6b6b',      // texto secundário
-  orange: '#f7931e',
-  cyan: '#3fd0ff',
-  pink: '#ff5fa2',
-  lime: '#b6f24a',
-  green: '#15803d',      // "acertou" escrito (o limão some no branco)
-  coral: '#ff5a5f',
+  grape: '#1B1714',      // fundo da aba (= --fundo)
+  grapeDeep: '#322A22',  // áreas internas: campos, trilhos de barra (= --superficie-2)
+  panel: '#262019',      // cartões (= --superficie)
+  panelHi: '#322A22',    // botões secundários
+  ink: '#120E0B',        // sombra, contorno e texto sobre cor
+  text: '#F5EFE8',       // texto principal (= --texto)
+  cream: '#F5EFE8',      // "papel": selos claros com texto escuro
+  muted: '#A89D91',      // texto secundário (= --texto-suave)
+  orange: '#F7931E',
+  cyan: '#5BA8E8',
+  pink: '#E5566B',
+  lime: '#3DB39B',       // "acertou"/XP: o verde da v2
+  green: '#3DB39B',      // "acertou" escrito
+  coral: '#E5566B',
 };
 
 // As 4 alternativas do quiz: cor + forma (a forma ajuda quem não
 // distingue bem cores, e o professor pode dizer "o triângulo").
 export const ANSWER_STYLES = [
-  { color: '#ff5a5f', shape: '▲', name: 'triângulo' },
-  { color: '#3f8cff', shape: '◆', name: 'losango' },
-  { color: '#ffc93c', shape: '●', name: 'círculo' },
-  { color: '#38d39f', shape: '■', name: 'quadrado' },
+  { color: '#E5566B', shape: '▲', name: 'triângulo' },
+  { color: '#5B8DEF', shape: '◆', name: 'losango' },
+  { color: '#F2C14E', shape: '●', name: 'círculo' },
+  { color: '#3DB39B', shape: '■', name: 'quadrado' },
 ];
 
-let fontsInjected = false;
-const injectFonts = () => {
-  if (fontsInjected || typeof document === 'undefined') return;
-  fontsInjected = true;
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap';
-  document.head.appendChild(l);
-};
+// A Figtree já vem do index.html do app; nada a carregar aqui.
+const injectFonts = () => {};
 
 export const GameStyles: React.FC = () => {
   useEffect(() => { injectFonts(); gameAudio.init(); }, []);
   return (
     <style>{`
-      .gz { font-family: 'Fredoka', 'Nunito', system-ui, sans-serif; color: ${GZ.text}; }
-      .gz-bg {
-        background-color: ${GZ.grape};
-        background-image: radial-gradient(rgba(34,34,34,.07) 1.2px, transparent 1.2px);
-        background-size: 22px 22px;
-      }
-      .gz-read { font-family: 'Nunito', system-ui, sans-serif; }
+      .gz { font-family: 'Figtree', system-ui, sans-serif; color: ${GZ.text}; }
+      .gz-bg { background-color: ${GZ.grape}; }
+      .gz-read { font-family: 'Figtree', system-ui, sans-serif; }
+      .gz h1, .gz h2, .gz h3 { letter-spacing: -0.01em; }
+      .gz .font-bold { font-weight: 800; }
+      .gz .font-semibold { font-weight: 700; }
       .gz-num { font-variant-numeric: tabular-nums; }
-      .gz-card {
-        background: ${GZ.panel}; border: 3px solid ${GZ.ink}; border-radius: 22px;
-        box-shadow: 0 6px 0 ${GZ.ink};
-      }
-      .gz-inset { background: ${GZ.grapeDeep}; border: 2px solid ${GZ.ink}; border-radius: 16px; }
+      .gz-card { background: ${GZ.panel}; border: 0; border-radius: 20px; box-shadow: none; }
+      .gz-inset { background: ${GZ.grapeDeep}; border: 0; border-radius: 16px; }
       .gz-btn {
         position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-        font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; letter-spacing: .01em;
-        border: 3px solid ${GZ.ink}; border-radius: 16px; padding: .7rem 1.15rem;
-        box-shadow: 0 5px 0 ${GZ.ink}; transition: transform .08s ease, box-shadow .08s ease, filter .15s;
+        font-family: 'Figtree', system-ui, sans-serif; font-weight: 800; letter-spacing: 0;
+        border: 0; border-radius: 999px; padding: .75rem 1.25rem; min-height: 48px;
+        box-shadow: 0 4px 0 rgba(0,0,0,.38); transition: transform .08s ease, box-shadow .08s ease, filter .15s;
         cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
       }
       .gz-btn:hover:not(:disabled) { filter: brightness(1.07); }
-      .gz-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 ${GZ.ink}; }
+      .gz-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.38); }
       .gz-btn:disabled { opacity: .45; cursor: default; }
       .gz-btn:focus-visible, .gz-tile:focus-visible, .gz-focus:focus-visible { outline: 3px solid ${GZ.orange}; outline-offset: 3px; }
-      .gz-btn-orange { background: ${GZ.orange}; color: ${GZ.ink}; }
+      .gz-btn-orange { background: ${GZ.orange}; color: ${GZ.grape}; box-shadow: 0 4px 0 #B8650A; }
       .gz-btn-cyan { background: ${GZ.cyan}; color: ${GZ.ink}; }
       .gz-btn-pink { background: ${GZ.pink}; color: ${GZ.ink}; }
       .gz-btn-lime { background: ${GZ.lime}; color: ${GZ.ink}; }
-      .gz-btn-ghost { background: ${GZ.panelHi}; color: ${GZ.text}; }
-      .gz-btn-sm { padding: .45rem .8rem; border-radius: 12px; font-size: .85rem; box-shadow: 0 3px 0 ${GZ.ink}; }
-      .gz-btn-sm:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 ${GZ.ink}; }
+      .gz-btn-ghost { background: ${GZ.panelHi}; color: ${GZ.text}; box-shadow: none; }
+      .gz-btn-sm { padding: .45rem .85rem; min-height: 38px; font-size: .88rem; box-shadow: none; }
+      .gz-btn-sm:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
       .gz-tile {
-        border: 3px solid ${GZ.ink}; border-radius: 20px; box-shadow: 0 6px 0 ${GZ.ink};
+        border: 0; border-radius: 18px; box-shadow: 0 5px 0 rgba(0,0,0,.4);
         transition: transform .08s ease, box-shadow .08s ease, opacity .25s, filter .25s;
         -webkit-tap-highlight-color: transparent;
       }
-      .gz-tile:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 ${GZ.ink}; }
-      .gz-chip { border: 2px solid ${GZ.ink}; border-radius: 999px; padding: .2rem .65rem; font-weight: 600; font-size: .78rem; }
+      .gz-tile:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+      .gz-chip { border: 0; border-radius: 999px; padding: .25rem .7rem; font-weight: 800; font-size: .8rem; }
       .gz-input {
-        background: ${GZ.grapeDeep}; border: 3px solid ${GZ.ink}; border-radius: 14px; color: ${GZ.text};
-        padding: .7rem .95rem; outline: none; font-family: 'Nunito', system-ui, sans-serif; font-weight: 700;
+        background: ${GZ.grapeDeep}; border: 2px solid transparent; border-radius: 14px; color: ${GZ.text};
+        padding: .7rem .95rem; outline: none; font-family: 'Figtree', system-ui, sans-serif; font-weight: 700;
       }
       .gz-input:focus { border-color: ${GZ.orange}; }
       .gz-input::placeholder { color: ${GZ.muted}; opacity: .7; }
@@ -130,20 +116,16 @@ export const GameStyles: React.FC = () => {
 export const useAudioPrefs = () => {
   const snap = useSyncExternalStore(
     (cb) => gameAudio.subscribe(cb),
-    () => `${gameAudio.music}|${gameAudio.sfx}`,
+    () => `${gameAudio.sfx}`,
   );
-  const [music, sfx] = snap.split('|').map((v) => v === 'true');
-  return { music, sfx };
+  return { sfx: snap === 'true' };
 };
 
 export const SoundToggles: React.FC<{ compact?: boolean }> = ({ compact }) => {
-  const { music, sfx } = useAudioPrefs();
+  // Só efeitos: a trilha de fundo foi retirada (ver services/gameAudio.ts).
+  const { sfx } = useAudioPrefs();
   return (
     <div className="flex items-center gap-2">
-      <button className="gz-btn gz-btn-ghost gz-btn-sm" onClick={() => gameAudio.setMusic(!music)}
-        aria-label={music ? 'Desligar música' : 'Ligar música'} title={music ? 'Desligar música' : 'Ligar música'}>
-        {music ? <Music className="w-4 h-4" /> : <Music2 className="w-4 h-4 opacity-50" />}{!compact && <span>{music ? 'Música' : 'Sem música'}</span>}
-      </button>
       <button className="gz-btn gz-btn-ghost gz-btn-sm" onClick={() => { gameAudio.setSfx(!sfx); if (!sfx) setTimeout(() => gameAudio.fx('pop'), 30); }}
         aria-label={sfx ? 'Desligar efeitos sonoros' : 'Ligar efeitos sonoros'} title={sfx ? 'Desligar efeitos' : 'Ligar efeitos'}>
         {sfx ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 opacity-50" />}{!compact && <span>{sfx ? 'Efeitos' : 'Mudo'}</span>}

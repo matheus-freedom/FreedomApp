@@ -182,13 +182,14 @@ console.log('\n== Ofensiva, cota e compras ==');
   check('logou ontem: ofensiva +1', r.body.streak === 4, JSON.stringify(r.body));
   r = await call('checkin', {}, 'u1');
   check('segunda vez no mesmo dia não soma', r.body.streak === 4);
-  for (let i = 0; i < 8; i++) await call('countActivity', {}, 'u1');
+  // Cota diária de 10 (era 8 até 30/12/2026).
+  for (let i = 0; i < 10; i++) await call('countActivity', {}, 'u1');
   r = await call('countActivity', {}, 'u1');
-  check('9º exercício do dia recusado pelo servidor', r.status === 429, JSON.stringify(r));
+  check('11º exercício do dia recusado pelo servidor', r.status === 429, JSON.stringify(r));
   r = await call('buyExtraDaily', {}, 'u1');
   check('pacote extra cobra FR$ 10', r.status === 200 && r.body.newBalance === 15);
   r = await call('countActivity', {}, 'u1');
-  check('com o pacote, volta a contar', r.status === 200 && r.body.count === 9);
+  check('com o pacote, volta a contar', r.status === 200 && r.body.count === 11);
   r = await call('buyExtraDaily', {}, 'u2');
   check('saldo insuficiente: nada muda', r.status === 402 && DB._data.users.u2.gamification.frBalance === 3);
   r = await call('payRetake', { skill: 'grammar' }, 'u1');
@@ -234,6 +235,10 @@ console.log('\n== Perfil, seguir e desafios ==');
   check('quem não foi convidado não entra', r.status === 403);
   r = await call('league', { challenge: { ...c, participantIds: [...c.participantIds, 'u2'] } }, 'u2');
   check('convidada aceita e entra com placar zerado', DB._data.challenges['desafio-12345678'].participantIds.includes('u2') && DB._data.challenges['desafio-12345678'].participantStats.u2.xpGained === 0);
+  check('liga guarda @ de quem criou e de quem foi convidado (para o convite e o ranking)', c.info?.u1?.username === DB._data.users.u1.username && c.info?.u2?.username === DB._data.users.u2.username, JSON.stringify(c.info));
+  check('perfil da liga não leva e-mail nem dados privados', !JSON.stringify(c.info).includes('@exemplo') && Object.keys(c.info.u1).sort().join() === 'name,photo,username');
+  r = await call('league', { challenge: { id: 'desafio-fantasma1', name: 'X', durationDays: 3, pendingInvites: ['nao-existe', 'u2'] } }, 'u1');
+  check('convite para conta que não existe é descartado', DB._data.challenges['desafio-fantasma1'].pendingInvites.join() === 'u2');
 }
 
 console.log(`\n=========== ${pass} passaram, ${fail} falharam ===========`);

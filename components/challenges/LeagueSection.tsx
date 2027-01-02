@@ -1,469 +1,354 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ChevronLeft, Search, X, Users } from 'lucide-react';
 import { showToast } from '../Toast';
-import { UserSession, UserChallenge, Level } from '../../types';
+import { UserSession, UserChallenge } from '../../types';
 import { api } from '../../services/api';
-import { 
-  ArrowLeft, Trophy, Users, Calendar, Target, Plus, 
-  Sword, Heart, Info, Loader2, Check, X, Search,
-  TrendingUp, TrendingDown, History, Activity,
-  BarChart3, PieChart
-} from 'lucide-react';
-import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart as RePieChart, Pie, Cell
-} from 'recharts';
+import { duelApi, DuelSearchPlayer } from '../../services/duelApi';
+import FreedomIcon from '../../v2/FreedomIcon';
+import { Folha, PlayerAvatar } from './ui';
 
 // ════════════════════════════════════════════════════════════════
-// LIGA EM GRUPO — o desafio "antigo" da aba (corrida de XP entre
-// amigos por alguns dias). Mantido como estava, agora como um dos
-// modos da aba Desafios. A repaginada dele é uma próxima etapa.
+// LIGA EM GRUPO — corrida de XP entre amigos (visual da v2, 29/12)
+// ────────────────────────────────────────────────────────────────
+// Quem cria escolhe nome, duração, foco e convida colegas. Durante o
+// período, todo exercício do app soma XP para a liga (quem grava é o
+// servidor, em award-activity). Ao fim, vence quem fez mais XP.
+//
+// Consertos junto com o visual novo:
+//   • convidar usava a lista de todos os usuários, que o navegador não
+//     pode mais ler (segurança de 28/12); agora usa a busca do servidor
+//     (a mesma do Duelo);
+//   • o convite mostrava o código da conta no lugar do nome; o servidor
+//     agora guarda @, primeiro nome e foto de cada participante (`info`);
+//   • "Ver ranking" não fazia nada; o ranking aparece no próprio cartão;
+//   • os convites recebidos também aparecem aqui, com Entrar e Agora não.
 // ════════════════════════════════════════════════════════════════
+
+type InfoLiga = { username: string; name?: string; photo?: string | null };
+type Liga = UserChallenge & { info?: Record<string, InfoLiga> };
+
 interface LeagueSectionProps {
   user: UserSession;
   onHome: () => void;
 }
 
+const DURACOES = [3, 7, 14, 30];
+const FOCOS = ['Geral', 'Gramática', 'Vocabulário', 'Business', 'Leitura', 'Listening', 'Escrita'];
+const MAX_ATIVAS = 5;
+
+const nomeDe = (c: Liga, uid: string, meuId: string) =>
+  uid === meuId ? 'Você' : (c.info?.[uid]?.username || 'Colega');
+
+const ranking = (c: Liga) => (c.participantIds || [])
+  .map(id => ({ id, xp: c.participantStats?.[id]?.xpGained || 0, n: c.participantStats?.[id]?.activitiesDone || 0 }))
+  .sort((a, b) => b.xp - a.xp || b.n - a.n);
+
+// Nunca passa da duração escolhida: se o relógio do aparelho estiver um
+// pouco atrasado em relação ao servidor, uma liga de 3 dias mostrava "faltam 4".
+const diasRestantes = (c: Liga) => {
+  const dias = Math.max(0, Math.ceil((c.endDate - Date.now()) / 86400000));
+  return c.durationDays ? Math.min(c.durationDays, dias) : dias;
+};
+
+// Resposta a um convite. Aceitar = a pessoa aparece em participantIds;
+// recusar = manda sem ela. O servidor só mexe na própria pessoa.
+export const responderConviteLiga = async (c: UserChallenge, meuId: string, aceitar: boolean) => {
+  const ids = c.participantIds || [];
+  await api.saveChallenge({ ...c, participantIds: aceitar ? [...ids, meuId] : ids.filter(x => x !== meuId) });
+};
+
 const LeagueSection: React.FC<LeagueSectionProps> = ({ user, onHome }) => {
-  const [challenges, setChallenges] = useState<UserChallenge[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [inviteUsername, setInviteUsername] = useState('');
-  const [invitedUsers, setInvitedUsers] = useState<UserSession[]>([]);
-  
-  // Create Form State
-  const [challengeName, setChallengeName] = useState('');
-  const [duration, setDuration] = useState(7);
-  const [focus, setFocus] = useState('Geral');
-  const [rules, setRules] = useState('');
+  const [ligas, setLigas] = useState<Liga[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [criando, setCriando] = useState(false);
+  const [respondendo, setRespondendo] = useState<string | null>(null);
+  const eu = user.userId;
 
-  useEffect(() => {
-    const loadChallenges = async () => {
-      const data = await api.getChallenges();
-      setChallenges(data.filter(c => (c.participantIds || []).includes(user.userId) || c.creatorId === user.userId));
-      setIsLoading(false);
-    };
-    loadChallenges();
-  }, [user.userId]);
+  const carregar = useCallback(async () => {
+    try {
+      const data = await api.getChallenges() as Liga[];
+      setLigas(data.filter(c => (c.participantIds || []).includes(eu) || c.creatorId === eu || (c.pendingInvites || []).includes(eu)));
+    } catch {
+      showToast('Não conseguimos carregar as ligas agora.', 'error');
+    } finally { setCarregando(false); }
+  }, [eu]);
+  useEffect(() => { carregar(); }, [carregar]);
 
-  const handleAddInvite = async () => {
-    if (!inviteUsername) return;
-    const cleanUsername = inviteUsername.startsWith('@') ? inviteUsername : `@${inviteUsername}`;
-    const allUsers = await api.admin_getAllUsers();
-    const target = allUsers.find(u => u.username.toLowerCase() === cleanUsername.toLowerCase());
-    
-    if (!target) {
-      showToast("Usuário não encontrado.", 'error');
-      return;
-    }
-    if (target.userId === user.userId) {
-      showToast("Você não pode convidar a si mesmo.", 'info');
-      return;
-    }
-    if (invitedUsers.some(u => u.userId === target.userId)) {
-      showToast("Usuário já convidado.", 'info');
-      return;
-    }
-    setInvitedUsers([...invitedUsers, target]);
-    setInviteUsername('');
+  const responder = async (c: Liga, aceitar: boolean) => {
+    if (respondendo) return;
+    setRespondendo(c.id);
+    try {
+      await responderConviteLiga(c, eu, aceitar);
+      showToast(aceitar ? `Você entrou na liga "${c.name}". Cada exercício agora conta XP para ela.` : 'Convite recusado.', aceitar ? 'success' : 'info');
+      await carregar();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Não deu para responder o convite.', 'error');
+    } finally { setRespondendo(null); }
   };
 
-  const handleCreateChallenge = async () => {
-    if (!challengeName || !rules) {
-      showToast("Preencha todos os campos.", 'info');
-      return;
-    }
+  const convites = ligas.filter(c => c.status === 'active' && (c.pendingInvites || []).includes(eu) && !(c.participantIds || []).includes(eu));
+  const ativas = ligas.filter(c => c.status === 'active' && (c.participantIds || []).includes(eu));
+  const encerradas = ligas.filter(c => c.status === 'closed' && (c.participantIds || []).includes(eu))
+    .sort((a, b) => b.endDate - a.endDate);
+  const posicoes = encerradas.map(c => ranking(c).findIndex(p => p.id === eu));
+  const medalhas = { ouro: posicoes.filter(p => p === 0).length, prata: posicoes.filter(p => p === 1).length, bronze: posicoes.filter(p => p === 2).length };
 
-    const activeCount = challenges.filter(c => c.status === 'active' && (c.participantIds || []).includes(user.userId)).length;
-    if (activeCount >= 5) {
-      showToast("Você já possui 5 desafios ativos. Aguarde algum se encerrar.", 'info');
-      return;
-    }
-
-    const newChallenge: UserChallenge = {
-      id: crypto.randomUUID(),
-      name: challengeName,
-      creatorId: user.userId,
-      participantIds: [user.userId],
-      pendingInvites: invitedUsers.map(u => u.userId),
-      startDate: Date.now(),
-      endDate: Date.now() + (duration * 24 * 60 * 60 * 1000),
-      durationDays: duration,
-      focus,
-      rules,
-      status: 'active',
-      participantStats: {
-        [user.userId]: { xpGained: 0, activitiesDone: 0 }
-      }
-    };
-
-    await api.saveChallenge(newChallenge);
-    setChallenges([...challenges, newChallenge]);
-    setShowCreateModal(false);
-    setInvitedUsers([]);
-    setChallengeName('');
-    setRules('');
-    showToast("Desafio criado com sucesso! Os convites foram enviados. ⚔️", 'success');
+  const abrirCriar = () => {
+    if (ativas.length >= MAX_ATIVAS) { showToast(`Você já está em ${MAX_ATIVAS} ligas ativas. Espere alguma terminar para criar outra.`, 'info'); return; }
+    setCriando(true);
   };
-
-  const activeChallenges = challenges.filter(c => c.status === 'active');
-  const closedChallenges = challenges.filter(c => c.status === 'closed');
-  
-  // Calculate Trophies
-  const trophies = closedChallenges.reduce((acc, challenge) => {
-    const participants = (challenge.participantIds || []).map(pid => ({
-      id: pid,
-      xp: challenge.participantStats[pid]?.xpGained || 0
-    })).sort((a, b) => b.xp - a.xp);
-
-    const myRank = participants.findIndex(p => p.id === user.userId);
-    if (myRank === 0) acc.gold++;
-    else if (myRank === 1) acc.silver++;
-    else if (myRank === 2) acc.bronze++;
-    
-    return acc;
-  }, { gold: 0, silver: 0, bronze: 0 });
-
-  const wonChallenges = closedChallenges.filter(c => {
-    const participants = (c.participantIds || []).map(pid => ({
-      id: pid,
-      xp: c.participantStats[pid]?.xpGained || 0
-    })).sort((a, b) => b.xp - a.xp);
-    return participants[0]?.id === user.userId;
-  });
-
-  const lostChallenges = closedChallenges.filter(c => {
-    const participants = (c.participantIds || []).map(pid => ({
-      id: pid,
-      xp: c.participantStats[pid]?.xpGained || 0
-    })).sort((a, b) => b.xp - a.xp);
-    return participants[0]?.id !== user.userId;
-  });
-
-  const chartData = [
-    { name: 'Ganhos', value: trophies.gold, color: '#f7931e' },
-    { name: 'Prata', value: trophies.silver, color: '#94a3b8' },
-    { name: 'Bronze', value: trophies.bronze, color: '#92400e' },
-    { name: 'Ativos', value: activeChallenges.length, color: '#3b82f6' },
-  ];
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-6 pb-24 animate-fade-in space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={onHome} 
-            className="p-3 bg-[#333333] text-gray-400 rounded-2xl border border-white/5 hover:text-white hover:border-[#f7931e]/50 transition-all"
-          >
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <div>
-            <h2 className="text-3xl font-black text-white uppercase tracking-tighter">Liga em Grupo</h2>
-            <p className="text-gray-400 text-sm font-medium">Corrida de XP com os amigos: quem estudar mais no período vence.</p>
-          </div>
+    <main className="v2 v2-tela v2-duelo v2-duelo--largo">
+      <header className="v2-duelo__topo">
+        <button type="button" className="v2-duelo__voltar" onClick={onHome} aria-label="Voltar aos Games"><ChevronLeft size={26} /></button>
+        <div className="v2-duelo__titulo">
+          <h1>Liga em Grupo</h1>
+          <p>Corrida de XP com os amigos: cada exercício do app conta pontos.</p>
         </div>
+      </header>
 
-        <div className="flex items-center gap-3">
-          {/* Trophy Display */}
-          <div className="flex items-center gap-2 bg-[#2a2a2a] p-2 rounded-2xl border border-white/5">
-            {trophies.gold > 0 && (
-              <div className="flex items-center gap-1 px-3 py-1 bg-yellow-400/10 rounded-xl border border-yellow-400/20">
-                <Trophy className="w-4 h-4 text-yellow-400" />
-                <span className="text-xs font-black text-yellow-400">
-                  {trophies.gold > 1 ? `x${trophies.gold}` : ''}
-                </span>
-              </div>
+      {carregando ? (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}><span className="v2-girando" /></div>
+      ) : (
+        <div className="v2-duelo__grade">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+            <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 54, fontSize: 17 }} onClick={abrirCriar}>
+              <FreedomIcon nome="trofeu" tamanho={26} /> Criar uma liga
+            </button>
+
+            {convites.length > 0 && (
+              <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="v2-duelo__secao"><h2>Convites para você</h2><span>{convites.length}</span></div>
+                {convites.map(c => (
+                  <CartaoConvite key={c.id} liga={c} eu={eu} ocupado={respondendo === c.id} onResponder={(a) => responder(c, a)} />
+                ))}
+              </section>
             )}
-            {trophies.silver > 0 && (
-              <div className="flex items-center gap-1 px-3 py-1 bg-slate-400/10 rounded-xl border border-slate-400/20">
-                <Trophy className="w-4 h-4 text-slate-400" />
-                <span className="text-xs font-black text-slate-400">
-                  {trophies.silver > 1 ? `x${trophies.silver}` : ''}
-                </span>
-              </div>
+
+            <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="v2-duelo__secao"><h2>Ligas em andamento</h2>{ativas.length > 0 && <span>{ativas.length} de {MAX_ATIVAS}</span>}</div>
+              {ativas.length === 0 ? (
+                <div className="v2-duelo__vazio">
+                  <FreedomIcon nome="trofeu" tamanho={56} />
+                  <h2>Nenhuma liga rolando</h2>
+                  <p>Crie uma liga, chame os colegas e vejam quem estuda mais nos próximos dias.</p>
+                </div>
+              ) : ativas.map(c => <CartaoLiga key={c.id} liga={c} eu={eu} />)}
+            </section>
+
+            {encerradas.length > 0 && (
+              <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="v2-duelo__secao"><h2>Ligas encerradas</h2></div>
+                <ul className="v2-duelo__lista">
+                  {encerradas.slice(0, 8).map((c, i) => {
+                    const pos = posicoes[i];
+                    const medalha = pos === 0 ? 'medalha-ouro' : pos === 1 ? 'medalha-prata' : pos === 2 ? 'medalha-bronze' : null;
+                    return (
+                      <li key={c.id} className="v2-duelo__linha" style={{ cursor: 'default' }}>
+                        {medalha ? <FreedomIcon nome={medalha} tamanho={36} /> : <span className="v2-duelo__escolha-icone" style={{ width: 36, height: 36, fontWeight: 900 }}>{pos + 1}º</span>}
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span className="v2-duelo__linha-nome"><b>{c.name}</b></span>
+                          <span className="v2-duelo__linha-sub">{pos === 0 ? 'Você venceu' : `Você ficou em ${pos + 1}º`}, terminou em {new Date(c.endDate).toLocaleDateString('pt-BR')}</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             )}
-            {trophies.bronze > 0 && (
-              <div className="flex items-center gap-1 px-3 py-1 bg-amber-800/10 rounded-xl border border-amber-800/20">
-                <Trophy className="w-4 h-4 text-amber-800" />
-                <span className="text-xs font-black text-amber-800">
-                  {trophies.bronze > 1 ? `x${trophies.bronze}` : ''}
-                </span>
-              </div>
-            )}
           </div>
 
-          <button 
-            onClick={() => setShowCreateModal(true)}
-            className="px-6 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-[#e08215] transition-all shadow-xl shadow-[#f7931e]/20"
-          >
-            <Plus className="w-5 h-5" /> Criar Desafio
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Stats Column */}
-        <div className="space-y-6">
-          <div className="bg-[#2a2a2a] p-8 rounded-[2.5rem] border border-white/5 shadow-xl">
-            <h3 className="text-xl font-black text-white mb-6 flex items-center gap-2 uppercase tracking-tighter">
-              <BarChart3 className="w-6 h-6 text-[#f7931e]" /> Desempenho
-            </h3>
-            
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <RePieChart>
-                  <Pie
-                    data={chartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: '#222', border: 'none', borderRadius: '12px', color: '#fff' }}
-                    itemStyle={{ color: '#fff' }}
-                  />
-                </RePieChart>
-              </ResponsiveContainer>
+          <aside className="v2-cartao" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} aria-label="Seus resultados na Liga">
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Seus resultados</h2>
+            <div className="v2-duelo__numeros">
+              <div className="v2-duelo__numero" style={{ alignItems: 'center' }}><FreedomIcon nome="medalha-ouro" tamanho={30} /><strong>{medalhas.ouro}</strong><span>1º lugar</span></div>
+              <div className="v2-duelo__numero" style={{ alignItems: 'center' }}><FreedomIcon nome="medalha-prata" tamanho={30} /><strong>{medalhas.prata}</strong><span>2º lugar</span></div>
+              <div className="v2-duelo__numero" style={{ alignItems: 'center' }}><FreedomIcon nome="medalha-bronze" tamanho={30} /><strong>{medalhas.bronze}</strong><span>3º lugar</span></div>
             </div>
-
-            <div className="grid grid-cols-2 gap-4 mt-6">
-              {chartData.map((stat, idx) => (
-                <div key={idx} className="p-4 bg-[#222222] rounded-2xl border border-white/5">
-                  <p className="text-[10px] font-black text-gray-500 uppercase mb-1">{stat.name}</p>
-                  <p className="text-2xl font-black text-white">{stat.value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-[#2a2a2a] p-8 rounded-[2.5rem] border border-white/5 shadow-xl">
-            <h3 className="text-xl font-black text-white mb-6 flex items-center gap-2 uppercase tracking-tighter">
-              <TrendingUp className="w-6 h-6 text-green-500" /> Histórico Recente
-            </h3>
-            <div className="space-y-4">
-              {closedChallenges.length > 0 ? (
-                closedChallenges.slice(0, 5).map(c => (
-                  <div key={c.id} className="flex items-center justify-between p-4 bg-[#222222] rounded-2xl border border-white/5">
-                    <div>
-                      <p className="text-sm font-black text-white">{c.name}</p>
-                      <p className="text-[10px] text-gray-500 font-bold uppercase">{new Date(c.endDate).toLocaleDateString()}</p>
-                    </div>
-                    {c.winnerId === user.userId ? (
-                      <span className="text-green-500 font-black text-xs uppercase tracking-widest">Vitória</span>
-                    ) : (
-                      <span className="text-red-500 font-black text-xs uppercase tracking-widest">Derrota</span>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <p className="text-gray-500 text-sm text-center py-4">Nenhum desafio encerrado ainda.</p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Active Challenges Column */}
-        <div className="lg:col-span-2 space-y-6">
-          <h3 className="text-2xl font-black text-white flex items-center gap-3 uppercase tracking-tighter">
-            <Activity className="w-8 h-8 text-[#f7931e]" /> Desafios Ativos
-          </h3>
-
-          {isLoading ? (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-12 h-12 text-[#f7931e] animate-spin" />
-            </div>
-          ) : activeChallenges.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {activeChallenges.map(challenge => {
-                const timeLeft = Math.max(0, challenge.endDate - Date.now());
-                const daysLeft = Math.ceil(timeLeft / (1000 * 60 * 60 * 24));
-                const myStats = challenge.participantStats[user.userId] || { xpGained: 0, activitiesDone: 0 };
-                
-                return (
-                  <div key={challenge.id} className="bg-[#2a2a2a] p-6 rounded-[2.5rem] border border-white/5 shadow-xl hover:border-[#f7931e]/30 transition-all group">
-                    <div className="flex justify-between items-start mb-4">
-                      <div className="p-3 bg-[#f7931e]/10 rounded-2xl text-[#f7931e]">
-                        <Trophy className="w-6 h-6" />
-                      </div>
-                      <div className="text-right">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Expira em</p>
-                        <p className="text-sm font-black text-white">{daysLeft} dias</p>
-                      </div>
-                    </div>
-                    
-                    <h4 className="text-xl font-black text-white mb-2 group-hover:text-[#f7931e] transition-colors">{challenge.name}</h4>
-                    <div className="flex items-center gap-2 mb-6">
-                      <span className="px-3 py-1 bg-[#333333] rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest border border-white/5">
-                        {challenge.focus}
-                      </span>
-                      <span className="flex items-center gap-1 text-[10px] font-black text-gray-500 uppercase tracking-widest">
-                        <Users className="w-3 h-3" /> {(challenge.participantIds || []).length} participantes
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 mb-6">
-                      <div className="p-3 bg-[#222222] rounded-2xl border border-white/5">
-                        <p className="text-[9px] font-black text-gray-500 uppercase mb-1">Seu XP</p>
-                        <p className="text-lg font-black text-white">{myStats.xpGained} XP</p>
-                      </div>
-                      <div className="p-3 bg-[#222222] rounded-2xl border border-white/5">
-                        <p className="text-[9px] font-black text-gray-500 uppercase mb-1">Atividades</p>
-                        <p className="text-lg font-black text-white">{myStats.activitiesDone}</p>
-                      </div>
-                    </div>
-
-                    <button className="w-full py-4 bg-[#333333] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[#444444] transition-all border border-white/5">
-                      Ver Ranking do Desafio
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="bg-[#2a2a2a] p-20 rounded-[2.5rem] border border-white/5 shadow-xl text-center">
-              <Sword className="w-16 h-16 text-gray-600 mx-auto mb-6" />
-              <h4 className="text-xl font-black text-white mb-2 uppercase tracking-tighter">Nenhum desafio ativo</h4>
-              <p className="text-gray-500 max-w-xs mx-auto text-sm font-medium">Você ainda não está participando de nenhum desafio. Que tal criar um agora?</p>
-              <button 
-                onClick={() => setShowCreateModal(true)}
-                className="mt-8 px-8 py-4 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest hover:scale-105 transition-all"
-              >
-                Começar agora
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Create Challenge Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-[600] bg-[#222222]/95 backdrop-blur-xl flex items-center justify-center p-4">
-          <div className="bg-[#2a2a2a] w-full max-w-2xl rounded-[3rem] border border-white/10 shadow-2xl overflow-hidden animate-pop">
-            <div className="p-8 border-b border-white/5 flex justify-between items-center">
-              <h3 className="text-2xl font-black text-white uppercase tracking-tighter flex items-center gap-3">
-                <Plus className="w-8 h-8 text-[#f7931e]" /> Novo Desafio
-              </h3>
-              <button 
-                onClick={() => setShowCreateModal(false)}
-                className="p-2 text-gray-500 hover:text-white transition-colors"
-              >
-                <X className="w-8 h-8" />
-              </button>
-            </div>
-
-            <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Nome do Desafio</label>
-                <input 
-                  type="text" 
-                  value={challengeName}
-                  onChange={(e) => setChallengeName(e.target.value)}
-                  className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 px-6 focus:border-[#f7931e] outline-none text-sm"
-                  placeholder="Ex: Mestres da Gramática"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Duração (Dias - Máx 30)</label>
-                  <input 
-                    type="number" 
-                    min="1" 
-                    max="30"
-                    value={duration}
-                    onChange={(e) => setDuration(Math.min(30, parseInt(e.target.value) || 1))}
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 px-6 focus:border-[#f7931e] outline-none text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Foco do Desafio</label>
-                  <select 
-                    value={focus}
-                    onChange={(e) => setFocus(e.target.value)}
-                    className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 px-6 focus:border-[#f7931e] outline-none text-sm appearance-none"
-                  >
-                    <option value="Geral">Geral</option>
-                    <option value="Gramática">Gramática</option>
-                    <option value="Vocabulário">Vocabulário</option>
-                    <option value="Business">Business</option>
-                    <option value="Reading">Reading</option>
-                    <option value="Listening">Listening</option>
-                    <option value="Escrita">Escrita</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Regras e Descrição</label>
-                <textarea 
-                  value={rules}
-                  onChange={(e) => setRules(e.target.value)}
-                  className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 px-6 focus:border-[#f7931e] outline-none text-sm min-h-[100px] resize-none"
-                  placeholder="Descreva as regras do desafio aqui..."
-                />
-              </div>
-
-              <div className="space-y-4">
-                <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1">Convidar Participantes</label>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                    <input 
-                      type="text" 
-                      value={inviteUsername}
-                      onChange={(e) => setInviteUsername(e.target.value)}
-                      className="w-full bg-[#222222] border border-[#333333] text-white rounded-2xl py-4 pl-12 pr-4 focus:border-[#f7931e] outline-none text-sm"
-                      placeholder="Digite o @ do usuário"
-                    />
-                  </div>
-                  <button 
-                    onClick={handleAddInvite}
-                    className="px-6 bg-[#333333] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[#444444] transition-all border border-white/5"
-                  >
-                    Convidar
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {invitedUsers.map(u => (
-                    <div key={u.userId} className="flex items-center gap-2 px-3 py-2 bg-[#f7931e]/10 border border-[#f7931e]/30 rounded-xl">
-                      <span className="text-xs font-black text-[#f7931e]">{u.username}</span>
-                      <button 
-                        onClick={() => setInvitedUsers(invitedUsers.filter(iu => iu.userId !== u.userId))}
-                        className="text-[#f7931e] hover:text-white"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="p-8 bg-[#222222] flex gap-4">
-              <button 
-                onClick={handleCreateChallenge}
-                className="flex-1 py-5 bg-[#f7931e] text-[#222222] rounded-2xl font-black uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-[#e08215] transition-all shadow-xl shadow-[#f7931e]/20"
-              >
-                <Sword className="w-5 h-5" /> Criar Desafio Agora
-              </button>
-              <button 
-                onClick={() => setShowCreateModal(false)}
-                className="px-8 py-5 bg-[#333333] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-[#444444] transition-all border border-white/5"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
+            <p className="v2-suave" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, fontWeight: 500 }}>
+              Vale o XP dos exercícios feitos durante a liga, em qualquer parte do app. Refazer um exercício já feito não conta XP.
+            </p>
+          </aside>
         </div>
       )}
-    </div>
+
+      {criando && <CriarLiga eu={eu} onClose={() => setCriando(false)} onCriada={async () => { setCriando(false); await carregar(); }} />}
+    </main>
+  );
+};
+
+// ── Convite recebido ────────────────────────────────────────────
+export const CartaoConvite: React.FC<{ liga: Liga; eu: string; ocupado: boolean; onResponder: (aceitar: boolean) => void }> = ({ liga, eu, ocupado, onResponder }) => {
+  const quem = liga.info?.[liga.creatorId];
+  return (
+    <section className="v2-cartao" style={{ display: 'flex', flexDirection: 'column', gap: 12, border: '2px solid rgba(247,147,30,.45)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <PlayerAvatar photo={quem?.photo} name={quem?.username || 'Colega'} size={44} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ display: 'block', fontSize: 16 }}>{quem?.username || 'Um colega'} te chamou para a liga</b>
+          <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--laranja)' }}>{liga.name}</span>
+        </div>
+      </div>
+      <div className="v2-duelo__chips">
+        <span className="v2-duelo__chip" style={{ background: 'var(--superficie-2)' }}>{liga.durationDays} dias</span>
+        {liga.focus && <span className="v2-duelo__chip" style={{ background: 'var(--superficie-2)' }}>{liga.focus}</span>}
+        <span className="v2-duelo__chip" style={{ background: 'var(--superficie-2)' }}><Users size={14} />{(liga.participantIds || []).length} na liga</span>
+      </div>
+      {liga.rules && <p className="v2-suave" style={{ margin: 0, fontSize: 14, lineHeight: 1.5, fontWeight: 500 }}>“{liga.rules}”</p>}
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" className="v2-botao v2-botao--principal" style={{ flex: 1, height: 48 }} onClick={() => onResponder(true)} disabled={ocupado}>
+          {ocupado ? <span className="v2-girando v2-girando--escuro" /> : 'Entrar na liga'}
+        </button>
+        <button type="button" className="v2-botao" style={{ flex: 1, height: 48, background: 'var(--superficie-2)' }} onClick={() => onResponder(false)} disabled={ocupado}>Agora não</button>
+      </div>
+    </section>
+  );
+};
+
+// ── Liga em andamento, com o ranking ────────────────────────────
+const CartaoLiga: React.FC<{ liga: Liga; eu: string }> = ({ liga, eu }) => {
+  const lista = ranking(liga);
+  const minhaPos = lista.findIndex(p => p.id === eu);
+  const mostrar = lista.slice(0, 5);
+  if (minhaPos >= 5) mostrar.push(lista[minhaPos]);
+  const dias = diasRestantes(liga);
+  const pendentes = (liga.pendingInvites || []).length;
+  return (
+    <section className="v2-cartao" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900 }}>{liga.name}</h3>
+          <p className="v2-suave" style={{ margin: '2px 0 0', fontSize: 13, fontWeight: 600 }}>
+            {liga.focus || 'Geral'} · {dias === 0 ? 'termina hoje' : `faltam ${dias} dia${dias === 1 ? '' : 's'}`}{pendentes > 0 ? ` · ${pendentes} convite${pendentes === 1 ? '' : 's'} sem resposta` : ''}
+          </p>
+        </div>
+        {minhaPos >= 0 && <span className="v2-duelo__chip" style={{ background: 'var(--superficie-2)' }}>Você: {minhaPos + 1}º</span>}
+      </div>
+      <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }} aria-label={`Ranking da liga ${liga.name}`}>
+        {mostrar.map(p => {
+          const pos = lista.indexOf(p);
+          const medalha = pos === 0 ? 'medalha-ouro' : pos === 1 ? 'medalha-prata' : pos === 2 ? 'medalha-bronze' : null;
+          const sou = p.id === eu;
+          return (
+            <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 12, background: sou ? 'rgba(247,147,30,.12)' : 'var(--superficie-2)', outline: sou ? '1.5px solid rgba(247,147,30,.5)' : undefined }}>
+              <span style={{ width: 26, display: 'flex', justifyContent: 'center', fontSize: 14, fontWeight: 900, color: 'var(--texto-suave)' }}>
+                {medalha ? <FreedomIcon nome={medalha} tamanho={24} /> : `${pos + 1}º`}
+              </span>
+              <PlayerAvatar photo={liga.info?.[p.id]?.photo} name={liga.info?.[p.id]?.username || '?'} size={30} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nomeDe(liga, p.id, eu)}</span>
+              <span style={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{p.xp.toLocaleString('pt-BR')} XP</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
+// ── Criar liga ──────────────────────────────────────────────────
+const CriarLiga: React.FC<{ eu: string; onClose: () => void; onCriada: () => void }> = ({ eu, onClose, onCriada }) => {
+  const [nome, setNome] = useState('');
+  const [duracao, setDuracao] = useState(7);
+  const [foco, setFoco] = useState('Geral');
+  const [combinado, setCombinado] = useState('');
+  const [q, setQ] = useState('');
+  const [resultados, setResultados] = useState<DuelSearchPlayer[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [convidados, setConvidados] = useState<DuelSearchPlayer[]>([]);
+  const [salvando, setSalvando] = useState(false);
+
+  // Mesma busca do Duelo (no servidor), com "respiro" de 350 ms.
+  useEffect(() => {
+    let vivo = true;
+    setBuscando(true);
+    const t = setTimeout(async () => {
+      try { const r = await duelApi.search(q); if (vivo) setResultados(r.players.filter(p => p.uid !== eu)); }
+      catch { if (vivo) setResultados([]); }
+      finally { if (vivo) setBuscando(false); }
+    }, q ? 350 : 0);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [q, eu]);
+
+  const alternar = (p: DuelSearchPlayer) => setConvidados(lista => lista.some(x => x.uid === p.uid) ? lista.filter(x => x.uid !== p.uid) : [...lista, p].slice(0, 30));
+
+  const criar = async () => {
+    if (salvando) return;
+    if (nome.trim().length < 3) { showToast('Dê um nome para a liga (pelo menos 3 letras).', 'info'); return; }
+    if (convidados.length === 0) { showToast('Convide pelo menos um colega.', 'info'); return; }
+    setSalvando(true);
+    try {
+      // O servidor monta datas, placar e participantes; daqui vão só as escolhas.
+      await api.saveChallenge({
+        id: crypto.randomUUID(), name: nome.trim(), creatorId: eu, participantIds: [eu],
+        pendingInvites: convidados.map(p => p.uid), startDate: Date.now(), endDate: Date.now() + duracao * 86400000,
+        durationDays: duracao, focus: foco, rules: combinado.trim(), status: 'active', participantStats: {},
+      } as UserChallenge);
+      showToast(`Liga criada! ${convidados.length === 1 ? 'O convite foi enviado.' : `${convidados.length} convites enviados.`}`, 'success');
+      onCriada();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Não deu para criar a liga.', 'error');
+    } finally { setSalvando(false); }
+  };
+
+  return (
+    <Folha titulo="Nova liga" onClose={onClose} rodape={
+      <button type="button" className="v2-botao v2-botao--principal v2-botao--largo" style={{ height: 54, fontSize: 17 }} onClick={criar} disabled={salvando}>
+        {salvando ? <span className="v2-girando v2-girando--escuro" /> : convidados.length ? `Criar e convidar ${convidados.length}` : 'Criar liga'}
+      </button>
+    }>
+      <div>
+        <label className="v2-duelo__rotulo" htmlFor="liga-nome">Nome da liga</label>
+        <input id="liga-nome" className="v2-duelo__campo" value={nome} onChange={e => setNome(e.target.value)} maxLength={60} placeholder="Ex.: Turma de terça" />
+      </div>
+      <div>
+        <span className="v2-duelo__rotulo">Duração</span>
+        <div className="v2-duelo__opcoes-linha" role="radiogroup" aria-label="Duração">
+          {DURACOES.map(d => <button key={d} type="button" role="radio" aria-checked={duracao === d} className="v2-duelo__opcao-pilula" onClick={() => setDuracao(d)}>{d} dias</button>)}
+        </div>
+      </div>
+      <div>
+        <span className="v2-duelo__rotulo">Foco</span>
+        <div className="v2-duelo__opcoes-linha" role="radiogroup" aria-label="Foco">
+          {FOCOS.map(f => <button key={f} type="button" role="radio" aria-checked={foco === f} className="v2-duelo__opcao-pilula" style={{ flex: '0 0 auto' }} onClick={() => setFoco(f)}>{f}</button>)}
+        </div>
+        <p className="v2-suave" style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.45, fontWeight: 500 }}>O foco é um combinado entre vocês: todo XP do app conta para a liga.</p>
+      </div>
+      <div>
+        <label className="v2-duelo__rotulo" htmlFor="liga-combinado">Combinado (opcional)</label>
+        <textarea id="liga-combinado" className="v2-duelo__campo" value={combinado} onChange={e => setCombinado(e.target.value)} maxLength={500} placeholder="Ex.: quem perder paga o café" />
+      </div>
+      <div>
+        <span className="v2-duelo__rotulo">Convidar colegas</span>
+        {convidados.length > 0 && (
+          <div className="v2-duelo__chips" style={{ marginBottom: 10 }}>
+            {convidados.map(p => (
+              <button key={p.uid} type="button" className="v2-duelo__chip" style={{ background: 'rgba(247,147,30,.15)', color: 'var(--laranja)' }} onClick={() => alternar(p)} aria-label={`Tirar ${p.username} da lista`}>
+                {p.username}<X size={14} />
+              </button>
+            ))}
+          </div>
+        )}
+        <div style={{ position: 'relative' }}>
+          <Search size={18} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--inativo)' }} />
+          <input className="v2-duelo__campo" style={{ paddingLeft: 42 }} value={q} onChange={e => setQ(e.target.value)} placeholder="Digite o @ ou o nome" aria-label="Buscar colega para convidar" />
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, maxHeight: 220, overflowY: 'auto' }}>
+          {buscando && <div style={{ display: 'flex', justifyContent: 'center', padding: 12 }}><span className="v2-girando" /></div>}
+          {!buscando && resultados.length === 0 && <p className="v2-suave" style={{ textAlign: 'center', fontSize: 14, padding: 12, margin: 0 }}>Ninguém encontrado.</p>}
+          {!buscando && resultados.map(p => {
+            const marcado = convidados.some(x => x.uid === p.uid);
+            return (
+              <button key={p.uid} type="button" aria-pressed={marcado} className="v2-duelo__escolha" style={{ padding: 10 }} onClick={() => alternar(p)}>
+                <PlayerAvatar photo={p.photo} name={p.username || p.name} size={36} />
+                <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 15 }}>{p.username}</b><span className="v2-suave" style={{ fontSize: 13 }}>{p.name}</span></span>
+                <span className="v2-duelo__cta" style={marcado ? { background: 'var(--laranja)', color: 'var(--fundo)' } : undefined}>{marcado ? 'Convidado' : 'Convidar'}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Folha>
   );
 };
 
